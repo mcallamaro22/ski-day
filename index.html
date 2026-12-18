@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jackson Hole: Where and When</title>
+<style>
+:root{--bg:#eef3f7;--card:#fff;--ink:#10212e;--mute:#5b6e7d;--line:#dde6ec;--acc:#0a6ea8;--sun:#f2a91e}
+@media(prefers-color-scheme:dark){:root{--bg:#0b141b;--card:#14222c;--ink:#e9f0f4;--mute:#92a6b4;--line:#263843;--acc:#5ec3f2}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{background:linear-gradient(160deg,#0d3a5c,#1c7fb0);color:#fff;padding:18px 16px 14px}
+header>div,main{max-width:560px;margin:auto}h1{font-size:24px;margin:0}header p{margin:2px 0 10px;opacity:.85;font-size:13px}
+.days{display:flex;gap:6px;margin:10px 0 6px}.days button{flex:1;border:0;border-radius:10px;padding:7px;background:#ffffff22;color:#fff;font:600 14px system-ui}.days small{display:block;font-weight:400;opacity:.8}.days button.on{background:#fff;color:#0d3a5c}
+.pickrow{display:flex;gap:8px}#mt{flex:1;font:600 16px system-ui;padding:10px 12px;border-radius:12px;border:0;background:#ffffff2e;color:#fff}#mt option{color:#000}#fav{width:46px;border:0;border-radius:12px;background:#ffffff2e;color:#ffd24a;font-size:24px;line-height:1}#favnote{color:#fff;opacity:.85;min-height:16px;font-size:12px;margin-top:2px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.chips span{background:#ffffff22;border-radius:10px;padding:6px 2px;font-size:12px}.chips b{display:block;font-size:17px}
+nav{position:sticky;top:0;background:var(--bg);display:flex;gap:6px;max-width:560px;margin:auto;padding:10px 12px;z-index:2}
+nav button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px;font:600 14px system-ui}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+main{padding:0 12px 30px}section{display:none}section.on{display:block}
+h2{font-size:16px;margin:18px 0 8px}.m{color:var(--mute);font-size:13px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.h{display:flex;gap:10px;align-items:center}.h>div{flex:1}.h svg{flex:none}b.t{color:var(--acc);white-space:nowrap}
+.sunbar{position:relative;height:10px;background:var(--line);border-radius:99px;margin:10px 0 3px}.sunbar i{position:absolute;top:0;bottom:0;background:var(--sun);border-radius:99px}
+.ax{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+details summary{cursor:pointer;color:var(--acc);font-size:13px;margin-top:8px}.why{margin:6px 0 0;padding-left:18px;font-size:13px}
+.bars{display:flex;gap:10px;align-items:flex-end;height:150px}.bars div{flex:1;text-align:center;font-size:12px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}.bars i{display:block;background:var(--acc);border-radius:6px 6px 0 0;margin-top:3px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}.stats b{display:block;font-size:22px}
+a{color:var(--acc)}#dial{display:block;margin:auto;max-width:100%;fill:var(--ink)}#hr{width:100%;accent-color:var(--sun);margin:12px 0}
+.row{display:flex;align-items:center;gap:6px;margin:7px 0}.row svg{flex:none}.row>span{width:108px;flex:none;font-size:12px}.row>b{width:22px;flex:none}
+.track{position:relative;flex:1;height:18px;background:var(--line);border-radius:6px;overflow:hidden}.track i{position:absolute;top:0;bottom:0;background:var(--sun)}.track u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}.ax2{margin-top:0}
+label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:8px 0}input[type=range]:not(#hr),select{width:45%}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 6px}.tri div{border-radius:10px;padding:7px 4px;text-align:center;font-size:12px;border:1px solid var(--line)}.tri b{display:block;font-size:13px;line-height:1.25;margin:2px 0}.soft{background:#2f8fd62b}.mid{background:#2a9d8f2b}.hard{background:#7d8fa03d}.wet{background:#f2a91e3d}
+.line{margin:10px 0 6px;font-weight:600}.hrs{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:11px;margin-bottom:6px}.hrs span{color:var(--mute)}.hrs b{display:block;border-radius:6px;padding:7px 0;margin:2px 0;font-size:11px}.hrs em{font-style:normal;display:block}.hrs u{display:flex;align-items:flex-end;height:30px;margin-top:3px;background:var(--line);border-radius:5px;overflow:hidden}.hrs i{display:block;width:100%;background:var(--sun)}
+.sunny{border-radius:10px;padding:8px 0;margin:4px 0 8px;background:#f2a91e1f}.sunny>div,.sunny.shade{display:flex;gap:8px;align-items:center;padding-left:8px}.sunny strong{display:block;font-size:13px}.sunny span{display:block;font-size:12px;color:var(--mute)}.sunny svg{flex:none}.sunny:not(.shade)>svg{display:block;width:100%;height:auto;margin-top:4px}.sunny.shade{background:#7f97ad26;padding:8px}
+.hrs svg{display:block;margin:4px auto 0}.hrs small{display:block;font-size:10px;color:var(--mute)}
+.hrs .tile{display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:58px;margin:4px 0;padding:6px 0 4px;border-radius:8px;font-style:normal}.hrs .tile svg{margin:auto}.hrs .tile small{font-weight:700}.tile.strong{background:#ff9f1c}.tile.strong small{color:#3d2200}.tile.strong svg circle{fill:#fff3b0}.tile.strong svg g{stroke:#fff}.tile.weak{background:#ffc23d33}.tile.none{background:#7f97ad2b}
+.wind{margin-top:4px;border-radius:6px;padding:3px 0;line-height:1.15}.wind span{display:block}.wind small{display:block;font-size:9px;color:var(--mute)}.wind.gusty{background:#2a9d8f40;font-weight:700}
+.now{background:linear-gradient(160deg,#0d3a5c,#1c7fb0);color:#fff;border-radius:16px;padding:14px;margin-top:6px}.now small{opacity:.85}.now .h{margin-top:8px}.now .h svg{background:#fff;border-radius:10px;padding:5px;width:44px;height:44px}.now strong{display:block;font-size:20px;line-height:1.2}.now span{font-size:14px}.now p{margin:8px 0 0;font-size:12px;opacity:.9}.pick{display:flex;gap:4px;margin-top:10px}.pick button{flex:1;border:0;border-radius:8px;padding:8px 0;background:#ffffff26;color:#fff;font:600 13px system-ui}.pick button.on{background:#fff;color:#0d3a5c}
+@media(min-width:900px){header>div,main,nav{max-width:980px}#plan,#zones{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}#plan>*,#zones>*{margin:0}#plan>:not(.c),#zones>:not(.c){grid-column:1/-1}h1{font-size:30px}}
+</style></head><body>
+<header><div><div class="pickrow"><select id="mt" aria-label="Mountain"></select><button id="fav" aria-label="Make this my mountain" title="Make this my mountain">☆</button></div><h1 id="name">Jackson Hole</h1><div id="favnote" class="m"></div><div class="days"><button data-d="2026-12-16">Yesterday<small>Wed 16</small></button><button data-d="2026-12-17">Today<small>Thu 17</small></button><button data-d="2026-12-18" class="on">Tomorrow<small>Fri 18</small></button></div><p id="src"></p><div class="chips" id="chips"></div></div></header>
+<nav><button class="on" data-t="p">Plan</button><button data-t="u">Surface</button><button data-t="n">Snow</button></nav>
+<main>
+<section id="p" class="on"><div id="now"></div><h2>Your whole day</h2><div id="plan"></div><p class="m">Closing times are the normal winter hours I found, and lifts can close early or stay shut for wind. Tap "live status" before you go.</p><p class="m">On cold, calm days many areas are close to tied, so treat the order loosely.</p>
+<details><summary>Adjust conditions</summary><div class="c" id="manual"><label>Day <input type="date" id="date"></label>
+<label><span>High at summit <b id="vT"></b></span><input type="range" id="T" min="-5" max="45" value="20"></label>
+<label><span>Sky cover <b id="vC"></b></span><input type="range" id="C" min="0" max="100" value="70"></label>
+<label><span>New snow, 48h <b id="vS"></b></span><input type="range" id="S" min="0" max="30" value="0"></label>
+<label><span>Days since a thaw <b id="vM"></b></span><input type="range" id="M" min="0" max="7" value="7"></label>
+<label><span>Wind <b id="vW"></b></span><input type="range" id="W" min="0" max="60" value="6"></label>
+<label>Wind from <select id="D"><option value="0">North</option><option value="45">NE</option><option value="90">East</option><option value="135">SE</option><option value="180">South</option><option value="225">SW</option><option value="247" selected>WSW</option><option value="292">WNW</option><option value="202">SSW</option><option value="270">West</option><option value="315">NW</option></select></label>
+</div></details></section>
+<section id="u"><h2>What the snow will be, area by area</h2><p class="m">Temperature is adjusted for each area's height, then sun is added for its slope direction and steepness. Ridge and tree shadows aren't counted.</p><div id="zones"></div>
+<details><summary>How the math works</summary><div class="c m">Air cools about 3.5°F per 1,000 ft of climb. Direct sun warms the snow surface by up to about 14°F, less with cloud or wind. At 34°F or more the surface is treated as melting, and it refreezes into crust until 4" or more of new snow buries it. These are rules of thumb that I haven't checked against real conditions.</div></details></section>
+<section id="n"><div id="snow"></div></section>
+<p class="m">First draft. Area directions, elevations and scoring are rough and untested. It doesn't judge avalanche danger or know what's open. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">local avalanche center</a> and ski patrol.</p>
+</main>
+<script src="data.js" onerror="void 0"></script>
+<script>
+// name, facing (deg), elevation (ft), steepness (deg)
+let Z=[["Rendezvous Bowl",135,10100,35],["Cheyenne Bowl",90,9300,33],["Headwall",150,9400,38],["Casper Bowl",110,9100,32],["Hobacks",170,8200,32],["Thunder chair runs",60,8600,35],["Après Vous",120,7800,22],["Saratoga Bowl",160,7900,28]];
+const $=id=>document.getElementById(id),R=Math.PI/180,HOURS=[9,10,11,12,13,14,15];
+let NOON=12.45,LAT=43.6,TOP=10450,MT="jh";
+function sun(date,h,face,slope){
+  const d=new Date(date+"T12:00"),n=Math.round((d-new Date(d.getFullYear(),0,0))/864e5);
+  const dec=-23.44*Math.cos(R*360/365*(n+10))*R,H=(h+0.5-NOON)*15*R,p=LAT*R;
+  const e=-Math.cos(dec)*Math.sin(H),no=Math.sin(dec)*Math.cos(p)-Math.cos(dec)*Math.sin(p)*Math.cos(H),up=Math.sin(dec)*Math.sin(p)+Math.cos(dec)*Math.cos(p)*Math.cos(H);
+  if(up<=0)return 0;
+  const s=Math.sin(slope*R);
+  return Math.max(0,e*s*Math.sin(face*R)+no*s*Math.cos(face*R)+up*Math.cos(slope*R));
+}
+const adj=(t,el)=>t+(TOP-el)*0.0035;
+const diff=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+// no argument: use the sliders. With a saved day: use that day's numbers.
+function manual(p,date){
+  const q=p||{T:+$("T").value,C:+$("C").value,S:+$("S").value,W:+$("W").value,D:+$("D").value},day=date||$("date").value,M=p?7:+$("M").value;
+  return{wind:q.W,dir:q.D,snow:q.S,
+    hours:HOURS.map(h=>({h,t:q.T-Math.abs(14-h)*1.6,c:q.C/100})),
+    melted:z=>{if(q.S>=8)return false;return M<=1||(sun(day,12,z[1],z[3])>0.7&&adj(q.T,z[2])>22&&M<=4)}};
+}
+function score(z,w,day){
+  const lee=w.wind>=15&&diff(z[1],w.dir+180)<=60,hit=w.wind>=25&&diff(z[1],w.dir)<=60,old=w.melted(z);
+  let heat=0;
+  return w.hours.map(o=>{
+    const s=sun(day,o.h,z[1],z[3])*(1-.75*o.c),temp=adj(o.t,z[2]),warm=temp+14*s;heat=Math.max(heat,warm);
+    let v,why;
+    if(w.snow>=6){v=80+Math.min(w.snow,18);why="fresh snow";if(warm>35){v-=30;why="new snow turning heavy"}}
+    else if(old){if(warm>44){v=35;why="slushy"}else if(warm>33){v=75;why="softened by sun"}else if(heat>33){v=25;why="refreezing"}else{v=20;why="firm crust"}}
+    else{v=55+w.snow*4;why=w.snow>=2?"soft on packed":"packed, chalky";if(warm>36){v-=20;why="getting sticky"}}
+    if(lee&&!old){v+=12;why+=", wind-filled (watch for slabs)"}
+    if(hit){v-=18;why+=", wind-scoured"}
+    if(o.c<.6)v+=8*s;
+    if(z[2]>9000&&w.wind>=35)v-=15;
+    return{h:o.h,v,why,s,temp,lee,hit,old};
+  });
+}
+const fmt=h=>(h%12||12)+(h<12?" am":" pm");
+const dirName=a=>["north","northeast","east","southeast","south","southwest","west","northwest"][Math.round(a/45)%8];
+function icon(why){
+  const p=/sun|slush|sticky|heavy/.test(why)?["#e8a020",'<circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/>']
+   :/crust|refreez/.test(why)?["#7d8fa0",'<path d="M3 18l5-9 4 5 3-7 6 11z"/>']
+   :/wind/.test(why)?["#2a9d8f",'<path d="M2 8h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 18h8"/>']
+   :["#3a8fd0",'<path d="M12 2v20M3 7l18 10M21 7L3 17M9 3l3 3 3-3M9 21l3-3 3 3"/>'];
+  return `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="${p[0]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p[1]}</svg>`;
+}
+const sunIcon=(v,n=26)=>v>.45?`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="full sun"><g stroke="#f2a91e" stroke-width="2.2" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g><circle cx="12" cy="12" r="5.6" fill="#ffc23d"/></svg>`
+ :v>.15?`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="low sun"><path d="M5 16a7 7 0 0 1 14 0z" fill="#ffc23d"/><g stroke="#f2a91e" stroke-width="2.2" stroke-linecap="round"><path d="M2 20h20M12 3v3M4 8l2 2M20 8l-2 2"/></g></svg>`
+ :`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="shade"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="#7f97ad"/></svg>`;
+// [date, high, low, sensor elevation, new snow in inches, cloud]
+const HIST={jh:[["2026-12-10",31.5,22.6,8170,0,.3],["2026-12-11",27.3,9.5,8170,4,.7],["2026-12-12",15.6,1.6,8170,1,.5],["2026-12-13",14.4,0.7,8170,1,.5],["2026-12-14",23.4,13.8,8170,11,.7],["2026-12-15",26.1,12.7,8170,4,.6],["2026-12-16",18,5,10450,7,.3],["2026-12-17",16,3,10450,0,.5]],
+ut:[["2026-12-10",45.5,26.4,9170,0,.3],["2026-12-11",38.3,11.1,9170,1,.5],["2026-12-12",11.5,6.6,9170,7,.7],["2026-12-13",18.9,3.9,9170,1,.3],["2026-12-14",30.4,15.8,9170,6,.6],["2026-12-15",32.9,13.3,9170,3,.5],["2026-12-16",32.7,9.3,9170,1,.2],["2026-12-17",22,12,11000,0,.3]]};
+HIST.sb=HIST.al=HIST.ut;
+HIST.lo=[["2026-12-10",28,16,3050,0,.4],["2026-12-11",25,12,3050,2,.6],["2026-12-12",20,8,3050,0,.3],["2026-12-13",22,10,3050,2,.5],["2026-12-14",30,18,3050,0,.4],["2026-12-15",27,15,3050,0,.5],["2026-12-16",24,14,3050,0,.6],["2026-12-17",26,18,3050,6,.9]];
+const CURVE={9:.55,10:.7,11:.82,12:.92,13:.98,14:1,15:.92};
+const KIND={"Powder":["soft",6],"Softened":["soft",5],"Soft, chopped":["soft",4.5],"Packed powder":["mid",4],"Wind packed":["mid",3.5],"Heavy, damp":["wet",3],"Firm hard pack":["hard",2],"Slush":["wet",1.5],"Frozen crust":["hard",1]};
+// hourly wind when the data file has it, otherwise the single daily figure
+const hourlyWind=(day,w)=>{const p=MTS[MT].days[day];return p&&p.wind&&w.wind===p.W&&w.dir===p.D?p.wind.map(x=>x||[w.wind,w.dir]):null};
+function surface(z,day,w){
+  const hw=hourlyWind(day,w),windAt=h=>hw?hw[h-9]:[w.wind,w.dir];
+  const lapse=(t,ref)=>t+(ref-z[2])*.0035,boost=(d,h,c,mph=0)=>14*sun(d,h,z[1],z[3])*(1-.75*c)*(mph>=20?.6:1);
+  let loose=0,recent=0,crust=false,age=9,thaw=null,total=0;
+  for(const [d,hi,lo,ref,snow,c] of HIST[MT]){
+    if(d>=day)break;
+    recent=recent*.5+snow;if(snow>=1){loose+=snow;age=0;total+=snow;if(snow>=4){crust=false;thaw=null}}else age++;
+    let peak=-99;for(const h in CURVE)peak=Math.max(peak,lapse(lo+(hi-lo)*CURVE[h],ref)+boost(d,+h,c));
+    if(peak>=34){crust=true;recent=0;thaw=d}
+  }
+  const p=MTS[MT].days[day],fresh=p&&w.snow===p.S?(HIST[MT].find(r=>r[0]===day)||[0,0,0,0,0])[4]:w.snow;
+  recent=recent*.5+fresh;if(fresh>=1){loose+=fresh;age=0;total+=fresh;if(fresh>=4){crust=false;thaw=null}}
+  const at=h=>{
+    const o=w.hours[h-9],hi=Math.max(...w.hours.map(x=>x.t)),air=lapse(p?hi-12*(1-CURVE[h]):o.t,TOP),warm=air+boost(day,h,o.c,windAt(h)[0]);
+    let n;
+    if(crust&&fresh<4)n=warm>=44?"Slush":warm>=34?"Softened":"Frozen crust";
+    else if(warm>=34)n="Heavy, damp";
+    else n=recent>=6?"Powder":recent>=2.5?"Soft, chopped":age>=3?"Firm hard pack":"Packed powder";
+    // strong wind hitting the slope packs down loose snow for the rest of the day
+    if((n==="Powder"||n==="Soft, chopped")&&HOURS.some(k=>{const[s,d]=windAt(k);return k<=h&&s>=20&&diff(z[1],d)<=60}))n="Wind packed";
+    return{n,air,warm};
+  };
+  const t={9:at(9),12:at(12),15:at(15)};
+  const story=thaw?`Thawed on ${md(thaw)}, so there's a crust under or at the surface.`:`No melt since the last big snowfall. About ${Math.round(total)}" has fallen here since ${md(HIST[MT][0][0])}.`;
+  return{at,t,story};
+}
+const pill=n=>KIND[n][0];
+const SHORT={"Powder":"Powder","Softened":"Soft","Soft, chopped":"Chop","Packed powder":"Packed","Wind packed":"Wind","Heavy, damp":"Damp","Firm hard pack":"Hard","Slush":"Slush","Frozen crust":"Crust"};
+function sunLine(H){
+  const on=H.filter(x=>x.s>.15);
+  if(!on.length)return "In the shade all day";
+  if(on.length===H.length)return "In the sun all day";
+  return `In the sun from ${fmt(on[0].h)} to ${fmt(on[on.length-1].h)}`;
+}
+const sunWord=v=>v>.45?"Sun":v>.15?"Weak":"Shade";
+const windCell=(mph,dir)=>`<div class="wind ${mph>=20?"gusty":""}"><span style="transform:rotate(${dir+180}deg)">↑</span>${mph}<small>mph</small></div>`;
+// normal winter closing times (hour, minute) and the resort's live status page
+const LIFTS={
+ jh:{page:"https://www.jacksonhole.com/mountain-report",def:[16,0],by:{"Rendezvous Bowl":[15,30],"Cheyenne Bowl":[15,30],"Headwall":[15,30],"Casper Bowl":[16,0]},name:"Tram or lift"},
+ sb:{page:"https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/",def:[16,0],by:{},name:"Tram or lift"},
+ lo:{page:"https://www.loonmtn.com/mountain-report",def:[15,55],by:{"Upper Flume and Walking Boss":[15,40],"Seven Brothers and Sunset":[15,55],"North Peak (Crosscut, Haulback)":[15,40]},name:"Lift"},
+ al:{page:"https://www.alta.com/weather",def:[16,30],by:{"Sugarloaf":[16,0],"Supreme":[15,30]},name:"Lift"}};
+const closes=z=>{const L=LIFTS[MT],c=L.by[z[0]]||L.def;return c};
+const closeText=z=>{const[h,m]=closes(z);return `${h%12||12}:${String(m).padStart(2,"0")} pm`};
+function areaCard(a,day){
+  const z=a.z,f=a.sf,hw=hourlyWind(day,a.w),t=sunTimes(z,day),H=HOURS.map(h=>({h,...f.at(h),s:sun(day,h,z[1],z[3])*(1-.75*a.w.hours[h-9].c)}));
+  const runs=[];for(const x of H){const r=runs[runs.length-1];if(r&&r.n===x.n)r.b=x.h;else runs.push({n:x.n,a:x.h,b:x.h})}
+  const line=runs.length===1?`${runs[0].n} all day.`:runs.map((r,i)=>i?`${r.n.toLowerCase()} from ${fmt(r.a)}`:`${r.n} at first`).join(", then ")+".";
+  const peak=Math.round(Math.max(...H.map(x=>x.warm)));
+  return `<div class="c"><div class="h">${sunIcon(t?sun(day,t.peak-.5,z[1],z[3]):0,30)}<div><strong>${z[0]}</strong><div class="m">${z[2].toLocaleString()} ft · faces ${dirName(z[1])} · lift closes about ${closeText(z)} · <a href="${LIFTS[MT].page}">live status</a></div></div></div>
+  <p class="line">${sunLine(H)}.<br>${line}</p>
+  <div class="hrs">${H.map(x=>`<div><span>${x.h%12||12}</span><i class="tile ${x.s>.45?"strong":x.s>.15?"weak":"none"}">${sunIcon(x.s,x.s>.45?30:x.s>.15?18:20)}<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small></i><b class="${pill(x.n)}">${SHORT[x.n]}</b><em>${Math.round(x.air)}°</em>${hw?windCell(...hw[x.h-9]):""}</div>`).join("")}</div>
+  ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}
+  ${hw?"":`<div class="m">Wind: ${a.w.wind} mph from the ${dirName(a.w.dir)}. One figure for the day; this saved version has no hourly wind.</div>`}
+  <div class="m">Big sun on orange means strong sun, and a small sun means weak. Snow warms to about ${peak}° at most. ${f.story}</div></div>`;
+}
+const PRE_JH={"2026-12-16":{type:"Past day",T:18,C:15,S:11,W:18,D:292,note:"Yesterday · recorded weather and resort snow reports"},
+"2026-12-17":{type:"Forecast + report",T:16,C:50,S:7,W:14,D:292,note:"Today · this morning's forecast and report. Not live"},
+"2026-12-18":{type:"Forecast",T:20,C:70,S:0,W:6,D:247,note:"Tomorrow · forecast issued Dec 17. Not live"}};
+const hm=x=>{const t=Math.round(x*60/10)*10,h=Math.floor(t/60),m=t%60;return (h%12||12)+":"+String(m).padStart(2,"0")+(h<12?" am":" pm")};
+function sunTimes(z,day){const on=[];let peak=0,best=0;for(let t=7;t<=17;t+=1/6){const v=sun(day,t-.5,z[1],z[3]);if(v>.15){on.push(t);if(v>best){best=v;peak=t}}}return on.length?{a:on[0],b:on[on.length-1],peak}:null}
+function zone(a,i,day){
+  const z=a.z,b=a.best,t=sunTimes(z,day),pc=x=>((x-8)/9*100).toFixed(1);
+  const wind=b.hit?"Faces into the wind, so snow gets stripped.":b.lee?"Sheltered side, so wind can pile snow here. Watch for slabs.":"Wind isn't a big factor here.";
+  return `<div class="c"><div class="h">${sunIcon(t?sun(day,t.peak-.5,z[1],z[3]):0,30)}<div><strong>${z[0]}</strong><div class="m">${b.why}</div></div></div>
+  <div class="sunbar">${t?`<i style="left:${Math.max(0,pc(t.a))}%;width:${Math.max(2,pc(t.b)-Math.max(0,pc(t.a)))}%"></i>`:""}</div><div class="ax"><span>8 am</span><span>12:30</span><span>5 pm</span></div>
+  <div class="m">${t?`Sun about ${hm(t.a)} to ${hm(t.b)}, strongest near ${hm(t.peak)}`:"Shaded all day, so snow stays cold"}</div>
+  <details><summary>Why</summary><ul class="why"><li>Faces ${dirName(z[1])} at about ${z[2].toLocaleString()} ft, ${z[3]}° steep.</li><li>About ${Math.round(b.temp)}°F around ${fmt(b.h)}.</li><li>${wind}</li><li>${b.old?"It has thawed recently, so the surface depends on refreeze and softening.":"No recent thaw assumed, so no melt crust."}</li></ul></details></div>`;
+}
+const rated=(day,w)=>Z.map(z=>{const s=score(z,w,day);return{z,s,w,sf:surface(z,day,w)}});
+// how good an area is at one hour: snow first, then sun, height early on, and wind
+function rate(a,h,day){
+  const f=a.sf.at(h),hw=hourlyWind(day,a.w),mph=hw?hw[h-9][0]:a.w.wind;
+  return KIND[f.n][1]*10+Math.min(1,sun(day,h,a.z[1],a.z[3]))*6+(h<11?(a.z[2]-8000)/1000*1.5:0)-(a.s[h-9].hit?5:0)-(mph>=20&&a.z[2]>=10000?3:0);
+}
+function why(a,h,day){
+  const f=a.sf.at(h),v=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c),hw=hourlyWind(day,a.w),mph=hw?hw[h-9][0]:a.w.wind;
+  const snow={"Powder":"Fresh powder","Soft, chopped":"Soft, skied-up snow","Packed powder":"Packed powder","Wind packed":"Wind has packed the snow","Frozen crust":"Still a frozen crust","Softened":"The sun has softened it","Heavy, damp":"Snow is turning damp","Slush":"Slushy","Firm hard pack":"Firm, hard snow"}[f.n];
+  const cloudy=a.w.hours[h-9].c>=.6;
+  return `${snow}, ${cloudy&&v>.15?"under mostly cloudy skies":v>.45?"in strong sun":v>.15?"in weak sun":"in the shade"}${mph>=20?`, windy (${mph} mph)`:""}.`;
+}
+const surfIcon=n=>icon({"Powder":"fresh","Softened":"sun","Slush":"slush","Heavy, damp":"heavy","Frozen crust":"crust","Wind packed":"wind"}[n]||"packed");
+function dayPlan(all,day){
+  const used=new Set(),legs=[9,11,13].map(h=>{
+    const a=all.filter(x=>!used.has(x.z[0])&&closes(x.z)[0]*60+closes(x.z)[1]>=(h+2)*60-30).sort((p,q)=>rate(q,h,day)+rate(q,h+1,day)-rate(p,h,day)-rate(p,h+1,day))[0];
+    used.add(a.z[0]);return{a,h}});
+  const ways=legs.map(l=>dirName(l.a.z[1])).filter((d,i,x)=>d!==x[i-1]);
+  const head=ways.length>1?`Start on ${ways[0]}-facing snow, then go ${ways.slice(1).join(", then ")}.`:`Stick with ${ways[0]}-facing snow all day.`;
+  const test=MTS[MT].days[day]?.test?`<p class="m">The hourly wind in this plan is made-up test numbers.</p>`:"";
+  return `<p class="line">${head}</p>${test}`+legs.map(({a,h})=>`<div class="c"><b class="t">${fmt(h)} – ${fmt(h+2)}</b><div class="h">${surfIcon(a.sf.at(h).n)}<div><strong>${a.z[0]}</strong><div class="m">${a.z[2].toLocaleString()} ft, faces ${dirName(a.z[1])}. ${why(a,h,day)}</div><div class="m">Lift closes about ${closeText(a.z)}. <a href="${LIFTS[MT].page}">Check live status</a></div></div></div></div>`).join("");
+}
+// "right now": follows the clock in mountain time unless an hour is tapped
+let pickHour=null;
+function clock(){
+  const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:MTS[MT].tz||"America/Denver",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return{date:`${p.year}-${p.month}-${p.day}`,hour:+p.hour};
+}
+function rightNow(){
+  const c=clock(),i=DAYS.indexOf(c.date),m=MTS[MT];
+  let day=DAYS[2],hour=9,note="This saved data is out of date, so this is only a preview.",live=false;
+  if(i>=0&&c.hour<16){day=DAYS[i];hour=Math.max(9,c.hour);live=c.hour>=9;note=live?"":"Lifts aren't open yet. This is your first stop today."}
+  else if(i>=0&&DAYS[i+1]){day=DAYS[i+1];note="Lifts are done for today. This is your first stop tomorrow."}
+  if(pickHour){hour=pickHour;live=false;note=""}
+  const all=rated(day,manual(m.days[day],day)),a=[...all].sort((p,q)=>rate(q,hour,day)-rate(p,hour,day))[0];
+  $("now").innerHTML=`<div class="now"><small>${live?"Right now":`At ${fmt(hour)}`} · ${m.name} · ${wd(day)} ${at(day).getDate()}</small>
+  <div class="h">${surfIcon(a.sf.at(hour).n)}<div><strong>Ski ${a.z[0]}</strong><span>${why(a,hour,day)}</span></div></div>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}
+  <div class="pick">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-label="${fmt(h)}">${h%12||12}</button>`).join("")}</div></div>`;
+  $("now").querySelectorAll("button").forEach(b=>b.onclick=()=>{pickHour=+b.dataset.h;rightNow()});
+}
+function draw(){
+  for(const[k,u]of[["T","°F"],["C","%"],["S",'"'],["M",""],["W"," mph"]])$("v"+k).textContent=$(k).value+u;
+  const day=$("date").value;let w=manual();
+  {const dn=MTS[MT].days[day],c=clock().date,k=Math.round((at(day)-at(c))/864e5),lab={"-1":"Yesterday","0":"Today","1":"Tomorrow"}[k]||(wd(day)+" "+at(day).getDate());
+  let t=dn?dn.note.replace(/^(Yesterday|Today|Tomorrow|Friday|Thursday|Wednesday) · /,lab+" · "):"Your own settings · not a forecast";
+  if(dn&&(k<-1||k>1))t+=" This data is out of date. Treat it as an example only.";
+  $("src").textContent=t;}
+  const all=Z.map(z=>{const s=score(z,w,day);if(MTS[MT].days[day]&&w.snow<2)s.forEach(o=>o.why=o.why.replace("packed, chalky","settled recent snow, chalky"));
+    return{z,s,best:s.reduce((a,b)=>b.v>a.v?b:a)}});
+  all.forEach(a=>(a.w=w,a.sf=surface(a.z,day,w)));
+  $("plan").innerHTML=dayPlan(all,day);
+  rightNow();
+  $("zones").innerHTML=[...all].sort((a,b)=>b.z[2]-a.z[2]).map(a=>areaCard(a,day)).join("");
+  $("chips").innerHTML=[[Math.round(Math.max(...w.hours.map(o=>o.t)))+"°","summit high"],[w.wind,"mph "+dirName(w.dir)],[w.snow+'"',"new snow"],[Math.round(w.hours[3].c*100)+"%","cloud"]].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join("");
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach(e=>e.classList.toggle("on",e===b||e.id===b.dataset.t));window.scrollTo(0,0)});
+const day3=(type,T,C,S,W,D,note)=>({type,T,C,S,W,D,note});
+const src=(u,t)=>`<a href="${u}">${t}</a>`;
+const UT=[["2026-12-16","Yesterday"],["2026-12-17","Today"],["2026-12-18","Tomorrow"]];
+const utDays=(sbS)=>({"2026-12-16":day3("Morning forecast",20,20,5,30,315,"Yesterday · that morning's Utah forecast. Not measured"),
+"2026-12-17":day3("Forecast + report",22,30,sbS,35,292,"Today · this morning's forecast and report. Not live"),
+"2026-12-18":day3("Forecast",28,30,0,6,202,"Tomorrow · forecast as of Dec 17. Not live")});
+const utNote="Temperatures are my summit estimates from mid-mountain forecasts, and cloud percentages are estimates too. The avalanche center rated backcountry danger moderate at mid and upper elevations today. That rating doesn't cover inside the resorts.";
+const stats=a=>`<div class="stats">${a.map(([n,t])=>`<div><b>${n}</b>${t}</div>`).join("")}</div>`;
+const lo=[[0,"Upper Flume and Walking Boss",160,2800,28],[1,"Seven Brothers and Sunset",170,2100,22],[2,"North Peak (Crosscut, Haulback)",20,2300,24],[3,"Lower Walking Boss, Summit Loop",150,1500,18],[4,"Base area (Bear Claw, Grand Junction)",120,1100,12]].map(([i,n,f,e,st])=>[n,f,e,st]);
+const MTS={
+lo:{name:"Loon Mountain, NH",tz:"America/New_York",noon:12.27,lat:44.036,lon:-71.621,el:950,top:3050,zones:lo,
+ days:{"2026-12-16":day3("Estimate",24,60,0,8,315,"Yesterday · my estimate, no report found for this day"),
+  "2026-12-17":day3("Estimate",26,90,6,12,300,"Today · snow day estimated from the resort's 7-day total"),
+  "2026-12-18":day3("Report",23,40,0,5,315,"Friday · resort report at 10:30 am, calm winds, partly sunny")},
+ note:"Friday comes from Loon's 10:30 am report: 23° at the base, 22° at the summit, partly sunny, calm, high of 30° at the base. Thursday's snowfall amount and everything earlier are my estimates. New Hampshire has no snow station in the sources I use.",
+ extra:`<h2>Loon report, Fri Dec 18, 10:30 am</h2>${stats([['0"',"past 24 hours"],['10"',"past 7 days"],['12-24"',"base depth"],['17 of 73',"trails open"]])}<p class="m">Loon is mostly groomed and made snow right now, so these labels describe the surface texture and sun. They can't tell you what's groomed.</p>`,
+ links:[src("https://www.loonmtn.com/mountain-report","Loon mountain report")]},
+jh:{name:"Jackson Hole",lat:43.6,lon:-110.87,el:3185,top:10450,zones:Z,days:PRE_JH,
+ note:"Temperature and wind are from Bridger-Teton, issued Dec 17. Cloud percentages are my estimates.",
+ extra:`<h2>Recent snowfall, inches per report</h2><div class="c"><div class="bars">${[["Sun 13",1],["Mon 14",11],["Tue 15",4],["Wed 16",7],["Thu 17",0]].map(([d,n])=>`<div>${n}"<i style="height:${n*9+2}px"></i>${d}</div>`).join("")}</div></div><h2>Resort report, Dec 17, 6 am</h2>${stats([['7"',"past 48 h, summit"],['4"',"past 48 h, mid"],['50"',"depth, summit"],['119"',"season, summit"]])}`,
+ links:[src("https://www.jacksonhole.com/mountain-report","Resort report"),src("https://www.onthesnow.com/wyoming/jackson-hole/skireport","OnTheSnow (daily history)"),src("https://bridgertetonavalanchecenter.org/forecasts/#/weather","Bridger-Teton weather")]},
+sb:{name:"Snowbird",lat:40.58,lon:-111.656,el:3353,top:11000,days:utDays(6),note:utNote,
+ zones:[["Peruvian Cirque",0,10500,40],["Gad Chutes",340,10300,38],["Little Cloud Bowl",15,10500,35],["Road to Provo",325,10600,30],["Gad 2 runs",345,9600,28],["Chip's Run",355,9500,22],["Mineral Basin, south face",180,10400,32],["Mineral Basin, Baldy side",135,10200,30]],
+ extra:`<h2>Resort report, Dec 17, 5 am</h2>${stats([['6"',"past 48 hours"],['29"',"past 7 days"],['56"',"base depth"],['139"',"season total"]])}`,
+ links:[src("https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/","Snowbird report"),src("https://utahavalanchecenter.org/forecast/salt-lake","Utah Avalanche Center")]},
+al:{name:"Alta",lat:40.58,lon:-111.638,el:3216,top:10550,days:utDays(5),note:utNote+" Alta's 48-hour snow isn't in what I read, so 5\" is an estimate.",
+ zones:[["High Rustler",0,10000,38],["Greeley Bowl",30,10500,35],["Devil's Castle",15,10500,37],["Ballroom",315,10200,28],["Sugarloaf",45,10500,28],["Supreme",60,10300,30],["East Castle",290,10300,32],["Catherine's area",100,10200,30]],
+ extra:`<h2>Resort report, Dec 17, 5 pm</h2>${stats([['0"',"past 24 hours"],['57"',"base depth"],['136"',"season total"],['59.5"',"December so far"]])}`,
+ links:[src("https://www.alta.com/weather","Alta snow report"),src("https://utahavalanchecenter.org/forecast/salt-lake","Utah Avalanche Center")]}};
+function snowTab(){
+  const m=MTS[MT],d=DAYS.map(k=>m.days[k]),row=(n,f)=>`<tr><td>${n}</td>${d.map(x=>`<td>${f(x)}</td>`).join("")}</tr>`;
+  const st=MT==="lo"?["",""]:MT==="jh"?["Phillips Bench, 8,170 ft","https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=689"]:["Snowbird, 9,170 ft","https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=766"];
+  const week=`<h2>The past week behind the math</h2><div class="c"><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°${ref===TOP?" (summit)":""}</td><td>${n}"</td></tr>`).join("")}</table><div class="m">${MT==="lo"?(D?"Loon has no snow station. Rows are that morning's Weather Service summit forecast once the daily update has saved one, and my estimates before that.":"Everything before Friday for Loon is my estimate. No station history was available."):`Unmarked temperatures are measured at the ${src(st[1],st[0]+" SNOTEL station")}. Rows marked summit are from forecasts and reports.`} ${MT==="jh"&&!D?"Snow for Dec 10–12 is estimated from station water readings.":MT==="lo"?"":"Snow amounts are estimated from station water readings."} Past cloud cover is assumed.</div></div>`;
+  $("snow").innerHTML=week+`<h2>What each day is built from</h2><div class="c"><table><tr><th></th>${DAYS.map((x,i)=>`<th>${wd(x)} ${at(x).getDate()}<br>${["yesterday","today","tomorrow"][i]}</th>`).join("")}</tr>${row("Type",x=>x.type)}${row("Summit high",x=>x.T+"°")}${row("Wind",x=>x.W+" mph "+dirName(x.D))}${row("Cloud",x=>x.C+"%")}${row("New snow",x=>x.S+'"')}</table><div class="m">${m.note}</div></div>${m.extra}<p class="m">${D||m.live?"Updated every morning, and the forecast reloads live when the page opens.":"Saved snapshots that don't update."} Sources: ${m.links.join(", ")}.</p>`;
+}
+function pickDay(d){
+  const p=MTS[MT].days[d];$("date").value=d;for(const k of ["T","C","S","W","D"])$(k).value=p[k];$("M").value=7;
+  document.querySelectorAll("button[data-d]").forEach(e=>e.classList.toggle("on",e.dataset.d===d));draw();
+}
+function pickMountain(id){
+  MT=id;const m=MTS[id];Z=m.zones;LAT=m.lat;TOP=m.top;NOON=m.noon||12.45;pickHour=null;$("mt").value=id;showFav();$("name").textContent=m.name;
+    $("avy").href={jh:"https://bridgertetonavalanchecenter.org",lo:"https://www.loonmtn.com/mountain-report"}[id]||"https://utahavalanchecenter.org/forecast/salt-lake";snowTab();pickDay($("date").value in m.days?$("date").value:DAYS[2]);}
+const D=window.DATA;
+// made-up hourly wind (9 am to 3 pm) to try the feature before real data is hooked up
+const TEST_WIND=[[8,225],[10,200],[14,180],[20,160],[26,145],[30,135],[24,135]];
+if(!D)for(const id in MTS){if(id==="lo")continue;const d=MTS[id].days["2026-12-18"];d.wind=TEST_WIND;d.test=true}
+let DAYS=["2026-12-16","2026-12-17","2026-12-18"];
+const at=d=>new Date(d+"T12:00"),wd=d=>at(d).toLocaleDateString("en-US",{weekday:"short"}),md=d=>at(d).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+if(D){
+  DAYS=D.dates;
+  for(const id in MTS){const x=D.mountains[id];if(!x){delete MTS[id];continue}MTS[id].days=x.days;MTS[id].extra="";
+    // Loon has no station: keep the saved estimates for days the daily update hasn't covered yet
+    if(id==="lo"){const have=new Set(x.history.map(r=>r[0]));HIST.lo=[...HIST.lo.filter(r=>!have.has(r[0])&&r[0]<D.dates[1]),...x.history].sort((a,b)=>a[0]<b[0]?-1:1).slice(-8)}
+    else HIST[id]=x.history;
+    MTS[id].note=id==="lo"?"Forecast from the National Weather Service, adjusted to summit height. Loon has no snow station, so past days are the forecast saved that morning, not measurements.":"Forecast from the National Weather Service, adjusted to summit height. Past temperatures and snow come from the SNOTEL station.";
+    MTS[id].links=[src("https://www.weather.gov","National Weather Service"),MTS[id].links[0]]}
+}
+{const c=clock().date,rel={"-1":"Yesterday","0":"Today","1":"Tomorrow"};
+ document.querySelectorAll("button[data-d]").forEach((b,i)=>{b.dataset.d=DAYS[i];const k=Math.round((at(DAYS[i])-at(c))/864e5);
+  b.firstChild.textContent=rel[k]||wd(DAYS[i]);b.querySelector("small").textContent=wd(DAYS[i])+" "+at(DAYS[i]).getDate()});}
+document.querySelectorAll("button[data-d]").forEach(b=>b.onclick=()=>pickDay(b.dataset.d));
+// favorite mountain, kept on this device only (no account)
+let favMem=null;
+const getFav=()=>{try{return localStorage.getItem("fav")||favMem}catch(e){return favMem}};
+const setFav=v=>{favMem=v;try{v?localStorage.setItem("fav",v):localStorage.removeItem("fav")}catch(e){}};
+function showFav(){const f=getFav();
+  $("fav").textContent=f===MT?"★":"☆";
+  $("favnote").textContent=f===MT?"Your mountain. It opens here.":f?"":"Tap the star to open here every time.";
+  [...$("mt").options].forEach(o=>o.textContent=MTS[o.value].name+(o.value===f?" ★":""));}
+$("mt").innerHTML=["jh","sb","al","lo"].filter(k=>MTS[k]).map(k=>`<option value="${k}">${MTS[k].name}</option>`).join("");
+$("mt").onchange=()=>pickMountain($("mt").value);
+$("fav").onclick=()=>{setFav(getFav()===MT?null:MT);showFav()};
+document.querySelectorAll("#manual input,#manual select").forEach(e=>e.oninput=draw);
+$("date").value=DAYS.includes(clock().date)?clock().date:DAYS[2];pickMountain(MTS[getFav()]?getFav():"jh");
+
+// ---- live forecast: the phone asks the National Weather Service directly (no server, no account) ----
+const LIVE={jh:[43.5975,-110.8697,10450],sb:[40.581,-111.656,11000],al:[40.5884,-111.638,10550],lo:[44.036,-71.621,3050]};
+async function liveLoad(){
+  const ok={},todayOf=id=>new Intl.DateTimeFormat("en-CA",{timeZone:MTS[id].tz||"America/Denver"}).format(new Date());
+  const jf=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal,headers:{Accept:"application/geo+json"}});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+  await Promise.all(Object.keys(LIVE).filter(id=>MTS[id]).map(async id=>{try{
+    const [la,lo,top]=LIVE[id],tz=MTS[id].tz||"America/Denver",p=await jf(`https://api.weather.gov/points/${la},${lo}`),g=(await jf(p.properties.forecastGridData)).properties;
+    const ft=g.elevation.value*3.28084,F=c=>c*9/5+32-(top-ft)*0.0035;
+    const hrs=k=>{const o={};for(const it of g[k].values){const [st,du]=it.validTime.split("/"),m=du.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/),n=(+m[1]||0)*24+(+m[2]||0),t0=Date.parse(st);
+      if(it.value!=null)for(let i=0;i<n;i++)o[t0+i*36e5]=[it.value,n]}return o};
+    const T=hrs("temperature"),K=hrs("skyCover"),W=hrs("windSpeed"),WD=hrs("windDirection"),SN=hrs("snowfallAmount");
+    const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}),hf=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",hour12:false});
+    const dayOf=t=>fmt.format(t),hourOf=t=>+hf.format(t)%24;
+    const days={},today=todayOf(id);
+    const build=d=>{const ts=Object.keys(T).map(Number).filter(t=>dayOf(t)===d),use=ts.filter(t=>hourOf(t)>=9&&hourOf(t)<16);
+      if(!use.length)return null;
+      const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,sky=use.filter(t=>K[t]).map(t=>K[t][0]),wt=use.filter(t=>W[t]);
+      const win=wt.length?wt.reduce((a,b)=>W[b][0]>W[a][0]?b:a):null,start=use.map(Number).sort((a,b)=>a-b)[0];
+      const snow=Object.keys(SN).map(Number).filter(t=>t>=start-48*36e5&&t<start).reduce((a,t)=>a+SN[t][0]/SN[t][1],0)/25.4;
+      const hw=[];for(let h=9;h<16;h++){const t=use.find(x=>hourOf(x)===h);hw.push(t&&W[t]&&WD[t]?[Math.round(W[t][0]*.621371),Math.round(WD[t][0])]:null)}
+      return{type:"Forecast",T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
+        W:win?Math.round(W[win][0]*.621371):5,D:win&&WD[win]?(Math.round(WD[win][0]/45)*45)%360:270,wind:hw.some(Boolean)?hw:undefined}};
+    const d0=today,d1=new Date(Date.parse(today+"T12:00Z")+864e5).toISOString().slice(0,10);
+    for(const [d,lab] of [[d0,"Today"],[d1,"Tomorrow"]]){const x=build(d);if(x)days[d]={...x,note:`${lab} · live Weather Service forecast, loaded ${new Date().toLocaleTimeString("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"})}`}}
+    if(days[d0]||days[d1])ok[id]=days}catch(e){}}));
+  const ids=Object.keys(ok);if(!ids.length)return false;
+  const t=todayOf(MT),y=new Date(Date.parse(t+"T12:00Z")-864e5).toISOString().slice(0,10),n=new Date(Date.parse(t+"T12:00Z")+864e5).toISOString().slice(0,10);
+  DAYS=[y,t,n];
+  for(const id of ids){const m=MTS[id],old=m.days,nd=ok[id],td=nd[t]||nd[n]||{};
+    const prev=old[y]||{...td,type:"Estimate",S:0,note:"Yesterday · not measured. Live station readings need the daily update. This copies today's forecast."};
+    m.days={[y]:{...prev,note:old[y]?prev.note:prev.note},[t]:nd[t]||{...td,note:"Today · live forecast not available"},[n]:nd[n]||{...td,note:"Tomorrow · live forecast not available"}};
+    m.live=true;}
+  {const rel={"-1":"Yesterday","0":"Today","1":"Tomorrow"};document.querySelectorAll("button[data-d]").forEach((b,i)=>{b.dataset.d=DAYS[i];const k=Math.round((at(DAYS[i])-at(t))/864e5);b.firstChild.textContent=rel[k]||wd(DAYS[i]);b.querySelector("small").textContent=wd(DAYS[i])+" "+at(DAYS[i]).getDate()})}
+  pickMountain(MT);pickDay(DAYS.includes(clock().date)?clock().date:DAYS[1]);return true}
+liveLoad().then(ok=>{if(!ok)console.log("live forecast unavailable, showing saved data")}).catch(()=>{});
+</script></body></html>
