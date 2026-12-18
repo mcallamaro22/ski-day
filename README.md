@@ -15,4 +15,9 @@ New snow uses SNOTEL water gain times a temperature-based ratio (8 to 18), never
 Rain is flagged from SNOTEL (water gain, above freezing, no depth rise) and from the NWS hourly weather type;
 the page turns it into an ice crust on later days and wet snow during the day.
 
+Ski areas come from `zones.py`, run by hand when you want to refresh them (`python3 zones.py`, or
+`python3 zones.py lo` for one mountain). It groups OpenStreetMap runs by lift and measures each
+area's direction, steepness and height from USGS terrain, checked against USGS's own elevation
+service. It writes `zones.js`.
+
 Tested against the live Weather Service and SNOTEL feeds on Dec 18, 2026.

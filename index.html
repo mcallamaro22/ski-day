@@ -48,11 +48,12 @@ label{display:flex;justify-content:space-between;gap:10px;align-items:center;mar
 <label><span>Wind <b id="vW"></b></span><input type="range" id="W" min="0" max="60" value="6"></label>
 <label>Wind from <select id="D"><option value="0">North</option><option value="45">NE</option><option value="90">East</option><option value="135">SE</option><option value="180">South</option><option value="225">SW</option><option value="247" selected>WSW</option><option value="292">WNW</option><option value="202">SSW</option><option value="270">West</option><option value="315">NW</option></select></label>
 </div></details></section>
-<section id="u"><h2>What the snow will be, area by area</h2><p class="m">Temperature is adjusted for each area's height, then sun is added for its slope direction and steepness. Low winter sun and fresh, bright snow add less warmth. Ridge and tree shadows aren't counted.</p><div id="zones"></div>
+<section id="u"><h2>What the snow will be, area by area</h2><p class="m">Temperature is adjusted for each area's height, then sun is added for its slope direction and steepness. Each area is a group of real runs off one lift, and its direction, steepness and height are measured from USGS terrain. Low winter sun and fresh, bright snow add less warmth. Ridge and tree shadows aren't counted.</p><div id="zones"></div>
 <details><summary>How the math works</summary><div class="c m">Air cools about 3.5°F per 1,000 ft of climb. Direct sun warms the snow surface by up to about 14°F, less with cloud or wind. At 34°F or more the surface is treated as melting, and it refreezes into crust until 4" or more of new snow buries it. These are rules of thumb that I haven't checked against real conditions.</div></details></section>
 <section id="n"><div id="snow"></div></section>
 <p class="m">First draft. Area directions, elevations and scoring are rough and untested. It doesn't judge avalanche danger or know what's open. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">local avalanche center</a> and ski patrol.</p>
 </main>
+<script src="zones.js" onerror="void 0"></script>
 <script src="data.js" onerror="void 0"></script>
 <script>
 // name, facing (deg), elevation (ft), steepness (deg)
@@ -171,12 +172,14 @@ const sunWord=v=>v>.45?"Sun":v>.15?"Weak":"Shade";
 const windCell=(mph,dir)=>`<div class="wind ${mph>=20?"gusty":""}"><span style="transform:rotate(${dir+180}deg)">↑</span>${mph}<small>mph</small></div>`;
 // normal winter closing times (hour, minute) and the resort's live status page
 const LIFTS={
- jh:{page:"https://www.jacksonhole.com/mountain-report",def:[16,0],by:{"Rendezvous Bowl":[15,30],"Cheyenne Bowl":[15,30],"Headwall":[15,30],"Casper Bowl":[16,0]},name:"Tram or lift"},
+ jh:{page:"https://www.jacksonhole.com/mountain-report",def:[16,0],by:{"Aerial Tram":[15,30],"Sublette Quad Chair":[15,30],"Rendezvous Bowl":[15,30],"Cheyenne Bowl":[15,30],"Headwall":[15,30],"Casper Bowl":[16,0]},name:"Tram or lift"},
  sb:{page:"https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/",def:[16,0],by:{},name:"Tram or lift"},
- lo:{page:"https://www.loonmtn.com/mountain-report",def:[15,55],by:{"Upper Flume and Walking Boss":[15,40],"Seven Brothers and Sunset":[15,55],"North Peak (Crosscut, Haulback)":[15,40]},name:"Lift"},
+ lo:{page:"https://www.loonmtn.com/mountain-report",def:[15,55],by:{"North Peak Express Quad":[15,40],"Upper Flume and Walking Boss":[15,40],"Seven Brothers and Sunset":[15,55],"North Peak (Crosscut, Haulback)":[15,40]},name:"Lift"},
  al:{page:"https://www.alta.com/weather",def:[16,30],by:{"Sugarloaf":[16,0],"Supreme":[15,30]},name:"Lift"}};
-const closes=z=>{const L=LIFTS[MT],c=L.by[z[0]]||L.def;return c};
-const closeMin=(id,z)=>{const L=LIFTS[id],[h,m]=L.by[z[0]]||L.def;return h*60+m};
+// an area's closing time: by the lift that serves it (zones.js gives it), else by area name, else the usual time
+const closes=z=>{const L=LIFTS[MT],c=L.by[z[4]]||L.by[z[0]]||L.def;return c};
+const liftName=n=>/lift|chair|quad|double|triple|gondola|tram|express|t-bar|tow|carpet|\d/i.test(n)?n:n+" lift";
+const closeMin=(id,z)=>{const L=LIFTS[id],[h,m]=L.by[z[4]]||L.by[z[0]]||L.def;return h*60+m};
 // true once the last lift at this mountain has closed for the day
 const liftsDone=id=>clock(id).min>=Math.max(...MTS[id].zones.map(z=>closeMin(id,z)));
 // the day to open on: today, or tomorrow once the lifts are done
@@ -187,7 +190,7 @@ function areaCard(a,day){
   const runs=[];for(const x of H){const r=runs[runs.length-1];if(r&&r.n===x.n)r.b=x.h;else runs.push({n:x.n,a:x.h,b:x.h})}
   const line=runs.length===1?`${runs[0].n} all day.`:runs.map((r,i)=>i?`${r.n.toLowerCase()} from ${fmt(r.a)}`:`${r.n} at first`).join(", then ")+".";
   const peak=Math.round(Math.max(...H.map(x=>x.warm)));
-  return `<div class="c"><div class="h">${sunIcon(t?sun(day,t.peak-.5,z[1],z[3]):0,30)}<div><strong>${z[0]}</strong><div class="m">${z[2].toLocaleString()} ft · faces ${dirName(z[1])} · lift closes about ${closeText(z)} · <a href="${LIFTS[MT].page}">live status</a></div></div></div>
+  return `<div class="c"><div class="h">${sunIcon(t?sun(day,t.peak-.5,z[1],z[3]):0,30)}<div><strong>${z[0]}</strong><div class="m">${z[2].toLocaleString()} ft · faces ${dirName(z[1])} · ${z[4]?`${liftName(z[4])} closes`:"lift closes"} about ${closeText(z)} · <a href="${LIFTS[MT].page}">live status</a></div>${z[5]&&z[5].length?`<div class="m">Runs: ${z[5].slice(0,6).join(", ")}</div>`:""}</div></div>
   <p class="line">${sunLine(H)}.<br>${line}</p>
   <div class="hrs">${H.map(x=>`<div><span>${x.h%12||12}</span><i class="tile ${x.s>.45?"strong":x.s>.15?"weak":"none"}">${sunIcon(x.s,x.s>.45?30:x.s>.15?18:20)}<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small></i><b class="${pill(x.n)}">${SHORT[x.n]}</b><em>${Math.round(x.air)}°</em>${hw?windCell(...hw[x.h-9]):""}</div>`).join("")}</div>
   ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}
@@ -215,7 +218,7 @@ function rate(a,h,day){
 }
 function why(a,h,day){
   const f=a.sf.at(h),v=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c),hw=hourlyWind(day,a.w),mph=hw?hw[h-9][0]:a.w.wind;
-  const snow={"Powder":"Fresh powder","Soft, chopped":"Soft, skied-up snow","Packed powder":"Packed powder","Wind packed":"Wind has packed the snow","Frozen crust":"Still a frozen crust","Softened":"The sun has softened it","Heavy, damp":"Snow is turning damp","Slush":"Slushy","Firm hard pack":"Firm, hard snow"}[f.n];
+  const snow={"Powder":"Fresh powder","Soft, chopped":"Soft, skied-up snow","Packed powder":"Packed powder","Wind packed":"Wind has packed the snow","Frozen crust":"Still a frozen crust","Softened":v>.15?"The sun has softened it":"Warm air has softened it","Heavy, damp":"Snow is turning damp","Slush":"Slushy","Firm hard pack":"Firm, hard snow"}[f.n];
   const cloudy=a.w.hours[h-9].c>=.6;
   return `${snow}${f.rain?", in rain":""}, ${cloudy&&v>.15?"under mostly cloudy skies":v>.45?"in strong sun":v>.15?"in weak sun":"in the shade"}${mph>=20?`, windy (${mph} mph)`:""}.`;
 }
@@ -227,7 +230,7 @@ function dayPlan(all,day){
   const ways=legs.map(l=>dirName(l.a.z[1])).filter((d,i,x)=>d!==x[i-1]);
   const head=ways.length>1?`Start on ${ways[0]}-facing snow, then go ${ways.slice(1).join(", then ")}.`:`Stick with ${ways[0]}-facing snow all day.`;
   const test=MTS[MT].days[day]?.test?`<p class="m">The hourly wind in this plan is made-up test numbers.</p>`:"";
-  return `<p class="line">${head}</p>${test}`+legs.map(({a,h})=>`<div class="c"><b class="t">${fmt(h)} – ${fmt(h+2)}</b><div class="h">${surfIcon(a.sf.at(h).n)}<div><strong>${a.z[0]}</strong><div class="m">${a.z[2].toLocaleString()} ft, faces ${dirName(a.z[1])}. ${why(a,h,day)}</div><div class="m">Lift closes about ${closeText(a.z)}. <a href="${LIFTS[MT].page}">Check live status</a></div></div></div></div>`).join("");
+  return `<p class="line">${head}</p>${test}`+legs.map(({a,h})=>`<div class="c"><b class="t">${fmt(h)} – ${fmt(h+2)}</b><div class="h">${surfIcon(a.sf.at(h).n)}<div><strong>${a.z[0]}</strong><div class="m">${a.z[2].toLocaleString()} ft, faces ${dirName(a.z[1])}. ${why(a,h,day)}</div><div class="m">${a.z[4]?`Take the ${liftName(a.z[4])}. It closes`:"Lift closes"} about ${closeText(a.z)}. <a href="${LIFTS[MT].page}">Check live status</a></div></div></div></div>`).join("");
 }
 // "right now": follows the clock in mountain time unless an hour is tapped
 let pickHour=null;
@@ -238,7 +241,7 @@ function clock(id=MT){
 function rightNow(){
   const c=clock(),i=DAYS.indexOf(c.date),m=MTS[MT];
   let day=DAYS[2],hour=9,note="This saved data is out of date, so this is only a preview.",live=false;
-  if(i>=0&&!liftsDone(MT)){day=DAYS[i];hour=Math.max(9,c.hour);live=c.hour>=9;note=live?"":"Lifts aren't open yet. This is your first stop today."}
+  if(i>=0&&!liftsDone(MT)){day=DAYS[i];hour=Math.min(15,Math.max(9,c.hour));live=c.hour>=9;note=live?"":"Lifts aren't open yet. This is your first stop today."}
   else if(i>=0&&DAYS[i+1]){day=DAYS[i+1];note="Lifts are done for today. This is your first stop tomorrow."}
   if(pickHour){hour=pickHour;live=false;note=""}
   let all=rated(day,manual(m.days[day],day));
@@ -309,6 +312,8 @@ al:{name:"Alta",lat:40.58,lon:-111.638,el:3216,top:10550,days:utDays(5),note:utN
  zones:[["High Rustler",0,10000,38],["Greeley Bowl",30,10500,35],["Devil's Castle",15,10500,37],["Ballroom",315,10200,28],["Sugarloaf",45,10500,28],["Supreme",60,10300,30],["East Castle",290,10300,32],["Catherine's area",100,10200,30]],
  extra:`<h2>Resort report, Dec 17, 5 pm</h2>${stats([['0"',"past 24 hours"],['57"',"base depth"],['136"',"season total"],['59.5"',"December so far"]])}`,
  links:[src("https://www.alta.com/weather","Alta snow report"),src("https://utahavalanchecenter.org/forecast/salt-lake","Utah Avalanche Center")]}};
+// areas measured by zones.py from OpenStreetMap runs and USGS terrain replace the hand-typed ones
+if(window.ZONES)for(const id in window.ZONES)if(MTS[id])MTS[id].zones=window.ZONES[id];
 function snowTab(){
   const m=MTS[MT],d=DAYS.map(k=>m.days[k]),row=(n,f)=>`<tr><td>${n}</td>${d.map(x=>`<td>${f(x)}</td>`).join("")}</tr>`;
   const st=MT==="lo"?["",""]:MT==="jh"?["Phillips Bench, 8,170 ft","https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=689"]:["Snowbird, 9,170 ft","https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=766"];
