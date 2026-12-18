@@ -9,6 +9,7 @@ header{background:linear-gradient(160deg,#0d3a5c,#1c7fb0);color:#fff;padding:18p
 header>div,main{max-width:560px;margin:auto}h1{font-size:24px;margin:0}header p{margin:2px 0 10px;opacity:.85;font-size:13px}
 .days{display:flex;gap:6px;margin:10px 0 6px}.days button{flex:1;border:0;border-radius:10px;padding:7px;background:#ffffff22;color:#fff;font:600 14px system-ui}.days small{display:block;font-weight:400;opacity:.8}.days button.on{background:#fff;color:#0d3a5c}
 .pickrow{display:flex;gap:8px}#mt{flex:1;font:600 16px system-ui;padding:10px 12px;border-radius:12px;border:0;background:#ffffff2e;color:#fff}#mt option{color:#000}#fav{width:46px;border:0;border-radius:12px;background:#ffffff2e;color:#ffd24a;font-size:24px;line-height:1}#favnote{color:#fff;opacity:.85;min-height:16px;font-size:12px;margin-top:2px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+#warn p{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#ffd24a;color:#3a2a00;font-size:13px;font-weight:600}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.chips span{background:#ffffff22;border-radius:10px;padding:6px 2px;font-size:12px}.chips b{display:block;font-size:17px}
 nav{position:sticky;top:0;background:var(--bg);display:flex;gap:6px;max-width:560px;margin:auto;padding:10px 12px;z-index:2}
 nav button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px;font:600 14px system-ui}
@@ -35,7 +36,7 @@ label{display:flex;justify-content:space-between;gap:10px;align-items:center;mar
 .now{background:linear-gradient(160deg,#0d3a5c,#1c7fb0);color:#fff;border-radius:16px;padding:14px;margin-top:6px}.now small{opacity:.85}.now .h{margin-top:8px}.now .h svg{background:#fff;border-radius:10px;padding:5px;width:44px;height:44px}.now strong{display:block;font-size:20px;line-height:1.2}.now span{font-size:14px}.now p{margin:8px 0 0;font-size:12px;opacity:.9}.pick{display:flex;gap:4px;margin-top:10px}.pick button{flex:1;border:0;border-radius:8px;padding:8px 0;background:#ffffff26;color:#fff;font:600 13px system-ui}.pick button.on{background:#fff;color:#0d3a5c}
 @media(min-width:900px){header>div,main,nav{max-width:980px}#plan,#zones{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}#plan>*,#zones>*{margin:0}#plan>:not(.c),#zones>:not(.c){grid-column:1/-1}h1{font-size:30px}}
 </style></head><body>
-<header><div><div class="pickrow"><select id="mt" aria-label="Mountain"></select><button id="fav" aria-label="Make this my mountain" title="Make this my mountain">☆</button></div><h1 id="name">Jackson Hole</h1><div id="favnote" class="m"></div><div class="days"><button data-d="2026-12-16">Yesterday<small>Wed 16</small></button><button data-d="2026-12-17">Today<small>Thu 17</small></button><button data-d="2026-12-18" class="on">Tomorrow<small>Fri 18</small></button></div><p id="src"></p><div class="chips" id="chips"></div></div></header>
+<header><div><div class="pickrow"><select id="mt" aria-label="Mountain"></select><button id="fav" aria-label="Make this my mountain" title="Make this my mountain">☆</button></div><h1 id="name">Jackson Hole</h1><div id="favnote" class="m"></div><div class="days"><button data-d="2026-12-16">Yesterday<small>Wed 16</small></button><button data-d="2026-12-17">Today<small>Thu 17</small></button><button data-d="2026-12-18" class="on">Tomorrow<small>Fri 18</small></button></div><p id="src"></p><div class="chips" id="chips"></div><div id="warn"></div></div></header>
 <nav><button class="on" data-t="p">Plan</button><button data-t="u">Surface</button><button data-t="n">Snow</button></nav>
 <main>
 <section id="p" class="on"><div id="now"></div><h2>Your whole day</h2><div id="plan"></div><p class="m">Closing times are the normal winter hours I found, and lifts can close early or stay shut for wind. Tap "live status" before you go.</p><p class="m">On cold, calm days many areas are close to tied, so treat the order loosely.</p>
@@ -163,6 +164,11 @@ const LIFTS={
  lo:{page:"https://www.loonmtn.com/mountain-report",def:[15,55],by:{"Upper Flume and Walking Boss":[15,40],"Seven Brothers and Sunset":[15,55],"North Peak (Crosscut, Haulback)":[15,40]},name:"Lift"},
  al:{page:"https://www.alta.com/weather",def:[16,30],by:{"Sugarloaf":[16,0],"Supreme":[15,30]},name:"Lift"}};
 const closes=z=>{const L=LIFTS[MT],c=L.by[z[0]]||L.def;return c};
+const closeMin=(id,z)=>{const L=LIFTS[id],[h,m]=L.by[z[0]]||L.def;return h*60+m};
+// true once the last lift at this mountain has closed for the day
+const liftsDone=id=>clock(id).min>=Math.max(...MTS[id].zones.map(z=>closeMin(id,z)));
+// the day to open on: today, or tomorrow once the lifts are done
+const startDay=(id,fallback)=>{const c=clock(id).date,i=DAYS.indexOf(c);return i<0?fallback:liftsDone(id)&&DAYS[i+1]?DAYS[i+1]:c};
 const closeText=z=>{const[h,m]=closes(z);return `${h%12||12}:${String(m).padStart(2,"0")} pm`};
 function areaCard(a,day){
   const z=a.z,f=a.sf,hw=hourlyWind(day,a.w),t=sunTimes(z,day),H=HOURS.map(h=>({h,...f.at(h),s:sun(day,h,z[1],z[3])*(1-.75*a.w.hours[h-9].c)}));
@@ -213,17 +219,20 @@ function dayPlan(all,day){
 }
 // "right now": follows the clock in mountain time unless an hour is tapped
 let pickHour=null;
-function clock(){
-  const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:MTS[MT].tz||"America/Denver",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
-  return{date:`${p.year}-${p.month}-${p.day}`,hour:+p.hour};
+function clock(id=MT){
+  const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:MTS[id].tz||"America/Denver",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return{date:`${p.year}-${p.month}-${p.day}`,hour:+p.hour,min:+p.hour*60+ +p.minute};
 }
 function rightNow(){
   const c=clock(),i=DAYS.indexOf(c.date),m=MTS[MT];
   let day=DAYS[2],hour=9,note="This saved data is out of date, so this is only a preview.",live=false;
-  if(i>=0&&c.hour<16){day=DAYS[i];hour=Math.max(9,c.hour);live=c.hour>=9;note=live?"":"Lifts aren't open yet. This is your first stop today."}
+  if(i>=0&&!liftsDone(MT)){day=DAYS[i];hour=Math.max(9,c.hour);live=c.hour>=9;note=live?"":"Lifts aren't open yet. This is your first stop today."}
   else if(i>=0&&DAYS[i+1]){day=DAYS[i+1];note="Lifts are done for today. This is your first stop tomorrow."}
   if(pickHour){hour=pickHour;live=false;note=""}
-  const all=rated(day,manual(m.days[day],day)),a=[...all].sort((p,q)=>rate(q,hour,day)-rate(p,hour,day))[0];
+  let all=rated(day,manual(m.days[day],day));
+  // right now: only areas whose lift runs at least 15 more minutes
+  if(live){const open=all.filter(x=>closeMin(MT,x.z)>=c.min+15);if(open.length)all=open}
+  const a=[...all].sort((p,q)=>rate(q,hour,day)-rate(p,hour,day))[0];
   $("now").innerHTML=`<div class="now"><small>${live?"Right now":`At ${fmt(hour)}`} · ${m.name} · ${wd(day)} ${at(day).getDate()}</small>
   <div class="h">${surfIcon(a.sf.at(hour).n)}<div><strong>Ski ${a.z[0]}</strong><span>${why(a,hour,day)}</span></div></div>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}
   <div class="pick">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-label="${fmt(h)}">${h%12||12}</button>`).join("")}</div></div>`;
@@ -243,6 +252,20 @@ function draw(){
   rightNow();
   $("zones").innerHTML=[...all].sort((a,b)=>b.z[2]-a.z[2]).map(a=>areaCard(a,day)).join("");
   $("chips").innerHTML=[[Math.round(Math.max(...w.hours.map(o=>o.t)))+"°","summit high"],[w.wind,"mph "+dirName(w.dir)],[w.snow+'"',"new snow"],[Math.round(w.hours[3].c*100)+"%","cloud"]].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join("");
+  $("warn").innerHTML=warnings(all,day,w).map(t=>`<p>⚠ ${t}</p>`).join("");
+}
+// things worth knowing before you go: rain, strong wind, a morning crust, deep cold
+function warnings(all,day,w){
+  const out=[],p=MTS[MT].days[day],hi=Math.round(Math.max(...w.hours.map(o=>o.t)));
+  if(p&&p.rain&&p.rain.some(Boolean)&&hi>32)out.push("Rain is forecast during ski hours, so lower slopes will be wet.");
+  const r=all.find(a=>/^Rain/.test(a.sf.story));if(r)out.push(r.sf.story.replace(" under or at the surface",""));
+  const hw=hourlyWind(day,w),mph=hw?Math.max(...hw.map(x=>x?x[0]:0)):w.wind;
+  if(mph>=25)out.push(`Strong wind, up to ${mph} mph. Upper lifts may close or open late.`);
+  const crust=all.filter(a=>a.sf.at(9).n==="Frozen crust");
+  if(crust.length&&crust.length>=all.length/2){const soft=HOURS.find(h=>crust.some(a=>a.sf.at(h).n!=="Frozen crust"));
+    out.push(soft?`Most slopes start as a frozen crust. The sunniest soften around ${fmt(soft)}.`:"Most slopes stay a frozen crust all day.")}
+  if(hi<=5)out.push(`Very cold, with a summit high of ${hi}°. Frostbite comes fast in wind.`);
+  return out;
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach(e=>e.classList.toggle("on",e===b||e.id===b.dataset.t));window.scrollTo(0,0)});
 const day3=(type,T,C,S,W,D,note)=>({type,T,C,S,W,D,note});
@@ -318,7 +341,7 @@ $("mt").innerHTML=["jh","sb","al","lo"].filter(k=>MTS[k]).map(k=>`<option value=
 $("mt").onchange=()=>pickMountain($("mt").value);
 $("fav").onclick=()=>{setFav(getFav()===MT?null:MT);showFav()};
 document.querySelectorAll("#manual input,#manual select").forEach(e=>e.oninput=draw);
-$("date").value=DAYS.includes(clock().date)?clock().date:DAYS[2];pickMountain(MTS[getFav()]?getFav():"jh");
+{const first=MTS[getFav()]?getFav():"jh";$("date").value=startDay(first,DAYS[2]);pickMountain(first)}
 
 // ---- live forecast: the phone asks the National Weather Service directly (no server, no account) ----
 const LIVE={jh:[43.5975,-110.8697,10450],sb:[40.581,-111.656,11000],al:[40.5884,-111.638,10550],lo:[44.036,-71.621,3050]};
@@ -361,6 +384,6 @@ async function liveLoad(){
     m.days={[y]:{...prev,note:old[y]?prev.note:prev.note},[t]:nd[t]||{...td,note:"Today · live forecast not available"},[n]:nd[n]||{...td,note:"Tomorrow · live forecast not available"}};
     m.live=true;}
   {const rel={"-1":"Yesterday","0":"Today","1":"Tomorrow"};document.querySelectorAll("button[data-d]").forEach((b,i)=>{b.dataset.d=DAYS[i];const k=Math.round((at(DAYS[i])-at(t))/864e5);b.firstChild.textContent=rel[k]||wd(DAYS[i]);b.querySelector("small").textContent=wd(DAYS[i])+" "+at(DAYS[i]).getDate()})}
-  pickMountain(MT);pickDay(DAYS.includes(clock().date)?clock().date:DAYS[1]);return true}
+  pickMountain(MT);pickDay(startDay(MT,DAYS[1]));return true}
 liveLoad().then(ok=>{if(!ok)console.log("live forecast unavailable, showing saved data")}).catch(()=>{});
 </script></body></html>
