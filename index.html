@@ -48,7 +48,7 @@ label{display:flex;justify-content:space-between;gap:10px;align-items:center;mar
 <label><span>Wind <b id="vW"></b></span><input type="range" id="W" min="0" max="60" value="6"></label>
 <label>Wind from <select id="D"><option value="0">North</option><option value="45">NE</option><option value="90">East</option><option value="135">SE</option><option value="180">South</option><option value="225">SW</option><option value="247" selected>WSW</option><option value="292">WNW</option><option value="202">SSW</option><option value="270">West</option><option value="315">NW</option></select></label>
 </div></details></section>
-<section id="u"><h2>What the snow will be, area by area</h2><p class="m">Temperature is adjusted for each area's height, then sun is added for its slope direction and steepness. Ridge and tree shadows aren't counted.</p><div id="zones"></div>
+<section id="u"><h2>What the snow will be, area by area</h2><p class="m">Temperature is adjusted for each area's height, then sun is added for its slope direction and steepness. Low winter sun and fresh, bright snow add less warmth. Ridge and tree shadows aren't counted.</p><div id="zones"></div>
 <details><summary>How the math works</summary><div class="c m">Air cools about 3.5°F per 1,000 ft of climb. Direct sun warms the snow surface by up to about 14°F, less with cloud or wind. At 34°F or more the surface is treated as melting, and it refreezes into crust until 4" or more of new snow buries it. These are rules of thumb that I haven't checked against real conditions.</div></details></section>
 <section id="n"><div id="snow"></div></section>
 <p class="m">First draft. Area directions, elevations and scoring are rough and untested. It doesn't judge avalanche danger or know what's open. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">local avalanche center</a> and ski patrol.</p>
@@ -67,6 +67,18 @@ function sun(date,h,face,slope){
   const s=Math.sin(slope*R);
   return Math.max(0,e*s*Math.sin(face*R)+no*s*Math.cos(face*R)+up*Math.cos(slope*R));
 }
+// how strong sunlight is after passing through the air: weaker when the sun is low (long path).
+// 1 = a high spring sun (60° up). December noon at these latitudes is about 0.75, mid-afternoon less.
+function atm(date,h){
+  const d=new Date(date+"T12:00"),n=Math.round((d-new Date(d.getFullYear(),0,0))/864e5);
+  const dec=-23.44*Math.cos(R*360/365*(n+10))*R,H=(h+0.5-NOON)*15*R,p=LAT*R;
+  const up=Math.sin(dec)*Math.sin(p)+Math.cos(dec)*Math.cos(p)*Math.cos(H);
+  if(up<=0)return 0;
+  const am=1/(up+0.50572*Math.pow(6.07995+Math.asin(up)/R,-1.6364));
+  return Math.pow(.7,Math.pow(am,.678))/Math.pow(.7,Math.pow(1.1547,.678));
+}
+// fresh snow reflects most sunlight: days since the last 1"+ snowfall -> share of the warming that counts
+const albedo=age=>age<=1?.6:age<=3?.8:1;
 const adj=(t,el)=>t+(TOP-el)*0.0035;
 const diff=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
 // no argument: use the sliders. With a saved day: use that day's numbers.
@@ -80,7 +92,7 @@ function score(z,w,day){
   const lee=w.wind>=15&&diff(z[1],w.dir+180)<=60,hit=w.wind>=25&&diff(z[1],w.dir)<=60,old=w.melted(z);
   let heat=0;
   return w.hours.map(o=>{
-    const s=sun(day,o.h,z[1],z[3])*(1-.75*o.c),temp=adj(o.t,z[2]),warm=temp+14*s;heat=Math.max(heat,warm);
+    const s=sun(day,o.h,z[1],z[3])*(1-.75*o.c),temp=adj(o.t,z[2]),warm=temp+14*s*atm(day,o.h);heat=Math.max(heat,warm);
     let v,why;
     if(w.snow>=6){v=80+Math.min(w.snow,18);why="fresh snow";if(warm>35){v-=30;why="new snow turning heavy"}}
     else if(old){if(warm>44){v=35;why="slushy"}else if(warm>33){v=75;why="softened by sun"}else if(heat>33){v=25;why="refreezing"}else{v=20;why="firm crust"}}
@@ -115,7 +127,7 @@ const KIND={"Powder":["soft",6],"Softened":["soft",5],"Soft, chopped":["soft",4.
 const hourlyWind=(day,w)=>{const p=MTS[MT].days[day];return p&&p.wind&&w.wind===p.W&&w.dir===p.D?p.wind.map(x=>x||[w.wind,w.dir]):null};
 function surface(z,day,w){
   const hw=hourlyWind(day,w),windAt=h=>hw?hw[h-9]:[w.wind,w.dir];
-  const lapse=(t,ref)=>t+(ref-z[2])*.0035,boost=(d,h,c,mph=0)=>14*sun(d,h,z[1],z[3])*(1-.75*c)*(mph>=20?.6:1);
+  const lapse=(t,ref)=>t+(ref-z[2])*.0035,boost=(d,h,c,mph=0)=>14*sun(d,h,z[1],z[3])*atm(d,h)*albedo(age)*(1-.75*c)*(mph>=20?.6:1);
   let loose=0,recent=0,crust=false,age=9,thaw=null,total=0,rained=null;
   for(const [d,hi,lo,ref,snow,c,rain=0] of HIST[MT]){
     if(d>=day)break;
