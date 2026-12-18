@@ -115,27 +115,35 @@ const hourlyWind=(day,w)=>{const p=MTS[MT].days[day];return p&&p.wind&&w.wind===
 function surface(z,day,w){
   const hw=hourlyWind(day,w),windAt=h=>hw?hw[h-9]:[w.wind,w.dir];
   const lapse=(t,ref)=>t+(ref-z[2])*.0035,boost=(d,h,c,mph=0)=>14*sun(d,h,z[1],z[3])*(1-.75*c)*(mph>=20?.6:1);
-  let loose=0,recent=0,crust=false,age=9,thaw=null,total=0;
-  for(const [d,hi,lo,ref,snow,c] of HIST[MT]){
+  let loose=0,recent=0,crust=false,age=9,thaw=null,total=0,rained=null;
+  for(const [d,hi,lo,ref,snow,c,rain=0] of HIST[MT]){
     if(d>=day)break;
     recent=recent*.5+snow;if(snow>=1){loose+=snow;age=0;total+=snow;if(snow>=4){crust=false;thaw=null}}else age++;
     let peak=-99;for(const h in CURVE)peak=Math.max(peak,lapse(lo+(hi-lo)*CURVE[h],ref)+boost(d,+h,c));
     if(peak>=34){crust=true;recent=0;thaw=d}
+    // rain soaks the snow and freezes into an ice crust (only where it was above freezing, so high areas may have had snow)
+    if(rain>=.1&&lapse(hi,ref)>32){crust=true;recent=0;thaw=d;rained=d}
   }
   const p=MTS[MT].days[day],fresh=p&&w.snow===p.S?(HIST[MT].find(r=>r[0]===day)||[0,0,0,0,0])[4]:w.snow;
-  recent=recent*.5+fresh;if(fresh>=1){loose+=fresh;age=0;total+=fresh;if(fresh>=4){crust=false;thaw=null}}
+  recent=recent*.5+fresh;if(fresh>=1){loose+=fresh;age=0;total+=fresh;if(fresh>=4){crust=false;thaw=null;rained=null}}
+  // rain in the 24 hours before the lifts open
+  const dayHi=Math.max(...w.hours.map(x=>x.t));
+  if(p&&p.R>=.1&&lapse(dayHi,TOP)>32){crust=true;recent=0;thaw=day;rained=day}
+  const rainAt=h=>!!(p&&p.rain&&p.rain[h-9]),wetBy=h=>HOURS.some(k=>k<=h&&rainAt(k)&&lapse(dayHi-12*(1-CURVE[k]),TOP)>32);
   const at=h=>{
     const o=w.hours[h-9],hi=Math.max(...w.hours.map(x=>x.t)),air=lapse(p?hi-12*(1-CURVE[h]):o.t,TOP),warm=air+boost(day,h,o.c,windAt(h)[0]);
     let n;
-    if(crust&&fresh<4)n=warm>=44?"Slush":warm>=34?"Softened":"Frozen crust";
+    // rain falling now, or earlier today, on this area: wet snow whatever was under it
+    if(wetBy(h))n=warm>=44?"Slush":"Heavy, damp";
+    else if(crust&&fresh<4)n=warm>=44?"Slush":warm>=34?"Softened":"Frozen crust";
     else if(warm>=34)n="Heavy, damp";
     else n=recent>=6?"Powder":recent>=2.5?"Soft, chopped":age>=3?"Firm hard pack":"Packed powder";
     // strong wind hitting the slope packs down loose snow for the rest of the day
     if((n==="Powder"||n==="Soft, chopped")&&HOURS.some(k=>{const[s,d]=windAt(k);return k<=h&&s>=20&&diff(z[1],d)<=60}))n="Wind packed";
-    return{n,air,warm};
+    return{n,air,warm,rain:rainAt(h)&&air>32};
   };
   const t={9:at(9),12:at(12),15:at(15)};
-  const story=thaw?`Thawed on ${md(thaw)}, so there's a crust under or at the surface.`:`No melt since the last big snowfall. About ${Math.round(total)}" has fallen here since ${md(HIST[MT][0][0])}.`;
+  const story=rained?`Rain ${rained===day?"overnight":"on "+md(rained)} froze into an ice crust under or at the surface.`:thaw?`Thawed on ${md(thaw)}, so there's a crust under or at the surface.`:`No melt since the last big snowfall. About ${Math.round(total)}" has fallen here since ${md(HIST[MT][0][0])}.`;
   return{at,t,story};
 }
 const pill=n=>KIND[n][0];
@@ -191,7 +199,7 @@ function why(a,h,day){
   const f=a.sf.at(h),v=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c),hw=hourlyWind(day,a.w),mph=hw?hw[h-9][0]:a.w.wind;
   const snow={"Powder":"Fresh powder","Soft, chopped":"Soft, skied-up snow","Packed powder":"Packed powder","Wind packed":"Wind has packed the snow","Frozen crust":"Still a frozen crust","Softened":"The sun has softened it","Heavy, damp":"Snow is turning damp","Slush":"Slushy","Firm hard pack":"Firm, hard snow"}[f.n];
   const cloudy=a.w.hours[h-9].c>=.6;
-  return `${snow}, ${cloudy&&v>.15?"under mostly cloudy skies":v>.45?"in strong sun":v>.15?"in weak sun":"in the shade"}${mph>=20?`, windy (${mph} mph)`:""}.`;
+  return `${snow}${f.rain?", in rain":""}, ${cloudy&&v>.15?"under mostly cloudy skies":v>.45?"in strong sun":v>.15?"in weak sun":"in the shade"}${mph>=20?`, windy (${mph} mph)`:""}.`;
 }
 const surfIcon=n=>icon({"Powder":"fresh","Softened":"sun","Slush":"slush","Heavy, damp":"heavy","Frozen crust":"crust","Wind packed":"wind"}[n]||"packed");
 function dayPlan(all,day){
@@ -269,8 +277,8 @@ al:{name:"Alta",lat:40.58,lon:-111.638,el:3216,top:10550,days:utDays(5),note:utN
 function snowTab(){
   const m=MTS[MT],d=DAYS.map(k=>m.days[k]),row=(n,f)=>`<tr><td>${n}</td>${d.map(x=>`<td>${f(x)}</td>`).join("")}</tr>`;
   const st=MT==="lo"?["",""]:MT==="jh"?["Phillips Bench, 8,170 ft","https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=689"]:["Snowbird, 9,170 ft","https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=766"];
-  const week=`<h2>The past week behind the math</h2><div class="c"><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°${ref===TOP?" (summit)":""}</td><td>${n}"</td></tr>`).join("")}</table><div class="m">${MT==="lo"?(D?"Loon has no snow station. Rows are that morning's Weather Service summit forecast once the daily update has saved one, and my estimates before that.":"Everything before Friday for Loon is my estimate. No station history was available."):`Unmarked temperatures are measured at the ${src(st[1],st[0]+" SNOTEL station")}. Rows marked summit are from forecasts and reports.`} ${MT==="jh"&&!D?"Snow for Dec 10–12 is estimated from station water readings.":MT==="lo"?"":"Snow amounts are estimated from station water readings."} Past cloud cover is assumed.</div></div>`;
-  $("snow").innerHTML=week+`<h2>What each day is built from</h2><div class="c"><table><tr><th></th>${DAYS.map((x,i)=>`<th>${wd(x)} ${at(x).getDate()}<br>${["yesterday","today","tomorrow"][i]}</th>`).join("")}</tr>${row("Type",x=>x.type)}${row("Summit high",x=>x.T+"°")}${row("Wind",x=>x.W+" mph "+dirName(x.D))}${row("Cloud",x=>x.C+"%")}${row("New snow",x=>x.S+'"')}</table><div class="m">${m.note}</div></div>${m.extra}<p class="m">${D||m.live?"Updated every morning, and the forecast reloads live when the page opens.":"Saved snapshots that don't update."} Sources: ${m.links.join(", ")}.</p>`;
+  const week=`<h2>The past week behind the math</h2><div class="c"><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°${ref===TOP?" (summit)":""}</td><td>${n}"</td></tr>`).join("")}</table><div class="m">${MT==="lo"?(D?"Loon has no snow station. Rows are that morning's Weather Service summit forecast once the daily update has saved one, and my estimates before that.":"Everything before Friday for Loon is my estimate. No station history was available."):`Unmarked temperatures are measured at the ${src(st[1],st[0]+" SNOTEL station")}. Rows marked summit are from forecasts and reports.`} ${MT==="jh"&&!D?"Snow for Dec 10–12 is estimated from station water readings.":MT==="lo"?"":(D?"Snow amounts are estimated from the station's water and snow-depth readings, with colder days counted as fluffier snow.":"Snow amounts are estimated from station water readings.")} Past cloud cover is assumed.</div></div>`;
+  $("snow").innerHTML=week+`<h2>What each day is built from</h2><div class="c"><table><tr><th></th>${DAYS.map((x,i)=>`<th>${wd(x)} ${at(x).getDate()}<br>${["yesterday","today","tomorrow"][i]}</th>`).join("")}</tr>${row("Type",x=>x.type)}${row("Summit high",x=>x.T+"°")}${row("Wind",x=>x.W+" mph "+dirName(x.D))}${row("Cloud",x=>x.C+"%")}${row("New snow",x=>x.S+'"')}${row("Rain",x=>x.R>=.1?x.R.toFixed(1)+'" water':x.rain&&x.rain.some(Boolean)?"during the day":"none")}</table><div class="m">${m.note}</div></div>${m.extra}<p class="m">${D||m.live?"Updated every morning, and the forecast reloads live when the page opens.":"Saved snapshots that don't update."} Sources: ${m.links.join(", ")}.</p>`;
 }
 function pickDay(d){
   const p=MTS[MT].days[d];$("date").value=d;for(const k of ["T","C","S","W","D"])$(k).value=p[k];$("M").value=7;
@@ -322,7 +330,13 @@ async function liveLoad(){
     const ft=g.elevation.value*3.28084,F=c=>c*9/5+32-(top-ft)*0.0035;
     const hrs=k=>{const o={};for(const it of g[k].values){const [st,du]=it.validTime.split("/"),m=du.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/),n=(+m[1]||0)*24+(+m[2]||0),t0=Date.parse(st);
       if(it.value!=null)for(let i=0;i<n;i++)o[t0+i*36e5]=[it.value,n]}return o};
-    const T=hrs("temperature"),K=hrs("skyCover"),W=hrs("windSpeed"),WD=hrs("windDirection"),SN=hrs("snowfallAmount");
+    const T=hrs("temperature"),K=hrs("skyCover"),W=hrs("windSpeed"),WD=hrs("windDirection"),SN=hrs("snowfallAmount"),Q=hrs("quantitativePrecipitation");
+    // weather type by hour, same rule as update.py: rain-type and above freezing at the summit, or freezing rain
+    const RAINY=["rain","rain_showers","drizzle","freezing_rain","freezing_drizzle","thunderstorms"],WX={};
+    for(const it of g.weather.values){const [st,du]=it.validTime.split("/"),m=du.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/),n=(+m[1]||0)*24+(+m[2]||0),t0=Date.parse(st),k=it.value.filter(x=>x.weather&&x.coverage!=="slight_chance").map(x=>x.weather);
+      for(let i=0;i<n;i++)WX[t0+i*36e5]=k}
+    const wet=t=>(WX[t]||[]).some(x=>RAINY.includes(x)),rainy=t=>(WX[t]||[]).some(x=>x.startsWith("freezing"))||(wet(t)&&T[t]&&F(T[t][0])>32);
+    const rainIn=keep=>Math.round(Object.keys(Q).map(Number).filter(t=>keep(t)&&rainy(t)).reduce((a,t)=>a+Q[t][0]/Q[t][1],0)/25.4*100)/100;
     const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}),hf=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",hour12:false});
     const dayOf=t=>fmt.format(t),hourOf=t=>+hf.format(t)%24;
     const days={},today=todayOf(id);
@@ -332,7 +346,9 @@ async function liveLoad(){
       const win=wt.length?wt.reduce((a,b)=>W[b][0]>W[a][0]?b:a):null,start=use.map(Number).sort((a,b)=>a-b)[0];
       const snow=Object.keys(SN).map(Number).filter(t=>t>=start-48*36e5&&t<start).reduce((a,t)=>a+SN[t][0]/SN[t][1],0)/25.4;
       const hw=[];for(let h=9;h<16;h++){const t=use.find(x=>hourOf(x)===h);hw.push(t&&W[t]&&WD[t]?[Math.round(W[t][0]*.621371),Math.round(WD[t][0])]:null)}
-      return{type:"Forecast",T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
+      const rain=[];for(let h=9;h<16;h++){const t=use.find(x=>hourOf(x)===h);rain.push(t&&wet(t)?1:0)}
+      const R=rainIn(t=>t>=start-24*36e5&&t<start);
+      return{type:"Forecast",R,rain,T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
         W:win?Math.round(W[win][0]*.621371):5,D:win&&WD[win]?(Math.round(WD[win][0]/45)*45)%360:270,wind:hw.some(Boolean)?hw:undefined}};
     const d0=today,d1=new Date(Date.parse(today+"T12:00Z")+864e5).toISOString().slice(0,10);
     for(const [d,lab] of [[d0,"Today"],[d1,"Tomorrow"]]){const x=build(d);if(x)days[d]={...x,note:`${lab} · live Weather Service forecast, loaded ${new Date().toLocaleTimeString("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"})}`}}

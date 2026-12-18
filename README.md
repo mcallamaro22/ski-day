@@ -11,4 +11,8 @@ the saved Dec 16-18 snapshot.
 After that it runs every morning. To try it on your own computer: `python3 update.py`,
 then open `index.html`.
 
+New snow uses SNOTEL water gain times a temperature-based ratio (8 to 18), never less than the depth rise.
+Rain is flagged from SNOTEL (water gain, above freezing, no depth rise) and from the NWS hourly weather type;
+the page turns it into an ice crust on later days and wet snow during the day.
+
 Tested against the live Weather Service and SNOTEL feeds on Dec 18, 2026.

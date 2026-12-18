@@ -43,11 +43,29 @@ def hourly(series, tz):
     return out
 
 
+RAINY = {"rain", "rain_showers", "drizzle", "freezing_rain", "freezing_drizzle", "thunderstorms"}
+
+
+def kinds(series, tz):
+    """NWS 'weather' blocks -> {local hour: set of weather types}, skipping 'slight chance'."""
+    out = {}
+    for item in series["values"]:
+        start, dur = item["validTime"].split("/")
+        m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?)?", dur)
+        n = int(m[1] or 0) * 24 + int(m[2] or 0)
+        got = {w["weather"] for w in item["value"] if w["weather"] and w["coverage"] != "slight_chance"}
+        t = dt.datetime.fromisoformat(start)
+        for i in range(n):
+            out[(t + dt.timedelta(hours=i)).astimezone(tz).replace(tzinfo=None)] = got
+    return out
+
+
 def forecast(grid, day, summit, tz):
     p = grid["properties"]
     elev_ft = p["elevation"]["value"] * 3.28084
-    temp, sky, wind, wdir, snow = (hourly(p[k], tz) for k in
-        ("temperature", "skyCover", "windSpeed", "windDirection", "snowfallAmount"))
+    temp, sky, wind, wdir, snow, qpf = (hourly(p[k], tz) for k in
+        ("temperature", "skyCover", "windSpeed", "windDirection", "snowfallAmount", "quantitativePrecipitation"))
+    wx = kinds(p["weather"], tz)
     hours = [dt.datetime.combine(day, dt.time(h)) for h in range(9, 16)]
     f = lambda c: c * 9 / 5 + 32 - (summit - elev_ft) * LAPSE
     temps = [f(temp[h][0]) for h in hours if h in temp]
@@ -60,25 +78,53 @@ def forecast(grid, day, summit, tz):
     inches = sum(v / n for t, (v, n) in snow.items() if end - dt.timedelta(hours=48) <= t < end) / 25.4
     on_day = sum(v / n for t, (v, n) in snow.items() if t.date() == day) / 25.4  # this calendar day
     skies = [sky[h][0] for h in hours if h in sky]
+    # rain: a rain-type forecast in an hour that is above freezing at the summit (freezing rain always counts)
+    def rainy(t):
+        w = wx.get(t, set())
+        return bool(w & {"freezing_rain", "freezing_drizzle"}) or (bool(w & RAINY) and t in temp and f(temp[t][0]) > 32)
+    rain_in = lambda keep: round(sum(v / n for t, (v, n) in qpf.items() if keep(t) and rainy(t)) / 25.4, 2)
+    rain_before = rain_in(lambda t: end - dt.timedelta(hours=24) <= t < end)
+    rain_day = rain_in(lambda t: t.date() == day)
+    # the page decides per area from its own temperature, so give it the rain-type hours as such
+    rain_hours = [1 if wx.get(h, set()) & RAINY else 0 for h in hours]
     return {
         "type": "Forecast", "T": round(max(temps)), "lo": round(min(all_day)),
         "C": round(sum(skies) / len(skies)) if skies else 40,
-        "S": round(inches), "S24": round(on_day), "W": round(wind[windiest][0] * 0.621371),
+        "S": round(inches), "S24": round(on_day), "R": rain_before, "R24": rain_day, "rain": rain_hours, "W": round(wind[windiest][0] * 0.621371),
         "D": int(round(wdir[windiest][0] / 45) * 45) % 360,
         "wind": [[round(wind[h][0] * 0.621371), round(wdir[h][0])] if h in wind and h in wdir else None for h in hours],
     }
 
 
+def ratio(mean_f):
+    """Inches of snow per inch of water. Cold snow is fluffier: about 8 near freezing, up to 18 when very cold."""
+    return min(18.0, max(8.0, 10 + (28 - mean_f) * 0.5))
+
+
 def station(text, today):
-    """SNOTEL CSV -> [date, high, low, new snow estimate] for each finished day."""
+    """SNOTEL CSV -> [date, high, low, new snow, rain] for each finished day.
+
+    New snow: the water gained that day times a ratio set by temperature, but never less than the rise in
+    snow depth (depth alone undercounts, because the pack settles). Water gained on a day that went above
+    freezing with no depth rise is counted as rain instead. Gains under 0.1" of water are sensor noise."""
     rows = list(csv.reader(io.StringIO("\n".join(l for l in text.splitlines() if not l.startswith("#")))))[1:]
     out = []
     for i, r in enumerate(rows[:-1]):
-        day, _, water, hi, lo = r[:5]
-        if day >= today.isoformat() or not (hi and lo and water and rows[i + 1][2]):
+        day, depth, water, hi, lo = r[:5]
+        nxt = rows[i + 1]
+        if day >= today.isoformat() or not (hi and lo and water and nxt[2]):
             continue
-        gain = max(0.0, float(rows[i + 1][2]) - float(water))
-        out.append([day, float(hi), float(lo), round(gain * 12)])  # about 12" snow per 1" water
+        hi, lo = float(hi), float(lo)
+        gain = max(0.0, float(nxt[2]) - float(water))
+        rise = float(nxt[1]) - float(depth) if depth and nxt[1] else 0.0
+        rain = 0.0
+        if gain < 0.1:
+            snow = rise if rise >= 1 else 0
+        elif hi >= 34 and rise < 1:
+            snow, rain = 0, gain
+        else:
+            snow = max(gain * ratio((hi + lo) / 2), rise)
+        out.append([day, hi, lo, round(snow), round(rain, 2)])
     return out
 
 
@@ -98,16 +144,18 @@ def build(today, get=get, cache=None):
             url = ("https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/daily/"
                    f"{sid}/-8,0/SNWD::value,PREC::value,TMAX::value,TMIN::value")
             past = station(get(url), today)
-            history = [[d, hi, lo, selev, snow, saved.get(d, {}).get("C", 40) / 100] for d, hi, lo, snow in past]
+            history = [[d, hi, lo, selev, snow, saved.get(d, {}).get("C", 40) / 100, rain]
+                       for d, hi, lo, snow, rain in past]
             yday = next((h for h in history if h[0] == keys[0]), None)
             if yday is None:
                 raise ValueError(f"{mid}: station has no reading yet for {keys[0]}")
             old = saved.get(keys[0], {"C": 40, "W": 10, "D": 270})
             days = {keys[0]: {**old, "type": "Measured", "T": round(yday[1] - (summit - selev) * LAPSE),
-                              "S": sum(h[4] for h in history[-2:]), "note": "Yesterday · station readings"}}
+                              "S": sum(h[4] for h in history[-2:]), "R": yday[6], "rain": [0] * 7,
+                              "note": "Yesterday · station readings"}}
         else:
             # no station: past days are the summit forecast saved on that morning (not measured)
-            history = [[d, f["T"], f.get("lo", f["T"] - 10), summit, f.get("S24", 0), f["C"] / 100]
+            history = [[d, f["T"], f.get("lo", f["T"] - 10), summit, f.get("S24", 0), f["C"] / 100, f.get("R24", 0)]
                        for d, f in sorted(saved.items()) if d < keys[1] and "S24" in f][-8:]
             if keys[0] in saved:
                 days = {keys[0]: {**saved[keys[0]], "type": "Past forecast",
