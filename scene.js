@@ -225,6 +225,7 @@ window.Scene=(()=>{
   function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;if(st.pick!==a.z[0]){st.run=0;spray=[]}st.pick=a.z[0];st.free=false;st.vTo=rad(o*45);buttons();info();wake()}
   function pickZone(name){st.zone=name;const s=sides();st.pick=s[0].z[0];build();
     // start by looking at the middle of the sides this zone has
+    showArea(name);
     let x=0,y=0;s.forEach(a=>{x+=Math.sin(rad(a.z[1]));y+=Math.cos(rad(a.z[1]))});st.free=false;st.vTo=Math.atan2(x,y);buttons();info();wake()}
 
   function size(){const w=el.cv.clientWidth;if(!w)return;const r=Math.min(3,devicePixelRatio||1);W=w;Hh=w>700?420:360;el.cv.style.height=Hh+"px";el.cv.width=W*r;el.cv.height=Hh*r;ctx.setTransform(r,0,0,r,0,0);

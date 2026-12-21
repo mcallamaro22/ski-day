@@ -16,6 +16,7 @@
 </div></details></section>
 <section id="u"><div id="scene" class="panel"></div><div id="zones"></div></section>
 <section id="n"><div id="snow"></div></section>
+<p class="m" id="upd"></p>
 <p class="m">Estimates only, not avalanche advice. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">avalanche center</a> and ski patrol.</p>
 <p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
 </main>
@@ -156,6 +157,8 @@ function surface(z,day,w){
   const past=rained?`Rained ${rained===day?"overnight":md(rained)}`:thaw?`Thawed ${md(thaw)}`:"";
   return{at,t,story,past,drift};
 }
+// one day's snowfall, the same number everywhere it's shown
+const snowOn=(d,p,id=MT)=>{const r=HIST[id].find(x=>x[0]===d);return r?r[4]:p.S24};
 const pill=n=>KIND[n][0];
 const driftTag=(a,h)=>{const d=a.sf.drift(h);return d?`<span class="drift${d<0?" off":""}">${d>0?"Wind-loaded":"Wind-stripped"}</span>`:""};
 const SHORT={"Powder":"Powder","Softened":"Soft","Soft, chopped":"Chop","Packed powder":"Packed","Wind packed":"Wind","Heavy, damp":"Damp","Firm hard pack":"Hard","Slush":"Slush","Frozen crust":"Crust","Dust on crust":"Dust"};
@@ -275,11 +278,13 @@ function openSide(key){
   const near=head&&d.getBoundingClientRect().top-head.getBoundingClientRect().top<innerHeight*.45;
   (near?head:d).scrollIntoView({block:"start"});d.querySelector("summary").focus({preventScroll:true});
 }
-// one short reason for a stop: wind-loaded or stripped, else the snow changing while you're there, else its light
+// one short reason for a stop: the snow changing while you're there, else the light changing, else how long the snow lasts
 function reason(a,h,day){
-  const tag=driftTag(a,h+1);if(tag)return tag;
-  const H=hoursOf(a,day).slice(h-9,h-6),next=H.find(x=>x.n!==H[0].n),turn=H.find(x=>x.k!==H[0].k);
-  return next?`${next.n} from ${fmt(next.h)}`:turn?`${SKYNAME[turn.k]} from ${fmt(turn.h)}`:SKYNAME[H[0].k];
+  const all=hoursOf(a,day),H=all.slice(h-9,h-6),n=H[0].n,next=H.find(x=>x.n!==n),turn=H.find(x=>x.k!==H[0].k);
+  if(next)return `${next.n} from ${fmt(next.h)}`;
+  if(turn)return `${SKYNAME[turn.k]} from ${fmt(turn.h)}`;
+  const later=all.slice(h-9).find(x=>x.n!==n),before=all.slice(0,h-9).filter(x=>x.n!==n).pop();
+  return later?`${n} until ${fmt(later.h)}`:before?`${n} since ${fmt(before.h+1)}`:`${n} all day`;
 }
 function dayPlan(all,day){
   const used=new Set(),legs=[9,11,13].map(h=>{
@@ -314,6 +319,13 @@ function rightNow(){
   <p>${runsOf(a.z)}</p></div>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}</div>`;
   $("now").querySelectorAll("button").forEach(b=>b.onclick=()=>{pickHour=+b.dataset.h;rightNow();if(window.Scene&&nowPick.day===$("date").value)Scene.focus(nowPick)});
 }
+// the Mountain tab lists the sides of the area picked at its top, or every area
+let every=false,area=null;
+function showArea(name=area){
+  area=name;const all=[...document.querySelectorAll("#zones .area")],known=all.some(x=>x.dataset.area===area);
+  all.forEach(x=>x.hidden=!every&&known&&x.dataset.area!==area);
+  const b=$("every");if(b){b.hidden=all.length<2||!known;b.textContent=every?"Show one area":`Show all ${all.length} areas`}
+}
 function draw(){
   for(const[k,u]of[["T","°F"],["C","%"],["S",'"'],["M",""],["W"," mph"]])$("v"+k).textContent=$(k).value+u;
   const day=$("date").value;let w=manual();
@@ -321,7 +333,8 @@ function draw(){
   let t=dn?dn.note.replace(/^(Yesterday|Today|Tomorrow|Friday|Thursday|Wednesday) · /,lab+" · ")
     .replace(/Weather Service forecast pulled/,"forecast from").replace(/ · station readings$/,"").replace(/ · (that morning's|not measured).*$/," · estimate"):"Your own settings · not a forecast";
   if(dn&&(k<-1||k>1))t+=" · Out of date, example only";
-  t=t.replace(/^(Yesterday|Today|Tomorrow)( · |$)/,"").replace(/^forecast updated/,"Updated");$("src").textContent=t[0]?t[0].toUpperCase()+t.slice(1):"";}
+  t=t.replace(/^(Yesterday|Today|Tomorrow)( · |$)/,"").replace(/^forecast updated/,"Updated");t=t?t[0].toUpperCase()+t.slice(1):"";const plain=/^Updated/.test(t); // a routine update time goes at the bottom, anything unusual stays on top
+  $("src").textContent=plain?"":t;$("upd").textContent=plain?t:""}
   const all=Z.map(z=>{const s=score(z,w,day);if(MTS[MT].days[day]&&w.snow<2)s.forEach(o=>o.why=o.why.replace("packed, chalky","settled recent snow, chalky"));
     return{z,s,best:s.reduce((a,b)=>b.v>a.v?b:a)}});
   all.forEach(a=>(a.w=w,a.sf=surface(a.z,day,w)));
@@ -331,10 +344,14 @@ function draw(){
   const byZone={};[...all].sort((a,b)=>b.z[2]-a.z[2]).forEach(a=>(byZone[title(a.z)]=byZone[title(a.z)]||[]).push(a));
   $("zones").innerHTML=Object.entries(byZone).map(([name,g])=>{
     const one=g.every(a=>a.z[4]===g[0].z[4]); // sides on different lifts each show their own
-    return `<div class="zone"><h3>${name}</h3>${one?`<div class="m">${liftLine(g[0].z)}</div>`:""}</div>`+g.map(a=>areaCard(a,day,!one)).join("")}).join("");
+    return `<div class="area" data-area="${name.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}"><div class="zone"><h3>${name}</h3>${one?`<div class="m">${liftLine(g[0].z)}</div>`:""}</div>`+g.map(a=>areaCard(a,day,!one)).join("")+"</div>"}).join("")+`<button type="button" id="every"></button>`;
+  $("every").onclick=()=>{every=!every;showArea()};
   // the mountain opens on the same pick as the card above it, or on that day's best at 10 am for another day
   if(window.Scene)Scene.set(all,day,nowPick.day===day?nowPick:{key:[...all].sort((p,q)=>rate(q,10,day)-rate(p,10,day))[0].z[0],hour:10});
-  $("chips").innerHTML=[[Math.round(Math.max(...w.hours.map(o=>o.t)))+"°","summit high"],[w.wind,"mph "+dirName(w.dir)],[w.snow+'"',"snow, 48 h"],[w.cloud+"%","cloud"]].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join("");
+  if(window.Scene)showArea();
+  // the day's own snowfall, unless the sliders were moved
+  const p=MTS[MT].days[day],own=p&&w.snow===p.S&&snowOn(day,p)!=null?p:null;
+  $("chips").innerHTML=[[Math.round(Math.max(...w.hours.map(o=>o.t)))+"°","summit high"],[w.wind,"mph "+dirName(w.dir)],own?[Math.round(snowOn(day,own))+'"',"new snow"]:[w.snow+'"',"snow, 48 h"],[w.cloud+"%","cloud"]].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join("");
   $("warn").innerHTML=alerts(day)+warnings(all,day,w).map(t=>`<p>⚠ ${t}</p>`).join("");
 }
 // official Weather Service alerts that touch the chosen day, with their hours on that day
@@ -396,7 +413,7 @@ al:{name:"Alta",lat:40.58,lon:-111.638,el:3216,top:10550,days:utDays(5),note:utN
 // areas measured by zones.py from OpenStreetMap runs and USGS terrain replace the hand-typed ones
 if(window.ZONES)for(const id in window.ZONES)if(MTS[id])MTS[id].zones=window.ZONES[id];
 // snow that fell on one day: measured if we have it, otherwise that day's forecast
-const snowOn=(d,p)=>{const r=HIST[MT].find(x=>x[0]===d);return r?r[4]:p.S24};
+
 function snowTab(){
   const m=MTS[MT],cloud='<path d="M8 19a5 5 0 0 1 .6-9.9A7 7 0 0 1 22 10a4.6 4.6 0 0 1 0 9z" fill="none"/>',icon=(x,n)=>`<svg viewBox="0 0 30 30" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.R24>=.1&&x.T>32?cloud+'<path d="M10 23l-1.5 4M16 23l-1.5 4M22 23l-1.5 4" stroke="var(--soft)"/>':n>=1?cloud+'<path d="M9 25h.01M15 27h.01M21 25h.01" stroke="var(--soft)" stroke-width="3.6"/>':x.C>70?cloud:x.C>30?'<circle cx="20" cy="9" r="5" fill="var(--sun)" stroke="none"/>'+cloud.replace('fill="none"','fill="var(--panel)"'):'<circle cx="15" cy="15" r="6.5" fill="var(--sun)" stroke="none"/><path d="M15 2v3M15 25v3M2 15h3M25 15h3M5.8 5.8l2.1 2.1M22.1 22.1l2.1 2.1M5.8 24.2l2.1-2.1M22.1 7.9l2.1-2.1" stroke="var(--sun)"/>'}</svg>`;
   // today onward: the two main days, then any further ones the live forecast covers
@@ -448,7 +465,7 @@ function openSheet(title,rows,now,pick){
 }
 $("mt").onclick=()=>{const day=$("date").value,f=getFav();
   openSheet(wd(day)+" "+at(day).getDate(),["jh","sb","al","lo"].filter(k=>MTS[k]).map(k=>{const p=MTS[k].days[day];
-    return[k,`<strong>${MTS[k].name}${k===f?' <i aria-label="your mountain">★</i>':""}</strong>${p?`<span><b>${Math.round(p.T)}°</b>high</span><span><b>${p.S}"</b>snow, 48 h</span>`:""}`]}),MT,pickMountain)};
+    return[k,`<strong>${MTS[k].name}${k===f?' <i aria-label="your mountain">★</i>':""}</strong>${p?`<span><b>${Math.round(p.T)}°</b>high</span><span><b>${Math.round(snowOn(day,p,k)??p.S)}"</b>new snow</span>`:""}`]}),MT,pickMountain)};
 $("fav").onclick=()=>{setFav(getFav()===MT?null:MT);showFav()};
 document.querySelectorAll("#manual input,#manual select").forEach(e=>e.oninput=draw);
 {const first=MTS[getFav()]?getFav():"jh";$("date").value=startDay(first,DAYS[2]);pickMountain(first)}
