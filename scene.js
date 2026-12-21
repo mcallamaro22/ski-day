@@ -1,4 +1,4 @@
-// The little 3D mountain on the Surface tab. Plain canvas, no libraries.
+// The little 3D mountain on the Plan tab. Plain canvas, no libraries.
 // Each octant of the cone is one compass direction; the sides a zone really has are lit and tappable.
 // It shows directions, not where runs are on the real mountain. Uses the page's own sun, snow and wind numbers.
 window.Scene=(()=>{
@@ -63,10 +63,17 @@ window.Scene=(()=>{
     [1,2].forEach(q=>g.addColorStop(q-1,css(mix(mix(hex(k[i][q]),hex(k[i+1][q]),t),gray[q-1],cloud*.4))));
     ctx.fillStyle=g;ctx.fillRect(0,0,W,Hh);
   }
-  const sunPt=h=>{const s=sunAt(h);return at3(s[0]*ORBIT,s[1]*ORBIT,s[2]*ORBIT)};
+  // where the sun is drawn: its true compass direction, and higher when it's truly higher, but lifted above the peak
+  // so it always reads as sky. The light on the slopes uses the true position (sunAt), not this one.
+  const sunPt=h=>{const s=sunAt(h),[x,d]=rot(s[0]*ORBIT,s[1]*ORBIT);return{x:CX+x*K,y:CY-(1.34+s[2]*ORBIT*.8+d*.09)*K,d}};
   function drawTrack(){
-    ctx.setLineDash([2,6]);ctx.lineWidth=1.5;ctx.strokeStyle="rgba(255,255,255,.55)";ctx.beginPath();
-    for(let h=9;h<=15.01;h+=.25){const p=sunPt(h);h===9?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)}ctx.stroke();ctx.setLineDash([]);
+    const path=(a,b)=>{ctx.beginPath();for(let h=a;h<b+.001;h+=.1){const p=sunPt(Math.min(h,b));h===a?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)}ctx.stroke()};
+    ctx.lineCap="round";ctx.lineWidth=2.5;ctx.strokeStyle="rgba(255,255,255,.4)";path(9,15);
+    if(st.h>9.05){ctx.strokeStyle="rgba(255,207,87,.95)";path(9,st.h)}  // the part of the day already gone
+    const now=sunPt(st.h),put=[];ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 11px system-ui";
+    for(const[h,t]of[[12,"noon"],[9,"9 am"],[15,"3 pm"]]){const p=sunPt(h);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,TAU);ctx.fill();
+      const x=clamp(p.x,20,W-20),y=p.y+15;if(Math.hypot(now.x-x,now.y-y)<34||put.some(q=>Math.abs(q[0]-x)<34&&Math.abs(q[1]-y)<13))continue;
+      put.push([x,y]);ctx.strokeStyle="rgba(20,40,70,.55)";ctx.lineWidth=3;ctx.strokeText(t,x,y);ctx.fillText(t,x,y)}
   }
   function drawSun(cloud){
     const p=sunPt(st.h),r=14+Math.sin(st.t*2)*.8;
@@ -167,7 +174,7 @@ window.Scene=(()=>{
   const pinAt=o=>at3(...polar(o*Math.PI/4,.7,rise(.7)+.1));
   function drawPins(look){
     ctx.textAlign="center";ctx.textBaseline="middle";
-    const n=at3(...polar(0,1.34,0));ctx.font="600 11px system-ui";ctx.fillStyle="rgba(255,255,255,.9)";ctx.fillText("North",n.x,n.y);
+    const n=at3(...polar(0,1.34,0));ctx.font="600 11px system-ui";ctx.fillStyle="rgba(255,255,255,.9)";if(!Object.keys(look).some(o=>front(+o)&&Math.hypot(pinAt(+o).x-n.x,pinAt(+o).y-n.y)<44))ctx.fillText("North",n.x,n.y);
     const sel=cur()&&oct(cur().z);
     for(const o of Object.keys(look).map(Number).sort((a,b)=>(a===sel)-(b===sel))){if(!front(o))continue;const p=pinAt(o),on=o===sel,r=on?17:14;
       const lit=look[o].lit;
@@ -179,9 +186,9 @@ window.Scene=(()=>{
   function windNow(){const a=cur(),hw=hourlyWind(day,a.w);return hw?hw[hourIx()-9]:[a.w.wind,a.w.dir]}
   function render(dt=0){
     if(!W||!mesh||!cur())return;
-    const look=sideLook(),a=cur(),cloud=a.w.hours[hourIx()-9].c,[mph,from]=windNow(),wx=rot(-Math.sin(rad(from)),-Math.cos(rad(from)))[0]*mph/10,sp=sunPt(st.h);
-    sky(cloud);drawClouds(cloud,wx);drawTrack();if(sp.d>0)drawSun(cloud);
-    drawMountain(look);drawFlag(wx);drawPins(look);drawSkier(dt);if(sp.d<=0)drawSun(cloud);
+    const look=sideLook(),a=cur(),cloud=a.w.hours[hourIx()-9].c,[mph,from]=windNow(),wx=rot(-Math.sin(rad(from)),-Math.cos(rad(from)))[0]*mph/10;
+    sky(cloud);drawClouds(cloud,wx);drawTrack();drawSun(cloud);
+    drawMountain(look);drawFlag(wx);drawPins(look);drawSkier(dt);
     drawWind(mph,from,dt,a.w.snow,a.sf.at(hourIx()).rain);
   }
   function step(now){
@@ -195,39 +202,40 @@ window.Scene=(()=>{
 
   function play(on){st.play=on;if(on&&st.hTo>=14.9)st.hTo=st.h=9;if(on&&still.matches){st.play=false;st.hTo=st.hTo>=15?9:Math.floor(st.hTo)+1;info()}
     el.play.textContent=st.play?"❚❚":"▶";el.play.setAttribute("aria-label",st.play?"Pause":"Play the day");wake()}
+  const when=h=>`${wd(day)} ${fmt(h)}`;
   function info(){
     const a=cur();if(!a)return;icons();const h=hourIx(),f=a.sf.at(h),s=strength(a,h),[mph,from]=windNow(),off=diff(a.z[1],from);
-    el.hour.value=h;el.out.textContent=fmt(h);el.hour.setAttribute("aria-valuetext",fmt(h));
+    el.hour.value=h;el.out.textContent=when(h);el.hour.setAttribute("aria-valuetext",fmt(h));
     el.info.innerHTML=`<div><strong>${side(a.z)}</strong><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span></div><div class="facts"><span>${sunIcon(s,20)}${s>.45?"Strong sun":s>.15?"Weak sun":"Shade"}</span><span><b>${Math.round(f.air)}°</b> air</span><span><b>${mph} mph</b> ${mph<8?"light wind":off<=60?"hits this side":off>=120?"sheltered here":"across it"}</span><span class="${pill(f.n)}"><b>${f.n}</b></span></div><button type="button" class="go">Hour by hour for this side</button>`;
-    el.info.querySelector(".go").onclick=()=>{const d=[...document.querySelectorAll("#zones details")].find(x=>x.dataset.k==="s"+a.z[0]);if(d){d.open=true;d.scrollIntoView({behavior:still.matches?"auto":"smooth",block:"center"})}};
+    el.info.querySelector(".go").onclick=()=>{const d=[...document.querySelectorAll("#zones details")].find(x=>x.dataset.k==="s"+a.z[0]);if(d){document.querySelector('nav button[data-t="u"]').click();d.open=true;d.scrollIntoView({behavior:still.matches?"auto":"smooth",block:"center"})}};
   }
   function icons(){el.sides.querySelectorAll("button").forEach(b=>{const a=sides().find(x=>oct(x.z)==b.dataset.s),s=strength(a,hourIx()),t=b.textContent;
     b.innerHTML=sunIcon(s,18)+t;b.setAttribute("aria-label",`${t}, ${s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
   function buttons(){
     el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");icons();
-    el.zones.querySelectorAll("button").forEach(b=>{const on=b.textContent===st.zone;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+    el.zones.value=st.zone;
   }
   function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;if(st.pick!==a.z[0]){st.run=0;spray=[]}st.pick=a.z[0];st.vTo=rad(o*45);buttons();info();wake()}
   function pickZone(name){st.zone=name;const s=sides();st.pick=s[0].z[0];build();
     // start by looking at the middle of the sides this zone has
     let x=0,y=0;s.forEach(a=>{x+=Math.sin(rad(a.z[1]));y+=Math.cos(rad(a.z[1]))});st.vTo=Math.atan2(x,y);buttons();info();wake()}
 
-  function size(){const w=el.cv.clientWidth;if(!w)return;const r=Math.min(3,devicePixelRatio||1);W=w;Hh=w>700?400:320;el.cv.style.height=Hh+"px";el.cv.width=W*r;el.cv.height=Hh*r;ctx.setTransform(r,0,0,r,0,0);
-    K=Math.min(W*.285,Hh*.36);CX=W/2;CY=Hh*.59;render()}
+  function size(){const w=el.cv.clientWidth;if(!w)return;const r=Math.min(3,devicePixelRatio||1);W=w;Hh=w>700?420:360;el.cv.style.height=Hh+"px";el.cv.width=W*r;el.cv.height=Hh*r;ctx.setTransform(r,0,0,r,0,0);
+    K=Math.min(W*.285,Hh*.3);CX=W/2;CY=Hh*.63;render()}
   function setup(){
     const box=document.getElementById("scene");
-    box.innerHTML=`<div class="zp"></div><div class="pic"><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><button type="button" class="ride"></button></div><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
-    Object.assign(el,{zones:box.querySelector(".zp"),cv:box.querySelector("canvas"),play:box.querySelector(".play"),hour:box.querySelector("input"),out:box.querySelector("output"),sides:box.querySelector(".sd"),info:box.querySelector(".info")});
+    box.innerHTML=`<label class="zp"><select aria-label="Part of the mountain"></select></label><div class="pic"><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><button type="button" class="ride"></button></div><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
+    Object.assign(el,{zones:box.querySelector(".zp select"),cv:box.querySelector("canvas"),play:box.querySelector(".play"),hour:box.querySelector("input"),out:box.querySelector("output"),sides:box.querySelector(".sd"),info:box.querySelector(".info")});
     ctx=el.cv.getContext("2d");
-    el.play.onclick=()=>play(!st.play);el.hour.oninput=()=>{play(false);st.hTo=+el.hour.value;el.out.textContent=fmt(st.hTo);wake();if(still.matches)info()};
+    el.play.onclick=()=>{st.touched=true;play(!st.play)};el.hour.oninput=()=>{st.touched=true;play(false);st.hTo=+el.hour.value;el.out.textContent=when(st.hTo);wake();if(still.matches)info()};
     // small easter egg: swap the skier for a snowboarder, remembered on this device only
     const rb=box.querySelector(".ride"),ride=r=>{st.ride=r;rb.textContent=r==="board"?"⛷️":"🏂";rb.setAttribute("aria-label",r==="board"?"Switch to skier":"Switch to snowboarder");wake()};
     let saved;try{saved=localStorage.getItem("ride")}catch(e){}ride(saved==="board"?"board":"ski");
     rb.onclick=()=>{ride(st.ride==="board"?"ski":"board");try{localStorage.setItem("ride",st.ride)}catch(_){}};
-    el.sides.onclick=e=>{const b=e.target.closest("button");if(b)choose(+b.dataset.s)};
-    el.zones.onclick=e=>{const b=e.target.closest("button");if(b)pickZone(b.textContent)};
+    el.sides.onclick=e=>{const b=e.target.closest("button");if(b)st.touched=true;if(b)choose(+b.dataset.s)};
+    el.zones.onchange=()=>{st.touched=true;pickZone(el.zones.value)};
     const xy=e=>{const b=el.cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
-    el.cv.onpointerdown=e=>{const[x,y]=xy(e),s=sunPt(st.h);drag={x,y,x0:x,y0:y,sun:Math.hypot(x-s.x,y-s.y)<32};try{el.cv.setPointerCapture(e.pointerId)}catch(_){}};
+    el.cv.onpointerdown=e=>{st.touched=true;const[x,y]=xy(e),s=sunPt(st.h);drag={x,y,x0:x,y0:y,sun:Math.hypot(x-s.x,y-s.y)<32};try{el.cv.setPointerCapture(e.pointerId)}catch(_){}};
     el.cv.onpointermove=e=>{if(!drag)return;const[x,y]=xy(e);
       if(drag.sun){play(false);let b=9,m=1e9;for(let h=9;h<=15;h+=.1){const p=sunPt(h),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=h}}st.hTo=b;if(still.matches){st.h=b;info()}}
       else if(Math.abs(x-drag.x0)>5){st.vTo=null;st.v+=(x-drag.x)*.011}
@@ -240,11 +248,18 @@ window.Scene=(()=>{
   }
   let mt=null;
   return{
-    set(list,d){
+    // f = {key, hour}: the side and hour to open on
+    set(list,d,f){
       if(!ctx)setup();all=list;const fresh=mt!==MT||day!==d;day=d;mt=MT;
-      if(fresh){const c=clock();st.h=st.hTo=c.date===d?clamp(c.hour,9,15):10;play(false)}
       const names=[...new Set([...list].sort((a,b)=>b.z[2]-a.z[2]).map(a=>title(a.z)))];
-      el.zones.innerHTML=names.map(n=>`<button type="button">${n.replace(/&/g,"&amp;")}</button>`).join("");
-      if(names.includes(st.zone)&&mesh){if(!sides().some(a=>a.z[0]===st.pick))st.pick=sides()[0].z[0];buttons();info();wake()}else pickZone(names[0]);
+      el.zones.innerHTML=names.map(n=>`<option>${n.replace(/&/g,"&amp;")}</option>`).join("");
+      if(fresh)st.touched=false;
+      if(fresh||!st.touched||!names.includes(st.zone))this.focus(f);
+      else{if(!sides().some(a=>a.z[0]===st.pick))st.pick=sides()[0].z[0];buttons();info();wake()}
+    },
+    focus(f){
+      const a=all.find(x=>x.z[0]===f.key)||all[0];play(false);st.hTo=f.hour;if(!mesh)st.h=f.hour;
+      if(st.zone!==title(a.z)||!mesh)pickZone(title(a.z));
+      st.pick=a.z[0];st.vTo=rad(oct(a.z)*45);st.run=0;spray=[];buttons();info();wake();
     },st,sunPt,sunAt,sideLook,skierAt};
 })();
