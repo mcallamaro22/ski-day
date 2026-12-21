@@ -1,0 +1,208 @@
+// The little 3D mountain on the Surface tab. Plain canvas, no libraries.
+// Each octant of the cone is one compass direction; the sides a zone really has are lit and tappable.
+// It shows directions, not where runs are on the real mountain. Uses the page's own sun, snow and wind numbers.
+window.Scene=(()=>{
+  const PITCH=28*Math.PI/180,SP=Math.sin(PITCH),CP=Math.cos(PITCH),TAU=Math.PI*2,rad=d=>d*Math.PI/180;
+  const RING=[0,.22,.48,.76,1,1.16],RISE=[1,.71,.41,.17,.03,-.02],SEG=24,TOPZ=1.12,ORBIT=1.5;
+  const still=matchMedia("(prefers-reduced-motion: reduce)");
+  const el={},st={zone:null,pick:null,h:10,hTo:10,v:Math.PI,vTo:null,play:false,vis:false,t:0};
+  let all=[],day=null,ctx,W=0,Hh=320,K=100,CX=0,CY=0,mesh=null,flakes=[],trail=[],raf=0,last=0,drag=null;
+
+  const rnd=s=>()=>(s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0,((s^s>>>13)>>>0)/4294967296);
+  const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),css=(c,a=1)=>`rgba(${c.map(Math.round)},${a})`;
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const hourIx=()=>clamp(Math.round(st.h),9,15);
+  const oct=z=>Math.round(z[1]/45)%8,short=o=>["N","NE","E","SE","S","SW","W","NW"][o];
+  const sides=()=>all.filter(a=>title(a.z)===st.zone);
+  const cur=()=>sides().find(a=>a.z[0]===st.pick)||sides()[0];
+
+  // world (east, north, up) -> screen; d is distance away from the viewer
+  function rot(e,n){const f=Math.PI-st.v,c=Math.cos(f),s=Math.sin(f);return[e*c+n*s,n*c-e*s]}
+  function at3(e,n,u){const[x,d]=rot(e,n);return{x:CX+x*K,y:CY-(d*SP+u*CP)*K,d}}
+  const polar=(az,r,u)=>[r*Math.sin(az),r*Math.cos(az),u];
+  function rise(r){let i=1;while(i<RING.length-1&&RING[i]<r)i++;const t=(r-RING[i-1])/(RING[i]-RING[i-1]);return(RISE[i-1]+(RISE[i]-RISE[i-1])*t)*TOPZ}
+
+  // same sun position the page's sun() uses
+  function sunAt(h){
+    const d=new Date(day+"T12:00"),n=Math.round((d-new Date(d.getFullYear(),0,0))/864e5);
+    const dec=-23.44*Math.cos(R*360/365*(n+10))*R,A=(h+.5-NOON)*15*R,p=LAT*R;
+    return[-Math.cos(dec)*Math.sin(A),Math.sin(dec)*Math.cos(p)-Math.cos(dec)*Math.sin(p)*Math.cos(A),Math.sin(dec)*Math.sin(p)+Math.cos(dec)*Math.cos(p)*Math.cos(A)];
+  }
+
+  // a different mountain for each zone, but always the same one for the same zone
+  function build(){
+    let s=7;for(const c of st.zone)s=s*31+c.charCodeAt(0)|0;const r=rnd(s),P=[];
+    for(let i=0;i<RING.length;i++){P.push([]);for(let j=0;j<SEG;j++){
+      const az=(j*15-22.5)*Math.PI/180,ridge=j%3===0&&i>0&&i<4; // ridges between directions, bowls inside them
+      const k=i?1+(r()-.5)*.13+(ridge?.1:-.04):0,up=i&&i<4?(r()-.5)*.1+(ridge?.09+(i===1?r()*.07:0):-.035):0;
+      P[i].push(polar(az+(i?(r()-.5)*.05:0),RING[i]*k,(RISE[i]+up)*TOPZ))}}
+    const tri=[],add=(a,b,c,o,kind)=>{const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]);let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const m=[0,1,2].map(i=>(a[i]+b[i]+c[i])/3),out=kind==="rock"?m[0]*n[0]+m[1]*n[1]:n[2];if(out<0)n=n.map(x=>-x);const L=Math.hypot(...n)||1;
+      tri.push({p:[a,b,c],n:n.map(x=>x/L),m,o,kind,j:r()})};
+    for(let j=0;j<SEG;j++){const q=(j+1)%SEG,o=Math.floor(j/3)%8;
+      add(P[0][0],P[1][j],P[1][q],o,"snow");
+      for(let i=1;i<5;i++){const kd=i===4?"rim":"snow";if((i+j)%2){add(P[i][j],P[i+1][j],P[i+1][q],o,kd);add(P[i][j],P[i+1][q],P[i][q],o,kd)}else{add(P[i][j],P[i+1][j],P[i][q],o,kd);add(P[i][q],P[i+1][j],P[i+1][q],o,kd)}}}
+    // the floating rock underneath
+    const U=[];for(let j=0;j<12;j++){const az=(j*30-22.5)*Math.PI/180;U.push(polar(az,.62+(r()-.5)*.22,-.36-r()*.14))}
+    const tip=[(r()-.5)*.2,(r()-.5)*.2,-.86];
+    for(let j=0;j<12;j++){const q=(j+1)%12,a=P[5][j*2],m=P[5][j*2+1],b=P[5][(j*2+2)%SEG];add(a,m,U[j],0,"rock");add(m,b,U[j],0,"rock");add(b,U[q],U[j],0,"rock");add(U[j],U[q],tip,0,"rock")}
+    const has=new Set(sides().map(a=>oct(a.z))),trees=[];
+    for(let i=0;i<150&&trees.length<64;i++){const az=r()*TAU,o=Math.round(az/(TAU/8))%8,x=has.has(o)?.93+r()*.18:.55+r()*.55;trees.push({p:polar(az,x,rise(x)),s:.075+r()*.05,g:r()})}
+    mesh={tri,trees};trail=[];
+  }
+
+  const KINDC={"Powder":"#ffffff","Soft, chopped":"#f4f9ff","Packed powder":"#e6eff7","Wind packed":"#cfe9e6","Softened":"#ffe19a","Heavy, damp":"#bfe0d6","Slush":"#a3cfc8","Firm hard pack":"#c9d3df","Frozen crust":"#b9c8dc"};
+  function sideLook(){const m={},h=hourIx();for(const a of sides()){const f=a.sf.at(h);m[oct(a.z)]={a,c:hex(KINDC[f.n]||"#ffffff"),s:sun(day,st.h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c)}}return m}
+
+  function sky(cloud){
+    const k=[[9,"#1d3f6e","#e9a27c"],[11,"#1f66a6","#9fd0ea"],[13,"#2273b5","#a9d8ee"],[15,"#33407c","#f0976a"]];
+    let i=0;while(i<k.length-2&&k[i+1][0]<st.h)i++;const t=clamp((st.h-k[i][0])/(k[i+1][0]-k[i][0]),0,1);
+    const g=ctx.createLinearGradient(0,0,0,Hh),gray=[hex("#4b6076"),hex("#a5b4c1")];
+    [1,2].forEach(q=>g.addColorStop(q-1,css(mix(mix(hex(k[i][q]),hex(k[i+1][q]),t),gray[q-1],cloud*.4))));
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,Hh);
+  }
+  const sunPt=h=>{const s=sunAt(h);return at3(s[0]*ORBIT,s[1]*ORBIT,s[2]*ORBIT)};
+  function drawTrack(){
+    ctx.setLineDash([2,6]);ctx.lineWidth=1.5;ctx.strokeStyle="rgba(255,255,255,.55)";ctx.beginPath();
+    for(let h=9;h<=15.01;h+=.25){const p=sunPt(h);h===9?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)}ctx.stroke();ctx.setLineDash([]);
+  }
+  function drawSun(cloud){
+    const p=sunPt(st.h),r=14+Math.sin(st.t*2)*.8;
+    const g=ctx.createRadialGradient(p.x,p.y,4,p.x,p.y,46);g.addColorStop(0,`rgba(255,214,110,${.75-cloud*.4})`);g.addColorStop(1,"rgba(255,214,110,0)");
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,46,0,TAU);ctx.fill();
+    ctx.strokeStyle="#ffc23d";ctx.lineWidth=3;ctx.lineCap="round";
+    for(let i=0;i<8;i++){const a=i*TAU/8+st.t*.25;ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*(r+4),p.y+Math.sin(a)*(r+4));ctx.lineTo(p.x+Math.cos(a)*(r+8),p.y+Math.sin(a)*(r+8));ctx.stroke()}
+    ctx.fillStyle="#ffcf57";ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.fill();
+    // a small face: smiling in clear sky, flat when it's cloudy
+    ctx.fillStyle="#7a4b00";ctx.beginPath();ctx.arc(p.x-4.5,p.y-2,1.6,0,TAU);ctx.arc(p.x+4.5,p.y-2,1.6,0,TAU);ctx.fill();
+    ctx.strokeStyle="#7a4b00";ctx.lineWidth=1.6;ctx.beginPath();if(cloud<.6)ctx.arc(p.x,p.y+1.5,4.5,.25,Math.PI-.25);else{ctx.moveTo(p.x-3.5,p.y+5);ctx.lineTo(p.x+3.5,p.y+5)}ctx.stroke();
+  }
+  function drawClouds(cloud,wx){
+    const n=Math.round(cloud*6);
+    for(let i=0;i<n;i++){const span=W+160,x=(((i*137+40+st.t*wx*(5+i%3*2))%span)+span)%span-80,y=26+i*29%62,s=.7+i%3*.22;
+      ctx.fillStyle=`rgba(255,255,255,${.32+i%3*.1})`;ctx.beginPath();for(const[a,b,c]of[[-24,4,13],[-8,-4,18],[12,-1,15],[28,5,11]]){ctx.moveTo(x+a*s+c*s,y+b*s);ctx.arc(x+a*s,y+b*s,c*s,0,TAU)}ctx.fill()}
+  }
+  function drawMountain(look){
+    const S=sunAt(st.h),items=[],sel=cur()&&oct(cur().z);
+    for(const t of mesh.tri){
+      const[,nd]=rot(t.n[0],t.n[1]);if(t.n[2]*SP-nd*CP<=0)continue;
+      const p=t.p.map(q=>at3(...q)),L=Math.max(0,t.n[0]*S[0]+t.n[1]*S[1]+t.n[2]*S[2]);let c;
+      const[nx]=rot(t.n[0],t.n[1]),tex=(t.j-.5)*.1-nx*.07;
+      if(t.kind==="rock")c=mix(mix(hex("#4d5b70"),hex("#8b9ab0"),clamp(.35+t.n[2]*.4-nx*.35+(t.j-.5)*.3,0,1)),hex("#ffb27a"),L*.25);
+      else{const k=look[t.o];
+        if(k&&t.kind==="snow"){const q=clamp(k.s*1.8*(.7+.6*L),0,1);c=mix(mix(k.c,hex("#4a70ab"),.52),mix(k.c,hex("#ffd98a"),.3),q)}
+        else c=mix(hex("#54708a"),hex("#b9c9cf"),clamp(L*.9+.12,0,1));
+        c=c.map(x=>x*(1+tex))}
+      items.push({d:(p[0].d+p[1].d+p[2].d)/3-(t.kind==="rock"?-.4:0),p,c:css(c.map(x=>clamp(x,0,255))),on:look[t.o]&&t.o===sel&&t.kind==="snow"})}
+    for(const t of mesh.trees){const p=at3(...t.p);items.push({d:p.d-.05,tree:t,q:p})}
+    items.sort((a,b)=>b.d-a.d);
+    for(const i of items){
+      if(i.tree){const{q}=i,s=i.tree.s*K*1.5;ctx.fillStyle=css(mix(hex("#1f4a45"),hex("#3c7a63"),i.tree.g));
+        for(const[a,b,w]of[[0,.62,.42],[.36,1,.3]]){ctx.beginPath();ctx.moveTo(q.x-s*w,q.y-s*a);ctx.lineTo(q.x+s*w,q.y-s*a);ctx.lineTo(q.x,q.y-s*b-s*.12);ctx.fill()}
+        ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.moveTo(q.x-s*.11,q.y-s*.86);ctx.lineTo(q.x+s*.11,q.y-s*.86);ctx.lineTo(q.x,q.y-s*1.12);ctx.fill();continue}
+      ctx.fillStyle=ctx.strokeStyle=i.c;ctx.lineWidth=.8;ctx.beginPath();i.p.forEach((q,n)=>n?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fill();ctx.stroke()}
+  }
+  function drawFlag(wx){
+    const a=at3(0,0,TOPZ),b=at3(0,0,TOPZ+.24),dir=wx<0?-1:1,w=Math.sin(st.t*7)*2.5;
+    ctx.strokeStyle="#33465c";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.fillStyle="#ff5a4e";ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.quadraticCurveTo(b.x+dir*9,b.y+w,b.x+dir*18,b.y+6-w);ctx.lineTo(b.x,b.y+11);ctx.fill();
+  }
+  const front=o=>rot(...polar(o*Math.PI/4,1,0))[1]<.12;
+  function drawSkier(){
+    const a=cur();if(!a)return;const o=oct(a.z);if(!front(o)){trail=[];return}
+    const T=still.matches?.55:st.t*.13%1,pos=t=>{const r=.12+t*.9,z=polar(o*Math.PI/4+Math.sin(t*TAU*4.5)*.24*(.45+t*.55),r,rise(r)+.035);return at3(...z)};
+    ctx.strokeStyle="rgba(58,96,150,.55)";ctx.lineWidth=2;ctx.lineJoin="round";ctx.beginPath();
+    for(let t=Math.max(0,T-.42),i=0;t<=T;t+=.008,i++){const p=pos(t);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}ctx.stroke();
+    const p=pos(T),q=pos(Math.min(1,T+.012)),lean=clamp((q.x-p.x)*.12,-.5,.5),dir=q.x<p.x?-1:1;
+    const soft=["Powder","Soft, chopped","Softened","Slush"].includes(a.sf.at(hourIx()).n);
+    if(soft){ctx.fillStyle="rgba(255,255,255,.9)";for(let i=0;i<7;i++){const f=(st.t*3+i*.37)%1;ctx.beginPath();ctx.arc(p.x-dir*(3+f*13),p.y+2-Math.sin(f*Math.PI)*(5+i),1.9*(1-f)+.4,0,TAU);ctx.fill()}}
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(lean);ctx.lineCap="round";
+    ctx.strokeStyle="#17263a";ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-8,2);ctx.lineTo(9,2);ctx.stroke();
+    ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(dir*2,-5);ctx.stroke();
+    ctx.strokeStyle="#ff3d6e";ctx.lineWidth=5.4;ctx.beginPath();ctx.moveTo(dir*2,-6);ctx.lineTo(dir*.5,-12);ctx.stroke();
+    ctx.fillStyle="#ffcf57";ctx.beginPath();ctx.arc(dir*1.5,-17,3.6,0,TAU);ctx.fill();ctx.strokeStyle="#17263a";ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(dir*1.5,-17.4);ctx.lineTo(dir*4.8,-17.4);ctx.stroke();
+    ctx.restore();
+  }
+  function drawWind(mph,from,dt,snowy,rain){
+    const to=rad(from+180),v=mph*.045,e=Math.sin(to)*v,n=Math.cos(to)*v,fall=rain?2.2:.22,want=Math.round(24+mph*2.2+Math.min(12,snowy)*5);
+    while(flakes.length<want)flakes.push([Math.random()*3.4-1.7,Math.random()*3.4-1.7,Math.random()*1.7-.2]);flakes.length=want;
+    const wrap=(x,a,b)=>x<a?x+b-a:x>b?x-(b-a):x;
+    ctx.lineCap="round";ctx.strokeStyle=rain?"rgba(160,205,255,.75)":"rgba(255,255,255,.8)";
+    flakes.forEach((f,i)=>{f[0]=wrap(f[0]+e*dt,-1.7,1.7);f[1]=wrap(f[1]+n*dt,-1.7,1.7);f[2]=wrap(f[2]-fall*dt,-.2,1.5);
+      const a=at3(...f),b=at3(f[0]-e*.05,f[1]-n*.05,f[2]+fall*.05);ctx.lineWidth=rain?1.2:1+i%3*.6;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x+.1,b.y);ctx.stroke()});
+  }
+  const pinAt=o=>at3(...polar(o*Math.PI/4,.7,rise(.7)+.1));
+  function drawPins(look){
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    const n=at3(...polar(0,1.34,0));ctx.font="600 11px system-ui";ctx.fillStyle="rgba(255,255,255,.9)";ctx.fillText("North",n.x,n.y);
+    const sel=cur()&&oct(cur().z);
+    for(const o of Object.keys(look).map(Number).sort((a,b)=>(a===sel)-(b===sel))){if(!front(o))continue;const p=pinAt(o),on=o===sel,r=on?17:14;
+      ctx.fillStyle=on?"#ff3d6e":"rgba(13,34,54,.86)";ctx.strokeStyle="#fff";ctx.lineWidth=on?2.5:1.5;ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#fff";ctx.font=`700 ${on?13:11}px system-ui`;ctx.fillText(short(o),p.x,p.y+.5)}
+  }
+  function windNow(){const a=cur(),hw=hourlyWind(day,a.w);return hw?hw[hourIx()-9]:[a.w.wind,a.w.dir]}
+  function render(dt=0){
+    if(!W||!mesh||!cur())return;
+    const look=sideLook(),a=cur(),cloud=a.w.hours[hourIx()-9].c,[mph,from]=windNow(),wx=rot(-Math.sin(rad(from)),-Math.cos(rad(from)))[0]*mph/10,sp=sunPt(st.h);
+    sky(cloud);drawClouds(cloud,wx);drawTrack();if(sp.d>0)drawSun(cloud);
+    drawMountain(look);drawFlag(wx);drawPins(look);drawSkier();if(sp.d<=0)drawSun(cloud);
+    drawWind(mph,from,dt,a.w.snow,a.sf.at(hourIx()).rain);
+  }
+  function step(now){
+    raf=0;const dt=Math.min(.05,(now-last)/1000||0);last=now;st.t+=dt;
+    if(st.play){st.hTo=Math.min(15,st.hTo+dt*.85);if(st.hTo>=15)play(false)}
+    const h0=hourIx();st.h+=(st.hTo-st.h)*Math.min(1,dt*9);if(hourIx()!==h0)info();
+    if(st.vTo!==null){let d=((st.vTo-st.v)%TAU+TAU*1.5)%TAU-Math.PI;st.v+=d*Math.min(1,dt*6);if(Math.abs(d)<.004)st.vTo=null}
+    render(dt);wake();
+  }
+  function wake(){if(!raf&&st.vis&&!still.matches)raf=requestAnimationFrame(step);else if(still.matches){st.h=st.hTo;if(st.vTo!==null)st.v=st.vTo;st.vTo=null;render()}}
+
+  function play(on){st.play=on;if(on&&st.hTo>=14.9)st.hTo=st.h=9;if(on&&still.matches){st.play=false;st.hTo=st.hTo>=15?9:Math.floor(st.hTo)+1;info()}
+    el.play.textContent=st.play?"❚❚":"▶";el.play.setAttribute("aria-label",st.play?"Pause":"Play the day");wake()}
+  function info(){
+    const a=cur();if(!a)return;const h=hourIx(),f=a.sf.at(h),s=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c),[mph,from]=windNow(),off=diff(a.z[1],from);
+    el.hour.value=h;el.out.textContent=fmt(h);el.hour.setAttribute("aria-valuetext",fmt(h));
+    el.info.innerHTML=`<div><strong>${side(a.z)}</strong><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span></div><div class="facts"><span>${sunIcon(s,20)}${s>.45?"Strong sun":s>.15?"Weak sun":"Shade"}</span><span><b>${Math.round(f.air)}°</b> air</span><span><b>${mph} mph</b> ${mph<8?"light wind":off<=60?"hits this side":off>=120?"sheltered here":"across it"}</span><span class="${pill(f.n)}"><b>${f.n}</b></span></div><button type="button" class="go">Hour by hour for this side</button>`;
+    el.info.querySelector(".go").onclick=()=>{const d=[...document.querySelectorAll("#zones details")].find(x=>x.dataset.k==="s"+a.z[0]);if(d){d.open=true;d.scrollIntoView({behavior:still.matches?"auto":"smooth",block:"center"})}};
+  }
+  function buttons(){
+    el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");
+    el.zones.querySelectorAll("button").forEach(b=>{const on=b.textContent===st.zone;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  }
+  function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;st.pick=a.z[0];st.vTo=rad(o*45);buttons();info();wake()}
+  function pickZone(name){st.zone=name;const s=sides();st.pick=s[0].z[0];build();
+    // start by looking at the middle of the sides this zone has
+    let x=0,y=0;s.forEach(a=>{x+=Math.sin(rad(a.z[1]));y+=Math.cos(rad(a.z[1]))});st.vTo=Math.atan2(x,y);buttons();info();wake()}
+
+  function size(){const w=el.cv.clientWidth;if(!w)return;const r=Math.min(3,devicePixelRatio||1);W=w;Hh=w>700?400:320;el.cv.style.height=Hh+"px";el.cv.width=W*r;el.cv.height=Hh*r;ctx.setTransform(r,0,0,r,0,0);
+    K=Math.min(W*.285,Hh*.36);CX=W/2;CY=Hh*.59;render()}
+  function setup(){
+    const box=document.getElementById("scene");
+    box.innerHTML=`<div class="zp"></div><canvas role="img" aria-label="Spinning model of the zone. The buttons and slider below do the same things."></canvas><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
+    Object.assign(el,{zones:box.querySelector(".zp"),cv:box.querySelector("canvas"),play:box.querySelector(".play"),hour:box.querySelector("input"),out:box.querySelector("output"),sides:box.querySelector(".sd"),info:box.querySelector(".info")});
+    ctx=el.cv.getContext("2d");
+    el.play.onclick=()=>play(!st.play);el.hour.oninput=()=>{play(false);st.hTo=+el.hour.value;el.out.textContent=fmt(st.hTo);wake();if(still.matches)info()};
+    el.sides.onclick=e=>{const b=e.target.closest("button");if(b)choose(+b.dataset.s)};
+    el.zones.onclick=e=>{const b=e.target.closest("button");if(b)pickZone(b.textContent)};
+    const xy=e=>{const b=el.cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+    el.cv.onpointerdown=e=>{const[x,y]=xy(e),s=sunPt(st.h);drag={x,y,x0:x,y0:y,sun:Math.hypot(x-s.x,y-s.y)<32};try{el.cv.setPointerCapture(e.pointerId)}catch(_){}};
+    el.cv.onpointermove=e=>{if(!drag)return;const[x,y]=xy(e);
+      if(drag.sun){play(false);let b=9,m=1e9;for(let h=9;h<=15;h+=.1){const p=sunPt(h),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=h}}st.hTo=b;if(still.matches){st.h=b;info()}}
+      else if(Math.abs(x-drag.x0)>5){st.vTo=null;st.v+=(x-drag.x)*.011}
+      drag.x=x;drag.y=y;wake()};
+    el.cv.onpointerup=e=>{if(!drag)return;const[x,y]=xy(e),tap=Math.hypot(x-drag.x0,y-drag.y0)<6&&!drag.sun;drag=null;if(!tap)return;
+      let best=null,m=46;for(const a of sides()){const o=oct(a.z);if(!front(o))continue;const p=pinAt(o),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;best=o}}if(best!==null)choose(best)};
+    el.cv.onpointercancel=()=>{drag=null};
+    new ResizeObserver(()=>requestAnimationFrame(size)).observe(el.cv);
+    new IntersectionObserver(x=>{st.vis=x[0].isIntersecting;last=performance.now();wake()}).observe(el.cv);
+  }
+  let mt=null;
+  return{
+    set(list,d){
+      if(!ctx)setup();all=list;const fresh=mt!==MT||day!==d;day=d;mt=MT;
+      if(fresh){const c=clock();st.h=st.hTo=c.date===d?clamp(c.hour,9,15):10;play(false)}
+      const names=[...new Set([...list].sort((a,b)=>b.z[2]-a.z[2]).map(a=>title(a.z)))];
+      el.zones.innerHTML=names.map(n=>`<button type="button">${n.replace(/&/g,"&amp;")}</button>`).join("");
+      if(names.includes(st.zone)&&mesh){if(!sides().some(a=>a.z[0]===st.pick))st.pick=sides()[0].z[0];buttons();info();wake()}else pickZone(names[0]);
+    },st,sunPt,sunAt};
+})();

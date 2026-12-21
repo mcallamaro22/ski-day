@@ -22,3 +22,5 @@ from USGS terrain, checked against USGS's own elevation
 service. It writes `zones.js`.
 
 Tested against the live Weather Service and SNOTEL feeds on Dec 18, 2026.
+
+`scene.js` draws the 3D mountain on the Surface tab. It shows which way slopes face, not where runs are.
