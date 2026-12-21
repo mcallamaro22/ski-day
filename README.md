@@ -28,3 +28,6 @@ Tested against the live Weather Service and SNOTEL feeds on Dec 18, 2026.
 `snow.js` draws the snowpack on the Snow tab from each day's snowfall. It shows snow as it landed, not real depth.
 
 `style.css` holds the look: deep blue fade, round type, gold for sun and blue for shade.
+
+After changing `style.css`, `scene.js`, `snow.js` or `zones.js`, run `python3 stamp.py` before publishing. It updates
+the version numbers in `index.html` so visitors get the new files right away.
