@@ -194,18 +194,20 @@ window.Scene=(()=>{
   function step(now){
     raf=0;const dt=Math.min(.05,(now-last)/1000||0);last=now;st.t+=dt;
     if(st.play){st.hTo=Math.min(15,st.hTo+dt*.85);if(st.hTo>=15)play(false)}
-    const h0=hourIx();st.h+=(st.hTo-st.h)*Math.min(1,dt*9);if(hourIx()!==h0)info();
+    const h0=hourIx();st.h+=(st.hTo-st.h)*Math.min(1,dt*9);thumb();if(hourIx()!==h0)info();
     if(st.vTo!==null){let d=((st.vTo-st.v)%TAU+TAU*1.5)%TAU-Math.PI;st.v+=d*Math.min(1,dt*6);if(Math.abs(d)<.004)st.vTo=null}
     render(dt);wake();
   }
-  function wake(){if(!raf&&st.vis&&!still.matches)raf=requestAnimationFrame(step);else if(still.matches){st.h=st.hTo;if(st.vTo!==null)st.v=st.vTo;st.vTo=null;render()}}
+  // the slider's knob rides along with the sun, except while a finger is on it
+  function thumb(){if(!st.grab)el.hour.value=st.h}
+  function wake(){if(!raf&&st.vis&&!still.matches)raf=requestAnimationFrame(step);else if(still.matches){st.h=st.hTo;thumb();if(st.vTo!==null)st.v=st.vTo;st.vTo=null;render()}}
 
   function play(on){st.play=on;if(on&&st.hTo>=14.9)st.hTo=st.h=9;if(on&&still.matches){st.play=false;st.hTo=st.hTo>=15?9:Math.floor(st.hTo)+1;info()}
     el.play.textContent=st.play?"❚❚":"▶";el.play.setAttribute("aria-label",st.play?"Pause":"Play the day");wake()}
   const when=h=>`${wd(day)} ${fmt(h)}`;
   function info(){
     const a=cur();if(!a)return;icons();const h=hourIx(),f=a.sf.at(h),s=strength(a,h),[mph,from]=windNow(),off=diff(a.z[1],from);
-    el.hour.value=h;el.out.textContent=when(h);el.hour.setAttribute("aria-valuetext",fmt(h));
+    thumb();el.hour.style.setProperty("--sky",`linear-gradient(90deg,${skyFill(hoursOf(a,day))})`);el.out.textContent=when(h);el.hour.setAttribute("aria-valuetext",fmt(h));
     el.info.innerHTML=`<div class="facts">${snowing(day,a.w,h)?SNOWS(24,snowing(day,a.w,h)):sunIcon(s,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span><button type="button" class="go">Hour by hour</button>`;
     el.info.querySelector(".go").onclick=()=>{const d=[...document.querySelectorAll("#zones details")].find(x=>x.dataset.k==="s"+a.z[0]);if(d){document.querySelector('nav button[data-t="u"]').click();d.open=true;d.scrollIntoView({behavior:still.matches?"auto":"smooth",block:"center"})}};
   }
@@ -224,10 +226,16 @@ window.Scene=(()=>{
     K=Math.min(W*.285,Hh*.3);CX=W/2;CY=Hh*.63;render()}
   function setup(){
     const box=document.getElementById("scene");
-    box.innerHTML=`<label class="zp"><select aria-label="Part of the mountain"></select></label><div class="pic"><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><button type="button" class="ride"></button></div><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f;box-shadow:0 0 0 1px #a9c6e4"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
+    box.innerHTML=`<label class="zp"><select aria-label="Part of the mountain"></select></label><div class="pic"><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><button type="button" class="ride"></button></div><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f;box-shadow:0 0 0 1px #a9c6e4"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="any" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
     Object.assign(el,{zones:box.querySelector(".zp select"),cv:box.querySelector("canvas"),play:box.querySelector(".play"),hour:box.querySelector("input"),out:box.querySelector("output"),sides:box.querySelector(".sd"),info:box.querySelector(".info")});
     ctx=el.cv.getContext("2d");
-    el.play.onclick=()=>{st.touched=true;play(!st.play)};el.hour.oninput=()=>{st.touched=true;play(false);st.hTo=+el.hour.value;el.out.textContent=when(st.hTo);wake();if(still.matches)info()};
+    el.play.onclick=()=>{st.touched=true;play(!st.play)};el.hour.oninput=()=>{st.touched=true;play(false);st.hTo=+el.hour.value;wake();if(still.matches)info()};
+    el.hour.onpointerdown=()=>{st.grab=true};
+    // let go: glide to the nearest hour, since the facts are by the hour
+    const drop=()=>{if(!st.grab)return;st.grab=false;st.hTo=Math.round(st.hTo);wake();if(still.matches)info()};
+    el.hour.onpointerup=el.hour.onpointercancel=el.hour.onchange=drop;
+    // keys move a full hour
+    el.hour.onkeydown=e=>{const now=Math.round(st.hTo),to={ArrowRight:now+1,ArrowUp:now+1,ArrowLeft:now-1,ArrowDown:now-1,Home:9,End:15,PageUp:now+2,PageDown:now-2}[e.key];if(to===undefined)return;e.preventDefault();st.touched=true;play(false);st.hTo=clamp(to,9,15);wake();if(still.matches)info()};
     // small easter egg: swap the skier for a snowboarder, remembered on this device only
     const rb=box.querySelector(".ride"),ride=r=>{st.ride=r;rb.textContent=r==="board"?"⛷️":"🏂";rb.setAttribute("aria-label",r==="board"?"Switch to skier":"Switch to snowboarder");wake()};
     let saved;try{saved=localStorage.getItem("ride")}catch(e){}ride(saved==="board"?"board":"ski");

@@ -71,7 +71,11 @@ main{padding:0 18px 40px}#plan{margin-top:14px}section{display:none}section.on{d
 .zp{display:block;padding:14px 18px 10px}.zp select{width:100%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2393d0ff' stroke-width='2.4'/%3E%3C/svg%3E");font-size:clamp(15px,4.45vw,24px);color:var(--ink)}
 .pic{position:relative}.ride{position:absolute;right:6px;bottom:6px;width:36px;height:36px;font-size:17px;line-height:1;opacity:.55}.ride:hover,.ride:focus-visible{opacity:1}
 .key{display:flex;gap:18px;padding:10px 18px 0;font-size:13px;color:var(--mute)}.key i{display:inline-block;width:18px;height:5px;margin-right:6px;vertical-align:3px}
-.ctl{display:flex;align-items:center;gap:12px;padding:6px 18px}.ctl input{flex:1;min-width:0;height:36px;accent-color:var(--sun)}.ctl output{min-width:92px;text-align:right;font:700 17px var(--big)}.play{width:44px;height:44px;font-size:22px;text-align:left}
+.ctl{display:flex;align-items:center;gap:12px;padding:6px 18px}.ctl input{flex:1;min-width:0;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:grab;touch-action:pan-y}.ctl input:active{cursor:grabbing}
+.ctl input::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:var(--sky,var(--shade)) center/116.67% 100%}.ctl input::-moz-range-track{height:16px;border-radius:8px;background:var(--sky,var(--shade)) center/116.67% 100%}
+.ctl input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-6px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 4px #17426f,0 3px 10px #0008;transition:scale .18s}.ctl input:active::-webkit-slider-thumb{scale:1.18}
+.ctl input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 4px #17426f,0 3px 10px #0008}
+.ctl output{min-width:92px;text-align:right;font:700 17px var(--big)}.play{width:44px;height:44px;font-size:22px;text-align:left}
 .sd{display:flex;flex-wrap:wrap;gap:4px 8px;padding:4px 18px}.sd{gap:4px 20px!important}.sd button{display:flex;align-items:center;gap:6px;padding:10px 0 9px;font:600 16px var(--big);color:var(--mute)}.sd .on{color:var(--ink);box-shadow:inset 0 -3px var(--pick)}
 .info{padding:12px 18px}.info strong,.info .m{display:block}.info strong{font-size:20px;margin-bottom:3px}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 0 6px;font-size:18px}.go{color:var(--acc);font-weight:600;font-size:15px;padding:8px 0}
