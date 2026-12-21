@@ -22,7 +22,7 @@ window.Scene=(()=>{
 
   // ---------- the real mountain ----------
   const mapped=()=>window.Terrain&&Terrain.get(MT),real=()=>st.simple?null:mapped();
-  const TILT=rad(40),view=()=>({v:st.v,t:st.cam.t,x:CX,y:Hh*.6,k:st.cam.k,cam:st.cam.p});
+  const TILT=rad(24),LOW=rad(10),HIGH=rad(84),view=()=>({v:st.v,t:st.cam.t,x:CX,y:Hh*.6,k:st.cam.k,cam:st.cam.p});
   const zones=()=>MTS[MT].zones,areaOf=r=>r.area<0?null:all.find(a=>a.z===zones()[r.area]||a.z[0]===zones()[r.area][0]);
   const runsIn=(m,names)=>m.runs.filter(r=>{const z=r.area>=0&&zones()[r.area];return z&&(!names||names(z))});
   // where the camera should go to fit these runs
@@ -36,6 +36,9 @@ window.Scene=(()=>{
   function slide(dx,dy){const m=real(),c=st.cam,f=Math.PI-st.v,a=-dx/c.k,d=dy/c.k/Math.sin(c.t),e=c.p[0]+a*Math.cos(f)-d*Math.sin(f),n=c.p[1]+a*Math.sin(f)+d*Math.cos(f);c.p=[clamp(e,-m.X,m.X),clamp(n,-m.Y,m.Y),c.p[2]]}
   function hold(g,x,y){const q=Terrain.point(view(),g);slide(x-q.x,y-q.y)}
   function byHand(){st.quick=performance.now()+300;st.touched=st.free=true;st.vTo=st.camTo=null;st.fling=null;if(st.whole){st.whole=false;zoomed()}}
+  // turning goes around the middle of what's framed, as long as that's still near the middle of the screen
+  function pivot(){const m=real(),v=view(),p=fit(runsIn(m,far()?null:z=>title(z)===st.zone)).p,q=Terrain.point(v,p);
+    return Math.abs(q.x-W/2)<W*.35&&Math.abs(q.y-v.y)<Hh*.35?{g:p,x:q.x,y:q.y}:{g:Terrain.pick(m,v,W/2,v.y),x:W/2,y:v.y}}
   const far=()=>st.cam&&st.cam.k<all0()*1.4;
   function zoomed(){if(el.whole)el.whole.setAttribute("aria-pressed",!!st.whole)}
   const SNOW={soft:[.23,.62,1],mid:[.1,.78,.62],hard:[.93,.96,1],wet:[1,.45,.27]};
@@ -386,13 +389,13 @@ window.Scene=(()=>{
       const m=real();
       if(two&&fingers.size===2&&m){ // two fingers: pinch to zoom, twist to turn, both up or down to tilt
         const n=pair(),g=Terrain.pick(m,view(),two.x,two.y);byHand();st.cam.k=clamp(st.cam.k*n.d/two.d,least(),1400);
-        st.v-=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));st.cam.t=clamp(st.cam.t+(n.y-two.y)*.0045,rad(22),rad(84));hold(g,n.x,two.y);two=n;wake();return}
+        st.v-=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));st.cam.t=clamp(st.cam.t+(n.y-two.y)*.0045,LOW,HIGH);hold(g,n.x,two.y);two=n;wake();return}
       if(!drag)return;const[x,y]=xy(e);
       if(drag.sun){play(false);let b=9,m=1e9;const v=st.v;for(let h=9;h<=15;h+=.1){st.v=v+follow(st.h,h);const p=sunPt(h),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=h}}st.v=v;st.hTo=b;if(still.matches){st.h=b;info()}}
       else if(m){if(!drag.on&&Math.hypot(x-drag.x0,y-drag.y0)<6)return;
-        if(!drag.on){drag.on=true;drag.g=Terrain.pick(m,view(),W/2,view().y)}
+        if(!drag.on){drag.on=true;drag.g=pivot()}
         const dx=x-drag.x,dy=y-drag.y;byHand();
-        if(drag.turn){st.v-=dx*.009;st.cam.t=clamp(st.cam.t+dy*.006,rad(22),rad(84));hold(drag.g,W/2,view().y)}
+        if(drag.turn){st.v-=dx*.009;st.cam.t=clamp(st.cam.t+dy*.006,LOW,HIGH);const o=drag.g;o.x+=(W/2-o.x)*.06;o.y+=(view().y-o.y)*.06;hold(o.g,o.x,o.y)}
         else{slide(dx,dy);const s=Math.max(8,e.timeStamp-drag.at)/1000;drag.v=[drag.v[0]*.6+dx/s*.4,drag.v[1]*.6+dy/s*.4]}
         drag.at=e.timeStamp}
       else if(Math.abs(x-drag.x0)>5){st.free=true;st.vTo=null;st.v+=(x-drag.x)*.011}
