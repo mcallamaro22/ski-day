@@ -25,7 +25,7 @@ window.Scene=(()=>{
   // same sun position the page's sun() uses
   function sunAt(h){
     const d=new Date(day+"T12:00"),n=Math.round((d-new Date(d.getFullYear(),0,0))/864e5);
-    const dec=-23.44*Math.cos(R*360/365*(n+10))*R,A=(h+.5-NOON)*15*R,p=LAT*R;
+    const dec=-23.44*Math.cos(R*360/365*(n+10))*R,A=(h+.5-noonOn(day))*15*R,p=LAT*R;
     return[-Math.cos(dec)*Math.sin(A),Math.sin(dec)*Math.cos(p)-Math.cos(dec)*Math.sin(p)*Math.cos(A),Math.sin(dec)*Math.sin(p)+Math.cos(dec)*Math.cos(p)*Math.cos(A)];
   }
 
@@ -53,7 +53,7 @@ window.Scene=(()=>{
 
   // color means one thing only: gold = sun, deep blue = shade. Same cut-offs as the cards (.15 weak, .45 strong)
   const ease=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-  const strength=(a,h)=>snowing(day,a.w,clamp(Math.round(h),9,15))?0:sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[clamp(Math.round(h),9,15)-9].c);
+  const strength=(a,h)=>snowsOn(a,day,clamp(Math.round(h),9,15))?0:sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[clamp(Math.round(h),9,15)-9].c);
   function sideLook(){const m={};for(const a of sides()){const s=strength(a,st.h);m[oct(a.z)]={a,s,lit:s>.15,q:ease(s,.12,.18)*.62+ease(s,.38,.52)*.38}}return m}
 
   function sky(cloud){
@@ -213,11 +213,11 @@ window.Scene=(()=>{
   function info(){
     const a=cur();if(!a)return;icons();const h=hourIx(),f=a.sf.at(h),s=strength(a,h),[mph,from]=windNow(),off=diff(a.z[1],from);
     thumb();el.hour.style.setProperty("--sky",`linear-gradient(90deg,${skyFill(hoursOf(a,day))})`);el.out.textContent=when(h);el.hour.setAttribute("aria-valuetext",fmt(h));
-    el.info.innerHTML=`<div class="facts">${snowing(day,a.w,h)?SNOWS(24,snowing(day,a.w,h)):sunIcon(s,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span><button type="button" class="go">Hour by hour</button>`;
+    el.info.innerHTML=`<div class="facts">${snowsOn(a,day,h)?SNOWS(24,snowsOn(a,day,h)):sunIcon(s,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span><button type="button" class="go">Hour by hour</button>`;
     el.info.querySelector(".go").onclick=()=>openSide(a.z[0]);
   }
   function icons(){el.sides.querySelectorAll("button").forEach(b=>{const a=sides().find(x=>oct(x.z)==b.dataset.s),s=strength(a,hourIx()),t=b.textContent;
-    b.innerHTML=(snowing(day,a.w,hourIx())?SNOWS(18,snowing(day,a.w,hourIx())):sunIcon(s,18))+t;b.setAttribute("aria-label",`${t}, ${snowing(day,a.w,hourIx())?["","light snow","heavy snow"][snowing(day,a.w,hourIx())]:s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
+    b.innerHTML=(snowsOn(a,day,hourIx())?SNOWS(18,snowsOn(a,day,hourIx())):sunIcon(s,18))+t;b.setAttribute("aria-label",`${t}, ${snowsOn(a,day,hourIx())?["","light snow","heavy snow"][snowsOn(a,day,hourIx())]:s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
   function buttons(){
     el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");icons();
     el.zones.textContent=st.zone;

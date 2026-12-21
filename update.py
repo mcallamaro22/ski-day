@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pull weather once a day and write data.js for the ski app. Standard library only, no AI."""
-import csv, datetime as dt, io, json, re, sys, time, urllib.error, urllib.request
+import csv, datetime as dt, io, json, re, statistics, sys, time, urllib.error, urllib.request
 from zoneinfo import ZoneInfo
 
 # lat, lon, summit ft, SNOTEL station (None = forecast only), station ft, time zone
@@ -11,6 +11,18 @@ MOUNTAINS = {
     # Loon has no SNOTEL station. Its past days are the forecasts saved in history.json.
     "lo": (44.0360, -71.6210, 3050, None, None, "America/New_York"),
 }
+# a second forecast point, near the bottom of each mountain
+FOOT = {"jh": "43.5875,-110.8279", "sb": "40.573,-111.7", "al": "40.573,-111.7", "lo": "44.0563,-71.633"}
+# Stations at different heights, so each area's past temperature comes from readings near its own height.
+# Stations at about the same height are grouped and the middle reading is used, since any one sensor can run warm.
+HEIGHTS = {
+    "jh": [["695:ID:SNTL"], ["689:WY:SNTL"], ["1082:WY:SNTL"]],
+    "sb": [["1321:UT:SNTL"], ["766:UT:SNTL", "1308:UT:SNTL", "366:UT:SNTL", "814:UT:SNTL", "628:UT:SNTL"]],
+    "lo": [["2069:NH:SCAN"]],
+}
+HEIGHTS["al"] = HEIGHTS["sb"]
+FEET = {"695:ID:SNTL": 6710, "689:WY:SNTL": 8170, "1082:WY:SNTL": 9260, "1321:UT:SNTL": 6960, "766:UT:SNTL": 9170,
+        "1308:UT:SNTL": 8750, "366:UT:SNTL": 8790, "814:UT:SNTL": 9260, "628:UT:SNTL": 8940, "2069:NH:SCAN": 1480}
 TZ = ZoneInfo("America/Denver")  # sets which date the run is "for"
 LAPSE = 3.5 / 1000  # deg F per foot
 
@@ -58,6 +70,19 @@ def kinds(series, tz):
         for i in range(n):
             out[(t + dt.timedelta(hours=i)).astimezone(tz).replace(tzinfo=None)] = got
     return out
+
+
+def by_height(grids, day, tz):
+    """The forecast at each height: [[feet, high, low, [9 am .. 3 pm]], ...], lowest first."""
+    out = []
+    for g in grids:
+        p = g["properties"]
+        t = {h: round(c * 9 / 5 + 32, 1) for h, (c, _) in hourly(p["temperature"], tz).items() if h.date() == day}
+        if t:
+            at = {h.hour: v for h, v in t.items()}
+            out.append([round(p["elevation"]["value"] * 3.28084), max(t.values()), min(t.values()),
+                        [at.get(h) for h in range(9, 16)]])
+    return sorted(out)
 
 
 def forecast(grid, day, summit, tz):
@@ -141,6 +166,51 @@ def station(text, today):
     return out
 
 
+def readings(ids, today, get):
+    """{station: {day: {"hi", "lo", "t": {hour: temp}, "d": {hour: depth}, "p": {hour: water}}}} for the last 8 days."""
+    out = {}
+    for elements, duration in (("TMAX,TMIN", "DAILY"), ("TOBS,SNWD,PRCP", "HOURLY")):
+        url = ("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=" + ",".join(ids) +
+               f"&elements={elements}&duration={duration}&beginDate={today - dt.timedelta(days=8)}"
+               f"&endDate={today - dt.timedelta(days=1)}" + ("%2023:00" if duration == "HOURLY" else ""))
+        for st in json.loads(get(url)):
+            for e in st["data"]:
+                code = e["stationElement"]["elementCode"]
+                for v in e["values"]:
+                    if v.get("value") is None:
+                        continue
+                    day = out.setdefault(st["stationTriplet"], {}).setdefault(v["date"][:10], {"t": {}, "d": {}, "p": {}})
+                    if duration == "DAILY":
+                        day[{"TMAX": "hi", "TMIN": "lo"}[code]] = v["value"]
+                    else:
+                        day[{"TOBS": "t", "SNWD": "d", "PRCP": "p"}[code]][int(v["date"][11:13])] = v["value"]
+    return out
+
+
+def heights(groups, got, day):
+    """[[feet, high, low, [temp at 9 am .. 3 pm]], ...] for one day, lowest first."""
+    out = []
+    for ids in groups:
+        have = [(FEET[i], got[i][day]) for i in ids if {"hi", "lo"} <= got.get(i, {}).get(day, {}).keys()]
+        if not have:
+            continue
+        mid = lambda xs: round(statistics.median(xs), 1)
+        by_hour = [[r["t"][h] for _, r in have if h in r["t"]] for h in range(9, 16)]
+        out.append([round(sum(f for f, _ in have) / len(have)), mid([r["hi"] for _, r in have]),
+                    mid([r["lo"] for _, r in have]), [mid(x) if x else None for x in by_hour]])
+    return out
+
+
+def snow_last(r):
+    """True when most of the day's new snow came after its last thawing hour, so it lies on top of the crust."""
+    warm = [h for h, t in r["t"].items() if t >= 34]
+    d = r["d"]
+    if not warm or not d:
+        return False
+    after = [v for h, v in d.items() if h >= max(warm)]
+    return bool(after) and after[-1] - after[0] >= max(1, (max(d.values()) - d[min(d)]) / 2)
+
+
 def build(today, get=get, cache=None):
     cache = cache if cache is not None else {}
     dates = [today + dt.timedelta(days=d) for d in (-1, 0, 1)]
@@ -150,20 +220,35 @@ def build(today, get=get, cache=None):
         tz = ZoneInfo(tzname)
         point = json.loads(get(f"https://api.weather.gov/points/{lat},{lon}"))
         grid = json.loads(get(point["properties"]["forecastGridData"]))
+        try:
+            foot = json.loads(get(f"https://api.weather.gov/points/{FOOT[mid]}"))
+            grids = [json.loads(get(foot["properties"]["forecastGridData"])), grid]
+        except Exception as e:
+            print(f"{mid}: no forecast for the bottom ({e})")
+            grids = [grid]
         saved = cache.setdefault(mid, {})
+        groups = HEIGHTS[mid]
+        try:
+            got = readings([i for g in groups for i in g], today, get)
+        except Exception as e:  # these only sharpen the numbers: without them the page uses the standard 3.5 degrees
+            print(f"{mid}: no readings by height ({e})")
+            got = {}
         for d in dates[1:]:
-            saved[d.isoformat()] = forecast(grid, d, summit, tz)
+            saved[d.isoformat()] = {**forecast(grid, d, summit, tz), "hts": by_height(grids, d, tz)}
         if sid:
             url = ("https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/daily/"
                    f"{sid}/-8,0/SNWD::value,PREC::value,TMAX::value,TMIN::value")
             past = station(get(url), today)
             history = [[d, hi, lo, selev, snow, saved.get(d, {}).get("C", 40) / 100, rain]
                        for d, hi, lo, snow, rain in past]
+            history = [h + [heights(groups, got, h[0]), snow_last(got.get(sid, {}).get(h[0], {"t": {}, "d": {}}))]
+                       for h in history]
             yday = next((h for h in history if h[0] == keys[0]), None)
             if yday is None:
                 raise NotReady(f"{mid}: station has no reading yet for {keys[0]}")
             old = saved.get(keys[0], {"C": 40, "W": 10, "D": 270})
-            high = round(yday[1] - (summit - selev) * LAPSE)
+            near = yday[7][-1] if yday[7] else [selev, yday[1]]  # the station closest to the summit
+            high = round(near[1] - (summit - near[0]) * LAPSE)
             # keep the shape of that morning's hourly forecast, moved to match the measured high
             if any(t is not None for t in old.get("temp", [])):
                 old = {**old, "temp": [None if t is None else round(t + high - old["T"], 1) for t in old["temp"]]}
@@ -171,9 +256,20 @@ def build(today, get=get, cache=None):
                               "S": sum(h[4] for h in history[-2:]), "R": yday[6], "rain": [0] * 7,
                               "note": "Yesterday · station readings"}}
         else:
-            # no station: past days are the summit forecast saved on that morning (not measured)
-            history = [[d, f["T"], f.get("lo", f["T"] - 10), summit, f.get("S24", 0), f["C"] / 100, f.get("R24", 0)]
-                       for d, f in sorted(saved.items()) if d < keys[1] and "S24" in f][-8:]
+            # no snow station on the mountain: past days are the summit forecast saved on that morning, replaced by
+            # the nearest station's readings (snow from the rise in depth, rain from water that fell above 34)
+            history = {d: [d, f["T"], f.get("lo", f["T"] - 10), summit, f.get("S24", 0), f["C"] / 100, f.get("R24", 0), f.get("hts", []), False]
+                       for d, f in saved.items() if d < keys[1] and "S24" in f}
+            sid = groups[0][0]
+            for d, r in got.get(sid, {}).items():
+                if not {"hi", "lo"} <= r.keys():
+                    continue
+                depth = [r["d"][h] for h in sorted(r["d"])]
+                rise = round(max(0, depth[-1] - depth[0])) if depth else history.get(d, [0] * 5)[4]
+                rain = round(sum(p for h, p in r["p"].items() if p > 0 and r["t"].get(h, 0) >= 34), 2)
+                history[d] = [d, r["hi"], r["lo"], FEET[sid], rise, saved.get(d, {}).get("C", 40) / 100, rain,
+                              heights(groups, got, d), snow_last(r)]
+            history = [history[d] for d in sorted(history)][-8:]
             if keys[0] in saved:
                 days = {keys[0]: {**saved[keys[0]], "type": "Past forecast",
                                   "note": "Yesterday · that morning's Weather Service forecast, not measured"}}

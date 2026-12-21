@@ -62,7 +62,8 @@ main{padding:0 18px 40px}#plan{margin-top:14px}section{display:none}section.on{d
 .place>button{display:grid;grid-template-columns:6px 50px 1fr auto;gap:0 14px;align-items:center;width:100%;text-align:left;padding:16px 0}
 .place>button>i{align-self:stretch;border-radius:4px;margin:3px 0}.strong{background:var(--sun)}.weak{background:var(--weak)}.none{background:var(--shade)}.snows{background:#c6d6e8}.snowh{background:#5b7894}
 .place>button small{font-size:18px}.place>button strong{display:block;font-size:18px}.place>button em{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:7px;font-style:normal;font-size:15px}
-.why1{display:block;margin-top:8px;font-size:15px;color:var(--mute)}.go1{font:400 32px/1 var(--big);color:var(--acc)}
+.ph{padding:16px 0 3px}.ph strong{display:block;font-size:20px;margin-bottom:10px}.stay>button{border-top:1px solid var(--line);padding:13px 0}.stay>button em{margin-top:0}
+.why1{display:block;margin-top:8px;font-size:15px;color:var(--mute)}.vs{margin:12px 0 0;font-size:15px}.vs div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}.vs dt{color:var(--mute)}.vs dd{margin:0;text-align:right}.vs small{display:block;margin-top:4px;font:400 14px/1.3 system-ui;letter-spacing:0;color:var(--mute)}.go1{font:400 32px/1 var(--big);color:var(--acc)}
 
 /* hour by hour: one strip of sky and one temperature line, with a see-through button per hour on top */
 .hr7{margin:12px -6px 8px;text-align:center;font-variant-numeric:tabular-nums}.hr7 .r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}

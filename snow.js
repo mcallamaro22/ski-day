@@ -7,7 +7,7 @@ window.Snow=(()=>{
 
   // one entry per day: measured days from the history, then the forecast days
   function list(){
-    const past=HIST[MT].map(([d,hi,lo,ref,n,c,rain=0])=>({d,hi,lo,ref,n,c,rain,guess:MT==="lo"})),end=past.length?past[past.length-1].d:"";
+    const past=HIST[MT].map(([d,hi,lo,ref,n,c,rain=0,,last])=>({d,hi,lo,ref,n,c,rain,last,guess:MT==="lo"&&ref===TOP})),end=past.length?past[past.length-1].d:"";
     const m=MTS[MT],fc=[...DAYS.map(d=>[d,m.days[d]]),...Object.entries(m.ahead||{})];
     const next=fc.filter(([d,p])=>d>end&&p&&p.S24!=null).map(([d,p])=>({d,hi:p.T,lo:p.lo,ref:TOP,n:p.S24,c:p.C/100,rain:p.R24||0,soon:true}));
     return [...past,...next];
@@ -17,8 +17,10 @@ window.Snow=(()=>{
   // snowfall layers, plus one thin crust for each run of warm days
   function build(){
     layers=[];days.forEach((x,i)=>{
-      if(x.n>0)layers.push({i,to:i,x,n:x.n,kind:x.hi>=30?"heavy":"dry",h:0});
+      const snow=()=>{if(x.n>0)layers.push({i,to:i,x,n:x.n,kind:(x.last?x.lo:x.hi)>=30?"heavy":"dry",h:0})};
+      if(!x.last)snow();
       if(melt(x)){const l=layers[layers.length-1];if(l&&l.kind==="crust"&&!!l.x.soon===!!x.soon)l.to=i;else layers.push({i,to:i,x,n:0,kind:"crust",h:0})}
+      if(x.last)snow(); // it turned cold and snowed after the thaw
     });
   }
   const scale=()=>Math.min(13,165/Math.max(1,total(days.length-1)));
