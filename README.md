@@ -1,4 +1,4 @@
-# Fall Line
+# Snowsol
 
 Code only, no AI. `update.py` pulls National Weather Service forecasts and SNOTEL station
 readings (Loon has no SNOTEL station, so its past days come from the USDA Hubbard Brook station, 1,480 ft and 8 miles away, or the saved morning forecasts when it is down) and writes `data.js`, which `index.html` loads. Without `data.js` the page shows
