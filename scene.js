@@ -206,7 +206,7 @@ window.Scene=(()=>{
   function info(){
     const a=cur();if(!a)return;icons();const h=hourIx(),f=a.sf.at(h),s=strength(a,h),[mph,from]=windNow(),off=diff(a.z[1],from);
     el.hour.value=h;el.out.textContent=when(h);el.hour.setAttribute("aria-valuetext",fmt(h));
-    el.info.innerHTML=`<div><strong>${side(a.z)}</strong><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span></div><div class="facts"><span>${sunIcon(s,20)}${s>.45?"Strong sun":s>.15?"Weak sun":"Shade"}</span><span><b>${Math.round(f.air)}°</b> air</span><span><b>${mph} mph</b> ${mph<8?"light wind":off<=60?"hits this side":off>=120?"sheltered here":"across it"}</span><span class="${pill(f.n)}"><b>${f.n}</b></span></div><button type="button" class="go">Hour by hour for this side</button>`;
+    el.info.innerHTML=`<div class="facts">${sunIcon(s,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span><button type="button" class="go">Hour by hour</button>`;
     el.info.querySelector(".go").onclick=()=>{const d=[...document.querySelectorAll("#zones details")].find(x=>x.dataset.k==="s"+a.z[0]);if(d){document.querySelector('nav button[data-t="u"]').click();d.open=true;d.scrollIntoView({behavior:still.matches?"auto":"smooth",block:"center"})}};
   }
   function icons(){el.sides.querySelectorAll("button").forEach(b=>{const a=sides().find(x=>oct(x.z)==b.dataset.s),s=strength(a,hourIx()),t=b.textContent;

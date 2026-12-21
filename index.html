@@ -5,7 +5,7 @@
 <header><div><div class="pickrow"><select id="mt" aria-label="Mountain"></select><button id="fav" aria-label="Make this my mountain" title="Make this my mountain">☆</button></div><h1 id="name">Jackson Hole</h1><div id="favnote" class="sr"></div><div class="days"><button data-d="2026-12-16">Yesterday<small>Wed 16</small></button><button data-d="2026-12-17">Today<small>Thu 17</small></button><button data-d="2026-12-18" class="on">Tomorrow<small>Fri 18</small></button></div><div class="chips" id="chips"></div><p id="src"></p><div id="warn"></div></div></header>
 <nav><button class="on" data-t="p">Plan</button><button data-t="u">Surface</button><button data-t="n">Snow</button></nav>
 <main>
-<section id="p" class="on"><div id="now"></div><h2>Your whole day</h2><div id="plan"></div><p class="m">Closing times are approximate, and lifts can close early or stay shut for wind. Check live status before you go.</p>
+<section id="p" class="on"><div id="now"></div><h2>Your day</h2><div id="plan"></div><p class="m">Lifts can close early.</p>
 <details><summary>Adjust conditions</summary><div id="manual"><label>Day <input type="date" id="date"></label>
 <label><span>High at summit <b id="vT"></b></span><input type="range" id="T" min="-5" max="45" value="20"></label>
 <label><span>Sky cover <b id="vC"></b></span><input type="range" id="C" min="0" max="100" value="70"></label>
@@ -16,7 +16,7 @@
 </div></details></section>
 <section id="u"><div id="scene"></div><div id="zones"></div></section>
 <section id="n"><div id="snow"></div></section>
-<p class="m">Snow conditions are estimates. This app doesn't judge avalanche danger or know what's open. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">local avalanche center</a> and ski patrol.</p>
+<p class="m">Estimates only, not avalanche advice. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">avalanche center</a> and ski patrol.</p>
 <p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
 </main>
 <script src="zones.js" onerror="void 0"></script>
@@ -147,9 +147,12 @@ const LIFTS={
 const closes=z=>{const L=LIFTS[MT],c=L.by[z[4]]||L.by[z[0]]||L.def;return c};
 // what to call an area: the zone people know, then a few runs in it to look for
 const title=z=>z[6]||z[0],runsOf=(z,n=3)=>(z[5]||[]).slice(0,n).join(", ");
-// which side of the zone: "Southeast-facing side"
-const side=z=>{const d=dirName(z[1]);return d[0].toUpperCase()+d.slice(1)+"-facing side"};
-const liftLine=z=>`${z[4]?`${liftName(z[4])} closes`:"Lift closes"} about ${closeText(z)} · <a href="${LIFTS[MT].page}">live status</a>`;
+// which way it faces, as a word and as compass letters
+const side=z=>{const d=dirName(z[1]);return d[0].toUpperCase()+d.slice(1)};
+const dirTag=z=>`<span class="dir" aria-label="${side(z)}-facing">${side(z).replace(/north/i,"N").replace(/south/i,"S").replace(/east/i,"E").replace(/west/i,"W")}</span>`;
+// the day's sun as seven bars, 9 to 3
+const strip=H=>`<div class="strip" role="img" aria-label="${sunLine(H)}"><small>9</small>${H.map(x=>`<i class="${lit(x.s)}"></i>`).join("")}<small>3</small></div>`;
+const liftLine=z=>`<a href="${LIFTS[MT].page}">${z[4]?liftName(z[4]):"Lift"}</a> until ~${closeText(z)}`;
 const liftName=n=>/lift|chair|quad|double|triple|gondola|tram|express|t-bar|tow|carpet|\d/i.test(n)?n:n+" lift";
 const closeMin=(id,z)=>{const L=LIFTS[id],[h,m]=L.by[z[4]]||L.by[z[0]]||L.def;return h*60+m};
 // true once the last lift at this mountain has closed for the day
@@ -160,8 +163,8 @@ const closeText=z=>{const[h,m]=closes(z);return `${h%12||12}:${String(m).padStar
 function areaCard(a,day,ownLift){
   const z=a.z,H=hoursOf(a,day);
   const runs=[];for(const x of H){const r=runs[runs.length-1];if(r&&r.n===x.n)r.b=x.h;else runs.push({n:x.n,a:x.h,b:x.h})}
-  const line=runs.length===1?`${runs[0].n} all day.`:runs.map((r,i)=>i?`${r.n.toLowerCase()} from ${fmt(r.a)}`:`${r.n} at first`).join(", then ")+".";
-  return `<details class="side" ${keep("s"+z[0])}><summary><i class="${lit(Math.max(...H.map(x=>x.s)))}"></i><div><b class="t">${side(z)}</b><div class="runs">${runsOf(z,4)||z[0]}</div><div class="line">${sunLine(H)}. ${line}</div>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}</div><span class="more"></span></summary>${detail(a,day,H,4)}</details>`;
+  const snow=runs.map(r=>`<span class="${pill(r.n)}">${runs.length>1?SHORT[r.n]:r.n}</span>`).join(" → ");
+  return `<details class="side" ${keep("s"+z[0])}><summary><div><b class="t">${side(z)}</b><div class="runs">${runsOf(z)||z[0]}</div>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}<div class="line">${strip(H)}<b>${snow}</b></div></div><span class="more"></span></summary>${detail(a,day,H,3)}</details>`;
 }
 // what each snow word means, in one line
 const TIP="";
@@ -189,13 +192,13 @@ document.addEventListener("click",e=>{
 });
 const hoursOf=(a,day)=>HOURS.map(h=>({h,...a.sf.at(h),s:sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c)}));
 // the part that opens: hour by hour, height and the rest of the runs
-function detail(a,day,H,count){
+function detail(a,day,H,count,brief){
   const z=a.z,hw=hourlyWind(day,a.w),rest=(z[5]||[]).slice(count);
   shown.set(day+z[0],{a,day});
   // runs of the same thing are written once, across the hours they cover
   const segs=(f,make)=>{const g=[];for(const x of H){const l=g[g.length-1];if(l&&l.k===f(x))l.n++;else g.push({k:f(x),n:1})}return g.map(make).join("")};
   return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><p class="tap">Tap an hour</p><div class="hr7"><div class="r hh">${H.map(x=>`<span>${x.h%12||12}</span>`).join("")}</div>
-  <div class="r sunw">${H.map(x=>`<div class="tile ${lit(x.s)}">${sunIcon(x.s,x.s>.45?28:x.s>.15?22:20)}<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small></div>`).join("")}</div>
+  <div class="r sunw">${H.map((x,i)=>`<div class="tile ${lit(x.s)}">${sunIcon(x.s,x.s>.45?28:x.s>.15?22:20)}${i&&lit(H[i-1].s)===lit(x.s)?"":`<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small>`}</div>`).join("")}</div>
   <div class="r">${segs(x=>x.n,g=>`<div class="seg ${pill(g.k)}" style="grid-column:span ${g.n}">${g.n>2?g.k:SHORT[g.k]}</div>`)}</div>
   <div class="r tt">${H.map(x=>`<span>${Math.round(x.air)}°</span>`).join("")}</div>${hw?`<div class="wl">Wind, mph</div><div class="r ww">${hw.map(([mph,dir])=>`<div>${mph>=20?"<b>":""}<span style="transform:rotate(${dir+180}deg)">↑</span>${mph}${mph>=20?"</b>":""}</div>`).join("")}</div>`:""}
   <div class="r cols">${H.map(x=>`<button type="button" data-hour="${x.h}" aria-pressed="false" aria-label="${fmt(x.h)}, ${sunName(x.s).toLowerCase()}, ${x.n.toLowerCase()}, ${Math.round(x.air)} degrees"></button>`).join("")}</div></div>
@@ -203,7 +206,7 @@ function detail(a,day,H,count){
   ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}
   ${hw?"":`<div class="m">Wind: ${a.w.wind} mph from the ${dirName(a.w.dir)}.</div>`}
   <div class="m">${z[2].toLocaleString()} ft · ${z[3]}° steep${a.sf.past?" · "+a.sf.past:""}</div>
-  ${rest.length?`<div class="m">Also here: ${rest.join(", ")}</div>`:""}</div>`;
+  ${rest.length&&!brief?`<div class="m">Also: ${rest.join(", ")}</div>`:""}</div>`;
 }
 const PRE_JH={"2026-12-16":{type:"Past day",T:18,C:15,S:11,W:18,D:292,note:"Yesterday · recorded weather and resort snow reports"},
 "2026-12-17":{type:"Forecast + report",T:16,C:50,S:7,W:14,D:292,note:"Today · this morning's forecast and report. Not live"},
@@ -226,7 +229,7 @@ function rate(a,h,day){
 }
 function why(a,h,day){
   const f=a.sf.at(h),v=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c),hw=hourlyWind(day,a.w),mph=hw?hw[h-9][0]:a.w.wind;
-  return `${f.n} · ${sunName(v).toLowerCase()}${f.rain?" · rain":""}${mph>=20?` · windy, ${mph} mph`:""}`;
+  return `<div class="glance">${dirTag(a.z)}${sunIcon(v,26)}<b class="${pill(f.n)}">${f.n}</b>${f.rain?'<b class="soft">Rain</b>':""}${mph>=20?`<b>${mph} mph</b>`:""}</div>`;
 }
 const surfIcon=n=>icon({"Powder":"fresh","Softened":"sun","Slush":"slush","Heavy, damp":"heavy","Frozen crust":"crust","Wind packed":"wind"}[n]||"packed");
 let stop={};
@@ -235,16 +238,14 @@ function dayPlan(all,day){
     const a=all.filter(x=>!used.has(x.z[0])&&closes(x.z)[0]*60+closes(x.z)[1]>=(h+2)*60-30).sort((p,q)=>rate(q,h,day)+rate(q,h+1,day)-rate(p,h,day)-rate(p,h+1,day))[0];
     used.add(a.z[0]);return{a,h}});
   const test=MTS[MT].days[day]?.test?`<p class="m">The hourly wind in this plan is made-up test numbers.</p>`:"";
-  const card=({a,h})=>`${test}<p class="look">${runsOf(a.z)}</p><p class="m">${liftLine(a.z)}</p>${detail(a,day,hoursOf(a,day),3)}`;
-  // today, open on the stop for the current time
-  const c=clock(),start=c.date===day&&!liftsDone(MT)?Math.min(2,Math.max(0,Math.floor((c.hour-9)/2))):0;
-  // stays on the stop you tapped until the day or mountain changes
-  if(stop.key!==MT+day)stop={key:MT+day,i:start};
-  $("plan").innerHTML=`<div class="legs">${legs.map(({a,h})=>{const n=a.sf.at(h).n,s=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c);return `<button type="button"><i class="${lit(s)}"></i><small>${h%12||12}–${(h+2)%12||12}</small><div><strong>${title(a.z)}</strong><em>${side(a.z)}, ${sunName(s).toLowerCase()}</em></div><span class="${pill(n)}">${SHORT[n]}</span></button>`}).join("")}</div>`;
+  const card=({a,h})=>`${test}<p class="look">${runsOf(a.z)}</p><p class="m">${liftLine(a.z)}</p>${detail(a,day,hoursOf(a,day),3,true)}`;
+  // all closed until you tap one; it stays open until the day or mountain changes
+  if(stop.key!==MT+day)stop={key:MT+day,i:-1};
+  $("plan").innerHTML=`<div class="legs">${legs.map(({a,h})=>{const n=a.sf.at(h).n,s=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c);return `<button type="button"><i class="${lit(s)}"></i><small>${h%12||12}–${(h+2)%12||12}</small><div><strong>${title(a.z)}</strong><em>${dirTag(a.z)}${sunIcon(s,20)}<b class="${pill(n)}">${SHORT[n]}</b></em></div><span class="more"></span></button>`}).join("")}</div>`;
   // the open stop's details sit right under it
   const tabs=[...$("plan").querySelectorAll(".legs button")],body=document.createElement("div");body.className="stop";
-  const open=i=>{stop.i=i;tabs.forEach((b,k)=>b.setAttribute("aria-expanded",k===i));body.innerHTML=card(legs[i]);tabs[i].after(body)};
-  tabs.forEach((b,i)=>b.onclick=()=>open(i));open(stop.i);
+  const open=i=>{stop.i=i;tabs.forEach((b,k)=>b.setAttribute("aria-expanded",k===i));if(i<0)return body.remove();body.innerHTML=card(legs[i]);tabs[i].after(body)};
+  tabs.forEach((b,i)=>b.onclick=()=>open(stop.i===i?-1:i));open(stop.i);
 }
 // "right now": follows the clock in mountain time unless an hour is tapped
 let pickHour=null,nowPick=null;
@@ -256,7 +257,7 @@ function rightNow(){
   const c=clock(),i=DAYS.indexOf(c.date),m=MTS[MT];
   // follows the day picked at the top, so this and the list below always show the same day
   const day=m.days[$("date").value]?$("date").value:DAYS[2];
-  let hour=9,live=false,note=i<0?"This saved data is out of date, so this is only a preview.":"";
+  let hour=9,live=false,note=i<0?"Out of date, example only.":"";
   if(day===c.date){if(liftsDone(MT))note="Lifts are closed.";else{hour=Math.min(15,Math.max(9,c.hour));live=c.hour>=9}}
   if(pickHour){hour=pickHour;live=false}
   let all=rated(day,manual(m.days[day],day));
@@ -264,8 +265,8 @@ function rightNow(){
   if(live){const open=all.filter(x=>closeMin(MT,x.z)>=c.min+15);if(open.length)all=open}
   const a=[...all].sort((p,q)=>rate(q,hour,day)-rate(p,hour,day))[0];
   nowPick={day,key:a.z[0],hour};
-  $("now").innerHTML=`<div class="now"><h2>Best spot ${live?"right now":`${wd(day)} at ${fmt(hour)}`}</h2><div class="pick" role="group" aria-label="Pick an hour">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-pressed="${h===hour}">${h%12||12}<small>${h<12?"am":"pm"}</small></button>`).join("")}</div>
-  <strong>${title(a.z)}</strong><span class="look">${side(a.z)}${runsOf(a.z)?`: ${runsOf(a.z)}`:""}</span><span class="fact">${why(a,hour,day)}</span>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}</div>`;
+  $("now").innerHTML=`<div class="now"><h2>Best spot ${live?"right now":`at ${fmt(hour)}`}</h2><div class="pick" role="group" aria-label="Pick an hour">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-pressed="${h===hour}">${h%12||12}<small>${h<12?"am":"pm"}</small></button>`).join("")}</div>
+  <strong>${title(a.z)}</strong>${why(a,hour,day)}<p>${runsOf(a.z)}</p>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}</div>`;
   $("now").querySelectorAll("button").forEach(b=>b.onclick=()=>{pickHour=+b.dataset.h;rightNow();if(window.Scene&&nowPick.day===$("date").value)Scene.focus(nowPick)});
 }
 function draw(){
@@ -274,8 +275,8 @@ function draw(){
   {const dn=MTS[MT].days[day],c=clock().date,k=Math.round((at(day)-at(c))/864e5),lab={"-1":"Yesterday","0":"Today","1":"Tomorrow"}[k]||(wd(day)+" "+at(day).getDate());
   let t=dn?dn.note.replace(/^(Yesterday|Today|Tomorrow|Friday|Thursday|Wednesday) · /,lab+" · ")
     .replace(/Weather Service forecast pulled/,"forecast from").replace(/ · station readings$/,"").replace(/ · (that morning's|not measured).*$/," · estimate"):"Your own settings · not a forecast";
-  if(dn&&(k<-1||k>1))t+=" This data is out of date. Treat it as an example only.";
-  $("src").textContent=t;}
+  if(dn&&(k<-1||k>1))t+=" · Out of date, example only";
+  t=t.replace(/^(Yesterday|Today|Tomorrow)( · |$)/,"").replace(/^forecast updated/,"Updated");$("src").textContent=t[0]?t[0].toUpperCase()+t.slice(1):"";}
   const all=Z.map(z=>{const s=score(z,w,day);if(MTS[MT].days[day]&&w.snow<2)s.forEach(o=>o.why=o.why.replace("packed, chalky","settled recent snow, chalky"));
     return{z,s,best:s.reduce((a,b)=>b.v>a.v?b:a)}});
   all.forEach(a=>(a.w=w,a.sf=surface(a.z,day,w)));
@@ -294,14 +295,14 @@ function draw(){
 // things worth knowing before you go: rain, strong wind, a morning crust, deep cold
 function warnings(all,day,w){
   const out=[],p=MTS[MT].days[day],hi=Math.round(Math.max(...w.hours.map(o=>o.t)));
-  if(p&&p.rain&&p.rain.some(Boolean)&&hi>32)out.push("Rain is forecast during ski hours, so lower slopes will be wet.");
-  const r=all.find(a=>/^Rain/.test(a.sf.story));if(r)out.push(r.sf.story.replace(" under or at the surface",""));
+  if(p&&p.rain&&p.rain.some(Boolean)&&hi>32)out.push("Rain during ski hours");
+  const r=all.find(a=>/^Rain/.test(a.sf.story));if(r)out.push(r.sf.story.replace(" into an ice crust under or at the surface."," to ice"));
   const hw=hourlyWind(day,w),mph=hw?Math.max(...hw.map(x=>x?x[0]:0)):w.wind;
-  if(mph>=25)out.push(`Strong wind, up to ${mph} mph. Upper lifts may close or open late.`);
+  if(mph>=25)out.push(`Wind up to ${mph} mph, upper lifts may close`);
   const crust=all.filter(a=>a.sf.at(9).n==="Frozen crust");
   if(crust.length&&crust.length>=all.length/2){const soft=HOURS.find(h=>crust.some(a=>a.sf.at(h).n!=="Frozen crust"));
-    out.push(soft?`Most slopes start as a frozen crust. The sunniest soften around ${fmt(soft)}.`:"Most slopes stay a frozen crust all day.")}
-  if(hi<=5)out.push(`Very cold, with a summit high of ${hi}°. Frostbite comes fast in wind.`);
+    out.push(soft?`Frozen crust, some sides soften from ${fmt(soft)}`:"Frozen crust all day")}
+  if(hi<=5)out.push(`${hi}° high, frostbite risk`);
   return out;
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach(e=>e.classList.toggle("on",e===b||e.id===b.dataset.t));
@@ -345,7 +346,7 @@ function snowTab(){
   const next=[...DAYS.slice(1).map(k=>[k,m.days[k]]),...Object.entries(m.ahead||{})];
   const cards=next.map(([k,x])=>{const n=snowOn(k,x),rain=x.R24||0;return `<div><small>${wd(k)} ${at(k).getDate()}</small>${icon(x,n)}<b class="${n?"":"zero"}">${n==null?"–":n+'"'}</b><span>${x.T}°</span><span>${x.W} mph</span>${rain>=.1?`<span>${rain.toFixed(1)}" rain</span>`:x.rain&&x.rain.some(Boolean)?"<span>Rain</span>":""}</div>`}).join("");
   const week=HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°</td><td>${n}"</td></tr>`).join("");
-  $("snow").innerHTML=`<div id="pack"></div><p class="m">Snow as it fell, before settling.</p><h2>Next ${next.length} days</h2><div class="ahead">${cards}</div>${m.extra}
+  $("snow").innerHTML=`<div id="pack"></div><h2>Next ${next.length} days</h2><div class="ahead">${cards}</div>${m.extra}
   <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${MT==="lo"?`<div class="m">Loon's past days are estimates.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p>`;
   if(window.Snow)Snow.set($("pack"));
 }
