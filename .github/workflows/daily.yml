@@ -13,6 +13,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 8   # normally under a minute; a stuck one must not block the next try
     steps:
       - uses: actions/checkout@v4
       - run: python3 update.py

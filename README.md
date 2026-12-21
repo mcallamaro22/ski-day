@@ -19,19 +19,25 @@ On a clear night snow counts as about 6 degrees colder than the air, and a refro
 Rain is flagged from SNOTEL (water gain, above freezing, no depth rise) and from the NWS hourly weather type;
 the page turns it into an ice crust on later days and wet snow during the day.
 
+Suggested runs are scored like areas, from each run's own direction, height and steepness (`runRate` in `index.html`; the weights are rough choices).
+A lift is flagged when the forecast at its top reaches 40 mph gusts or 30 mph steady. "More snow likely" marks upper sides facing
+away from a wind of 10 mph or more while it snows. Neither is measured, and resorts set their own wind limits.
+
 Ski areas come from `zones.py`, run by hand when you want to refresh them (`python3 zones.py`, or
 `python3 zones.py lo` for one mountain). It sorts OpenStreetMap runs into zones (the short list at the top of the
 script), splits each zone by the way its slopes face, and measures direction, steepness and height
 from USGS terrain, checked against USGS's own elevation
-service. It writes `zones.js`.
+service. It writes `zones.js` and `maps/`.
 
 Tested against the live Weather Service and SNOTEL feeds on Dec 18, 2026.
 
-`scene.js` draws the 3D mountain on the Mountain tab. It shows which way slopes face, not where runs are.
+`terrain.js` and `scene.js` draw the real mountain on the Mountain tab from `maps/`: USGS terrain with OpenStreetMap runs and lifts, plus a coarser grid of the country around it.
+The ground is colored by sun and shade, one color per side to match its card (shadows cast by other peaks are not counted), the chosen side's runs by their snow.
+The Simple button, or a browser without WebGL, shows a simple cone that only shows directions.
 
 `snow.js` draws the snowpack on the Snow tab from each day's snowfall. It shows snow as it landed, not real depth.
 
 `style.css` holds the look: deep blue fade, round type, gold for sun and blue for shade.
 
-After changing `style.css`, `scene.js`, `snow.js` or `zones.js`, run `python3 stamp.py` before publishing. It updates
+After changing `style.css`, `maps/`, `terrain.js`, `scene.js`, `snow.js` or `zones.js`, run `python3 stamp.py` before publishing. It updates
 the version numbers in `index.html` so visitors get the new files right away.

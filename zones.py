@@ -12,10 +12,11 @@ from the terrain around it, so a run drawn in either direction, or a traverse, s
 direction the snow actually faces. Runs are then sorted into the zones listed below, and each zone is split
 into sides by the way its slopes face.
 
-Writes zones.js (window.ZONES), which index.html uses in place of its hand-typed areas.
+Writes zones.js (window.ZONES), which index.html uses in place of its hand-typed areas, and maps/<id>.json,
+the terrain, runs and lifts that scene.js draws.
 Standard library only.  Usage: python3 zones.py
 """
-import json, math, re, struct, sys, time, urllib.parse, urllib.request, zlib
+import base64, json, math, os, re, struct, sys, time, urllib.parse, urllib.request, zlib
 
 # bounding box (south, west, north, east), the resort's name in OpenStreetMap, and a summit to check
 MOUNTAINS = {
@@ -23,13 +24,15 @@ MOUNTAINS = {
     "sb": {"bbox": (40.55, -111.69, 40.60, -111.61), "resort": "Snowbird", "summit": (40.5603, -111.6567, 11000)},
     "al": {"bbox": (40.55, -111.69, 40.60, -111.61), "resort": "Alta", "summit": (40.5786, -111.6330, 10550)},
     "lo": {"bbox": (44.02, -71.67, 44.06, -71.60), "resort": "Loon", "summit": (44.0360, -71.6210, 3050)},
+    "pc": {"bbox": (40.59, -111.61, 40.72, -111.48), "resort": "Park City Mountain", "summit": (40.6010, -111.5560, 10026)},
 }
 Z = 14                      # tile zoom: about 7 m per pixel at these latitudes
 STEP = 40                   # metres between samples along a run
 MIN_SHARE = .10             # a side is shown if it holds at least this share of its zone's runs
 # The one hand-made part: the parts of each mountain people know, and the lifts that serve them.
 # A zone can also claim runs by name ("runs") or by where they end ("ends": south, west, north, east).
-# Those are checked first, in order. "ride" overrides which lift the app tells people to take.
+# Those are checked first, in order. "ride" overrides which lift the app tells people to take,
+# and "links" are connecting lifts it never names.
 ZONES = {
     "jh": [
         {"name": "The Hobacks", "runs": r"\bhoback\b", "ride": "Sublette Quad Chair"},
@@ -63,9 +66,25 @@ ZONES = {
         {"name": "Base & Seven Brothers", "lifts": ["Seven Brothers Express Quad", "Kissin' Cousin Double",
             "Little Sister Double", "Sarsaparilla Carpet Lift"]},
     ],
+    "pc": [
+        {"name": "Jupiter", "lifts": ["Jupiter Lift"]},
+        {"name": "McConkey's & Pioneer", "lifts": ["McConkey's Hi-Speed Six-Pack", "Pioneer Lift"], "ride": "McConkey's Hi-Speed Six-Pack"},
+        {"name": "Thaynes & Motherlode", "lifts": ["Thaynes Lift", "Motherlode Express"], "ride": "Motherlode Express"},
+        {"name": "Silverlode, Bonanza & King Con", "lifts": ["Silverlode Hi-Speed Six-Pack", "Bonanza Hi-Speed Six-Pack", "King Con Express"]},
+        {"name": "Park City base", "lifts": ["Payday Hi-Speed Six-Pack", "Crescent Hi-Speed Quad", "Eagle Lift", "Eaglet Lift", "3 Kings Lift",
+            "First Time Lift", "Town Lift", "Silver Star Lift"]},
+        {"name": "Iron Mountain", "lifts": ["Iron Mountain Express", "Flatiron", "Quicksilver Gondola"], "ride": "Iron Mountain Express"},
+        {"name": "Dreamscape", "lifts": ["Dreamscape", "Dreamcatcher", "Day Break"]},
+        {"name": "Ninety-Nine 90 & Peak 5", "lifts": ["Ninety-Nine 90 Express", "Peak 5"]},
+        {"name": "Tombstone & Timberline", "lifts": ["Tombstone Express", "Timberline"], "ride": "Tombstone Express"},
+        {"name": "Super Condor", "lifts": ["Super Condor Express"]},
+        {"name": "Red Pine, Saddleback & Sun Peak", "lifts": ["Red Pine Gondola", "Saddleback Express", "High Meadow Express", "Sun Peak Express", "Short Cut", "Sunrise Gondola"],
+            "links": ["Short Cut"]},
+        {"name": "Canyons base", "lifts": ["Orange Bubble Express", "Over and Out", "Cabriolet", "Frostwood Gondola"], "ride": "Orange Bubble Express"},
+    ],
 }
 # cat tracks, roads and traverses cross the slope, so they say nothing about which way the snow faces
-NOT_A_SLOPE = re.compile(r"traverse|road|return|cat ?track|catwalk|bypass|connector|way home|out ?run|run ?out|access|squaw", re.I)
+NOT_A_SLOPE = re.compile(r"traverse|road|return|cat ?track|catwalk|bypass|connector|way home|out ?run|run ?out|access|approach|squaw", re.I)
 UA = {"User-Agent": "ski-day-app (personal project)"}
 FT = 3.28084
 
@@ -115,12 +134,13 @@ def png_rgb(raw):
 
 
 class Terrain:
-    def __init__(self):
+    def __init__(self, zoom=Z):
+        self.zoom = zoom
         self.tiles = {}
 
     def _tile(self, tx, ty):
         if (tx, ty) not in self.tiles:
-            rows = png_rgb(fetch(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{Z}/{tx}/{ty}.png"))
+            rows = png_rgb(fetch(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{self.zoom}/{tx}/{ty}.png"))
             self.tiles[(tx, ty)] = [[r * 256 + g + b / 256 - 32768 for r, g, b in row] for row in rows]
         return self.tiles[(tx, ty)]
 
@@ -130,7 +150,7 @@ class Terrain:
 
     def metres(self, lat, lon):
         """Elevation in metres, bilinear between pixels."""
-        n = 2 ** Z
+        n = 2 ** self.zoom
         x = (lon + 180) / 360 * n * 256 - .5
         y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n * 256 - .5
         x0, y0 = math.floor(x), math.floor(y)
@@ -242,8 +262,8 @@ def measure(mid, terrain):
             ends = [(e["geometry"][0]["lat"], e["geometry"][0]["lon"]), (e["geometry"][-1]["lat"], e["geometry"][-1]["lon"])]
             if inres(ends) and ends[0] != ends[1]:      # a closed outline is a station building
                 top = max(ends, key=lambda p: terrain.metres(*p))
-                lifts.append((t.get("name") or t["aerialway"].replace("_", " "), top, terrain.metres(*top) * FT))
-    runs = []
+                lifts.append((t.get("name") or t["aerialway"].replace("_", " "), top, terrain.metres(*top) * FT, min(ends, key=lambda p: terrain.metres(*p))))
+    runs, rest = [], []      # rest: cat tracks, traverses and flats, drawn on the map only
     for e in els:
         t = e.get("tags", {})
         if t.get("piste:type") != "downhill" or "geometry" not in e:
@@ -251,6 +271,7 @@ def measure(mid, terrain):
         line = [(p["lat"], p["lon"]) for p in e["geometry"]]
         if not inres(line):
             continue
+        way = {"name": t.get("name", ""), "line": line, "closed": line[0] == line[-1], "level": t.get("piste:difficulty", "")}
         pts = within(line) if line[0] == line[-1] and len(line) > 3 else along(line)
         s = [terrain.slope(*p) for p in pts]
         steep = [x[1] for x in s]
@@ -263,16 +284,18 @@ def measure(mid, terrain):
         if line[0] != line[-1] and lo_pt != hi_pt:
             dy, dx = lo_pt[0] - hi_pt[0], (lo_pt[1] - hi_pt[1]) * math.cos(math.radians(lo_pt[0]))
             if abs((math.degrees(math.atan2(dx, dy)) - face + 540) % 360 - 180) > 55:
+                rest.append(way)
                 continue
         if NOT_A_SLOPE.search(t.get("name", "")):
+            rest.append(way)
             continue
-        runs.append({"name": t.get("name", ""), "face": face, "hi_pt": hi_pt, "lo_pt": lo_pt, "spread": spread, "steep": median(steep),
+        runs.append({**way, "face": face, "hi_pt": hi_pt, "lo_pt": lo_pt, "spread": spread, "steep": median(steep),
                      "elev": sum(x[2] for x in s) / len(s) * FT, "top": max(x[2] for x in s) * FT,
-                     "bottom": min(x[2] for x in s) * FT, "len": length, "pts": pts,
-                     "level": t.get("piste:difficulty", "")})
+                     "bottom": min(x[2] for x in s) * FT, "len": length, "pts": pts})
     # cat tracks and traverses are nearly flat or cross the slope: leave them out of the areas
-    runs = [r for r in runs if r["steep"] >= 8 and r["spread"] >= .35]
-    return runs, lifts
+    keep = lambda r: r["steep"] >= 8 and r["spread"] >= .35
+    rest += [r for r in runs if not keep(r)]
+    return [r for r in runs if keep(r)], lifts, rest
 
 
 def ridden(run, lifts):
@@ -293,6 +316,13 @@ def zone_of(mid, run, lift):
             if s <= run["lo_pt"][0] <= n and w <= run["lo_pt"][1] <= e:
                 return zn
     return next((zn for zn in ZONES[mid] if lift in zn.get("lifts", [])), None)
+
+
+def run_facts(pieces):
+    """[direction, height in feet, steepness] of one named run, which may be drawn in several pieces."""
+    w = [r["len"] for r in pieces]
+    mean = lambda k: sum(r[k] * x for r, x in zip(pieces, w)) / sum(w)
+    return [round(circ_mean([r["face"] for r in pieces], w)[0]) % 360, int(round(mean("elev"), -1)), round(mean("steep"))]
 
 
 def group(mid, runs, lifts):
@@ -321,26 +351,76 @@ def group(mid, runs, lifts):
                 at = home.setdefault(r["name"].lower(), {})
                 at[o] = at.get(o, 0) + r["len"]
         for o, rs in sorted(sides.items(), key=lambda kv: -total(kv[1])):
-            named, size = {}, {}
+            named, size, parts = {}, {}, {}
             for r in rs:
                 k = r["name"].lower()
                 if k and max(home[k], key=home[k].get) == o:
-                    named.setdefault(k, r["name"]); size[k] = size.get(k, 0) + r["len"]
+                    named.setdefault(k, r["name"]); size[k] = size.get(k, 0) + r["len"]; parts.setdefault(k, []).append(r)
             # too small, or only one named run to find it by (unless that's all the zone has)
             if total(rs) < MIN_SHARE * whole or not named or (len(named) < 2 and total(rs) < .5 * whole):
                 continue
+            for r in rs:
+                r["area"] = len(areas)
             w = [r["len"] for r in rs]
             by_lift = {}
             for r in rs:
                 by_lift[r["lift"]] = by_lift.get(r["lift"], 0) + r["len"]
-            allowed = {k: v for k, v in by_lift.items() if k in zn.get("lifts", [])} or by_lift
+            allowed = {k: v for k, v in by_lift.items() if k in zn.get("lifts", []) and k not in zn.get("links", [])} or by_lift
+            lift = zn.get("ride") or max(allowed, key=allowed.get)
+            keys = sorted(named, key=lambda k: ("woods" in k or "glade" in k, -size[k]))[:10]
             areas.append({"zone": zn["name"], "name": f"{zn['name']}, {DIRS[o]}-facing",
                           "face": round(circ_mean([r["face"] for r in rs], w)[0]) % 360,
                           "elev": round(sum(r["elev"] * x for r, x in zip(rs, w)) / sum(w), -1),
                           "steep": round(median([r["steep"] for r in rs])),
-                          "lift": zn.get("ride") or max(allowed, key=allowed.get), "share": total(rs) / whole,
-                          "runs": [named[k] for k in sorted(named, key=lambda k: ("woods" in k or "glade" in k, -size[k]))][:10]})
+                          "lift": lift, "lift_top": round(max(l[2] for l in lifts if l[0] == lift)), "share": total(rs) / whole,
+                          "runs": [named[k] for k in keys], "facts": [run_facts(parts[k]) for k in keys]})
     return areas
+
+
+def thin(line, tol):
+    """Drop points that sit within tol metres of a straight line (Douglas-Peucker)."""
+    if len(line) < 3:
+        return line
+    a, b = line[0], line[-1]
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    off = [abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / L if L else math.hypot(p[0] - a[0], p[1] - a[1])
+           for p in line[1:-1]]
+    i = max(range(len(off)), key=off.__getitem__)
+    return [a, b] if off[i] <= tol else thin(line[:i + 2], tol)[:-1] + thin(line[i + 1:], tol)
+
+
+def write_map(mid, terrain, runs, lifts, rest):
+    """maps/<id>.json: a height grid, then runs and lifts in units of 2 metres from its south-west corner."""
+    every = [p for r in runs for p in r["line"]] + [p for l in lifts for p in (l[1], l[3])]
+    pad = 220 / 111320
+    s, n = min(p[0] for p in every) - pad, max(p[0] for p in every) + pad
+    kx = 111320 * math.cos(math.radians((s + n) / 2))
+    w, e = min(p[1] for p in every) - 220 / kx, max(p[1] for p in every) + 220 / kx
+    wide, high = (e - w) * kx, (n - s) * 111320
+    cell = max(24, max(wide, high) / 190)
+    nx, ny = int(wide / cell) + 1, int(high / cell) + 1
+    z = [terrain.metres(s + j * cell / 111320, w + i * cell / kx) for j in range(ny) for i in range(nx)]
+    z0 = min(z)
+    # the country around it, coarser, so the mountain doesn't stop at the last run
+    reach = math.hypot(wide, high) * 1.15
+    step = (max(wide, high) + 2 * reach) / 120
+    fx, fy = int((wide + 2 * reach) / step) + 1, int((high + 2 * reach) / step) + 1
+    left, low = ((nx - 1) * cell - (fx - 1) * step) / 2, ((ny - 1) * cell - (fy - 1) * step) / 2
+    wider = Terrain(11)
+    f = [wider.metres(s + (low + j * step) / 111320, w + (left + i * step) / kx) for j in range(fy) for i in range(fx)]
+    f0 = min(f)
+    pack = lambda v, base: base64.b64encode(b"".join(struct.pack("<H", round((q - base) * 10)) for q in v)).decode()
+    xy = lambda p: ((p[1] - w) * kx, (p[0] - s) * 111320)
+    flat = lambda pts: [round(v / 2) for p in pts for v in p]
+    way = lambda r: [r["name"], r.get("area", -1), r["level"], int(r["closed"]), flat(thin([xy(p) for p in r["line"]], 5))]
+    inside_box = lambda r: all(s < p[0] < n and w < p[1] < e for p in r["line"])
+    os.makedirs("maps", exist_ok=True)
+    json.dump({"nx": nx, "ny": ny, "cell": round(cell, 3), "z0": round(z0, 1),
+               "z": pack(z, z0),
+               "far": {"nx": fx, "ny": fy, "cell": round(step, 3), "z0": round(f0 - z0, 1), "z": pack(f, f0)},
+               "runs": [way(r) for r in runs] + [way(r) for r in rest if inside_box(r)],
+               "lifts": [[l[0], flat([xy(l[3]), xy(l[1])])] for l in lifts]},
+              open(f"maps/{mid}.json", "w"), separators=(",", ":"))
 
 
 def check(mid, terrain):
@@ -357,13 +437,14 @@ if __name__ == "__main__":
     for mid in sys.argv[1:] or MOUNTAINS:
         print(mid, MOUNTAINS[mid]["resort"])
         check(mid, terrain)
-        runs, lifts = measure(mid, terrain)
+        runs, lifts, rest = measure(mid, terrain)
         areas = group(mid, runs, lifts)
+        write_map(mid, terrain, runs, lifts, rest)
         print(f"  {len(runs)} runs, {len(lifts)} lifts -> {len(areas)} areas in {len({a['zone'] for a in areas})} zones")
         for a in areas:
             print(f"    {a['name']:52} {a['share']:4.0%} {a['face']:3} deg, {a['elev']:6,.0f} ft, {a['steep']:2} deg steep, "
                   f"{a['lift']}: {', '.join(a['runs'])}")
-        out[mid] = [[a["name"], a["face"], int(a["elev"]), a["steep"], a["lift"], a["runs"], a["zone"]] for a in areas]
+        out[mid] = [[a["name"], a["face"], int(a["elev"]), a["steep"], a["lift"], a["runs"], a["zone"], a["facts"], a["lift_top"]] for a in areas]
         time.sleep(2)
     try:
         old = json.loads(open("zones.js").read().split("=", 1)[1].rstrip(";\n"))

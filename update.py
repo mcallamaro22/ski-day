@@ -8,21 +8,24 @@ MOUNTAINS = {
     "jh": (43.5975, -110.8697, 10450, "689:WY:SNTL", 8170, "America/Denver"),
     "sb": (40.5810, -111.6560, 11000, "766:UT:SNTL", 9170, "America/Denver"),
     "al": (40.5884, -111.6380, 10550, "766:UT:SNTL", 9170, "America/Denver"),
+    "pc": (40.6010, -111.5560, 10026, "814:UT:SNTL", 9260, "America/Denver"),
     # Loon has no SNOTEL station. Its past days are the forecasts saved in history.json.
     "lo": (44.0360, -71.6210, 3050, None, None, "America/New_York"),
 }
 # a second forecast point, near the bottom of each mountain
-FOOT = {"jh": "43.5875,-110.8279", "sb": "40.573,-111.7", "al": "40.573,-111.7", "lo": "44.0563,-71.633"}
+FOOT = {"jh": "43.5875,-110.8279", "sb": "40.573,-111.7", "al": "40.573,-111.7", "lo": "44.0563,-71.633", "pc": "40.6513,-111.508"}
 # Stations at different heights, so each area's past temperature comes from readings near its own height.
 # Stations at about the same height are grouped and the middle reading is used, since any one sensor can run warm.
 HEIGHTS = {
     "jh": [["695:ID:SNTL"], ["689:WY:SNTL"], ["1082:WY:SNTL"]],
     "sb": [["1321:UT:SNTL"], ["766:UT:SNTL", "1308:UT:SNTL", "366:UT:SNTL", "814:UT:SNTL", "628:UT:SNTL"]],
     "lo": [["2069:NH:SCAN"]],
+    "pc": [["684:UT:SNTL"], ["856:UT:SNTL"], ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL"]],
 }
 HEIGHTS["al"] = HEIGHTS["sb"]
 FEET = {"695:ID:SNTL": 6710, "689:WY:SNTL": 8170, "1082:WY:SNTL": 9260, "1321:UT:SNTL": 6960, "766:UT:SNTL": 9170,
-        "1308:UT:SNTL": 8750, "366:UT:SNTL": 8790, "814:UT:SNTL": 9260, "628:UT:SNTL": 8940, "2069:NH:SCAN": 1480}
+        "1308:UT:SNTL": 8750, "366:UT:SNTL": 8790, "814:UT:SNTL": 9260, "628:UT:SNTL": 8940, "2069:NH:SCAN": 1480,
+        "684:UT:SNTL": 7590, "856:UT:SNTL": 8330}
 TZ = ZoneInfo("America/Denver")  # sets which date the run is "for"
 LAPSE = 3.5 / 1000  # deg F per foot
 
@@ -33,7 +36,7 @@ def get(url, tries=4):
                                                "Accept": "application/geo+json, text/csv, */*"})
     for i in range(tries):
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 return r.read().decode()
         except (urllib.error.URLError, TimeoutError) as e:
             if i == tries - 1 or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
@@ -89,15 +92,17 @@ def night(new, old):
 
 
 def by_height(grids, day, tz):
-    """The forecast at each height: [[feet, high, low, [9 am .. 3 pm]], ...], lowest first."""
+    """The forecast at each height: [[feet, high, low, [9 am .. 3 pm], night low, [[wind, gust] 9 am .. 3 pm]], ...], lowest first."""
     out = []
     for g in grids:
         p = g["properties"]
         t = {h: round(c * 9 / 5 + 32, 1) for h, (c, _) in hourly(p["temperature"], tz).items() if h.date() == day}
+        blow = [{h.hour: round(v * 0.621371) for h, (v, _) in hourly(p.get(k, {"values": []}), tz).items() if h.date() == day}
+                for k in ("windSpeed", "windGust")]
         if t:
             at = {h.hour: v for h, v in t.items()}
             out.append([round(p["elevation"]["value"] * 3.28084), max(t.values()), min(t.values()),
-                        [at.get(h) for h in range(9, 16)], night_low(at)])
+                        [at.get(h) for h in range(9, 16)], night_low(at), [[b.get(h) for b in blow] for h in range(9, 16)]])
     return sorted(out, key=lambda n: n[0])
 
 
