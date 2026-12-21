@@ -315,7 +315,10 @@ function warnings(all,day,w){
   if(hi<=5)out.push(`Very cold, with a summit high of ${hi}°. Frostbite comes fast in wind.`);
   return out;
 }
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach(e=>e.classList.toggle("on",e===b||e.id===b.dataset.t));window.scrollTo(0,0)});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach(e=>e.classList.toggle("on",e===b||e.id===b.dataset.t));
+  // one mountain, shared: it moves to whichever of these two tabs is open and keeps its state
+  if(b.dataset.t==="u")$("zones").before($("scene"));else if(b.dataset.t==="p")$("now").after($("scene"));
+  window.scrollTo(0,0)});
 const day3=(type,T,C,S,W,D,note)=>({type,T,C,S,W,D,note});
 const src=(u,t)=>`<a href="${u}">${t}</a>`;
 const UT=[["2026-12-16","Yesterday"],["2026-12-17","Today"],["2026-12-18","Tomorrow"]];

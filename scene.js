@@ -1,4 +1,4 @@
-// The little 3D mountain on the Plan tab. Plain canvas, no libraries.
+// The little 3D mountain on the Plan and Surface tabs. Plain canvas, no libraries.
 // Each octant of the cone is one compass direction; the sides a zone really has are lit and tappable.
 // It shows directions, not where runs are on the real mountain. Uses the page's own sun, snow and wind numbers.
 window.Scene=(()=>{
