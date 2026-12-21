@@ -164,7 +164,7 @@ function areaCard(a,day,ownLift){
   return `<details class="side" ${keep("s"+z[0])}><summary><i class="${lit(Math.max(...H.map(x=>x.s)))}"></i><div><b class="t">${side(z)}</b><div class="runs">${runsOf(z,4)||z[0]}</div><div class="line">${sunLine(H)}. ${line}</div>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}</div><span class="more"></span></summary>${detail(a,day,H,4)}</details>`;
 }
 // what each snow word means, in one line
-const TIP="Tap an hour to see more.";
+const TIP="";
 // cards stay open when the page redraws
 const opened=new Set(),keep=k=>`data-k="${k.replace(/"/g,"&quot;")}"${opened.has(k)?" open":""}`;
 document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.k&&d.isConnected)opened[d.open?"add":"delete"](d.dataset.k)},true);
@@ -194,11 +194,8 @@ function detail(a,day,H,count){
   shown.set(day+z[0],{a,day});
   // runs of the same thing are written once, across the hours they cover
   const segs=(f,make)=>{const g=[];for(const x of H){const l=g[g.length-1];if(l&&l.k===f(x))l.n++;else g.push({k:f(x),n:1})}return g.map(make).join("")};
-  const pt=H.map((x,i)=>[5+i*10,38-Math.min(1,x.s)*34]),ends=[[0,pt[0][1]],...pt,[70,pt[6][1]]];
-  let curve=`M${ends[0]}`;for(let i=1;i<ends.length;i++){const [x0,y0]=ends[i-1],[x1,y1]=ends[i],m=(x0+x1)/2;curve+=` C${m} ${y0} ${m} ${y1} ${x1} ${y1}`}
-  return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><div class="hr7"><div class="r hh">${H.map(x=>`<span>${x.h%12||12}</span>`).join("")}</div>
-  <svg viewBox="0 0 70 40" preserveAspectRatio="none" aria-hidden="true"><path d="${curve} V40 H0Z" fill="var(--sun)" fill-opacity=".28"/><path d="${curve}" fill="none" stroke="var(--sun)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
-  <div class="r sunw">${segs(x=>lit(x.s),g=>`<div class="seg" style="grid-column:span ${g.n};--k:var(--${{strong:"sun",weak:"weak",none:"shade"}[g.k]})">${{strong:g.n>1?"Strong sun":"Strong",weak:g.n>1?"Weak sun":"Weak",none:"Shade"}[g.k]}</div>`)}</div>
+  return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><p class="tap">Tap an hour</p><div class="hr7"><div class="r hh">${H.map(x=>`<span>${x.h%12||12}</span>`).join("")}</div>
+  <div class="r sunw">${H.map(x=>`<div class="tile ${lit(x.s)}">${sunIcon(x.s,x.s>.45?28:x.s>.15?22:20)}<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small></div>`).join("")}</div>
   <div class="r">${segs(x=>x.n,g=>`<div class="seg ${pill(g.k)}" style="grid-column:span ${g.n}">${g.n>2?g.k:SHORT[g.k]}</div>`)}</div>
   <div class="r tt">${H.map(x=>`<span>${Math.round(x.air)}°</span>`).join("")}</div>${hw?`<div class="wl">Wind, mph</div><div class="r ww">${hw.map(([mph,dir])=>`<div>${mph>=20?"<b>":""}<span style="transform:rotate(${dir+180}deg)">↑</span>${mph}${mph>=20?"</b>":""}</div>`).join("")}</div>`:""}
   <div class="r cols">${H.map(x=>`<button type="button" data-hour="${x.h}" aria-pressed="false" aria-label="${fmt(x.h)}, ${sunName(x.s).toLowerCase()}, ${x.n.toLowerCase()}, ${Math.round(x.air)} degrees"></button>`).join("")}</div></div>
@@ -257,18 +254,18 @@ function clock(id=MT){
 }
 function rightNow(){
   const c=clock(),i=DAYS.indexOf(c.date),m=MTS[MT];
-  let day=DAYS[2],hour=9,note="This saved data is out of date, so this is only a preview.",live=false;
-  if(i>=0&&!liftsDone(MT)){day=DAYS[i];hour=Math.min(15,Math.max(9,c.hour));live=c.hour>=9;note=live?"":"First stop today."}
-  else if(i>=0&&DAYS[i+1]){day=DAYS[i+1];note="Lifts are closed. First stop tomorrow."}
-  if(pickHour){hour=pickHour;live=false;note=""}
+  // follows the day picked at the top, so this and the list below always show the same day
+  const day=m.days[$("date").value]?$("date").value:DAYS[2];
+  let hour=9,live=false,note=i<0?"This saved data is out of date, so this is only a preview.":"";
+  if(day===c.date){if(liftsDone(MT))note="Lifts are closed.";else{hour=Math.min(15,Math.max(9,c.hour));live=c.hour>=9}}
+  if(pickHour){hour=pickHour;live=false}
   let all=rated(day,manual(m.days[day],day));
   // right now: only areas whose lift runs at least 15 more minutes
   if(live){const open=all.filter(x=>closeMin(MT,x.z)>=c.min+15);if(open.length)all=open}
   const a=[...all].sort((p,q)=>rate(q,hour,day)-rate(p,hour,day))[0];
   nowPick={day,key:a.z[0],hour};
-  $("now").innerHTML=`<div class="now"><small>${live?"Right now":`${wd(day)} ${at(day).getDate()}, ${fmt(hour)}`}</small><strong>${title(a.z)}</strong>
-  <span class="look">${side(a.z)}${runsOf(a.z)?`: ${runsOf(a.z)}`:""}</span><span class="fact">${why(a,hour,day)}</span>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}
-  <div class="pick">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-label="${fmt(h)}">${h%12||12}</button>`).join("")}</div></div>`;
+  $("now").innerHTML=`<div class="now"><h2>Best spot ${live?"right now":`${wd(day)} at ${fmt(hour)}`}</h2><div class="pick" role="group" aria-label="Pick an hour">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-pressed="${h===hour}">${h%12||12}<small>${h<12?"am":"pm"}</small></button>`).join("")}</div>
+  <strong>${title(a.z)}</strong><span class="look">${side(a.z)}${runsOf(a.z)?`: ${runsOf(a.z)}`:""}</span><span class="fact">${why(a,hour,day)}</span>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}</div>`;
   $("now").querySelectorAll("button").forEach(b=>b.onclick=()=>{pickHour=+b.dataset.h;rightNow();if(window.Scene&&nowPick.day===$("date").value)Scene.focus(nowPick)});
 }
 function draw(){
@@ -291,7 +288,7 @@ function draw(){
     return `<div class="zone"><h3>${name}</h3>${one?`<div class="m">${liftLine(g[0].z)}</div>`:""}</div>`+g.map(a=>areaCard(a,day,!one)).join("")}).join("");
   // the mountain opens on the same pick as the card above it, or on that day's best at 10 am for another day
   if(window.Scene)Scene.set(all,day,nowPick.day===day?nowPick:{key:[...all].sort((p,q)=>rate(q,10,day)-rate(p,10,day))[0].z[0],hour:10});
-  $("chips").innerHTML=[[Math.round(Math.max(...w.hours.map(o=>o.t)))+"°","summit high"],[w.wind,"mph "+dirName(w.dir)],[w.snow+'"',"new snow, 48 h"],[Math.round(w.hours[3].c*100)+"%","cloud"]].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join("");
+  $("chips").innerHTML=[[Math.round(Math.max(...w.hours.map(o=>o.t)))+"°","summit high"],[w.wind,"mph "+dirName(w.dir)],[w.snow+'"',"snow, 48 h"],[Math.round(w.hours[3].c*100)+"%","cloud"]].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join("");
   $("warn").innerHTML=warnings(all,day,w).map(t=>`<p>⚠ ${t}</p>`).join("");
 }
 // things worth knowing before you go: rain, strong wind, a morning crust, deep cold
