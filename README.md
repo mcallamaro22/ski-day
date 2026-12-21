@@ -1,4 +1,4 @@
-# Ski Day
+# Fall Line
 
 Code only, no AI. `update.py` pulls National Weather Service forecasts and SNOTEL station
 readings (Loon has no SNOTEL station, so its past days are the saved morning forecasts) and writes `data.js`, which `index.html` loads. Without `data.js` the page shows

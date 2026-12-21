@@ -18,6 +18,7 @@ header{color:#fff;padding:8px 18px 46px;background:linear-gradient(180deg,#041a3
   --cut:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 58' preserveAspectRatio='none'%3E%3Cpath d='M0 34C50 8 96 6 150 26S250 52 300 34 372 8 400 16V0H0Z'/%3E%3C/svg%3E");
   -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 43px) no-repeat,var(--cut) bottom/100% 44px no-repeat;mask:linear-gradient(#000,#000) top/100% calc(100% - 43px) no-repeat,var(--cut) bottom/100% 44px no-repeat}
 main,nav{max-width:620px;margin:auto}header>div{max-width:584px;margin:auto}
+.brand{display:block;height:23px;width:auto;margin:6px 0 8px}
 .pickrow{display:flex;align-items:center;gap:10px}
 .drop{display:flex;align-items:center;gap:12px;min-width:0;text-align:left;color:#fff;min-height:44px}
 .drop::after{content:"";flex:none;width:30px;height:30px;border-radius:50%;background:#ffffff24 no-repeat center 11px/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.500 1.500l5.500 5.500 5.500-5.500' fill='none' stroke='white' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}.drop:hover::after{background-color:#ffffff3d}
@@ -115,7 +116,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td,th{pa
 /* computers: two columns. The phone layout above is untouched */
 @media(min-width:1000px){
   main{max-width:1236px}nav{max-width:none;padding-left:max(18px,calc(50% - 600px));padding-right:18px}
-  header>div{max-width:1200px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 40px}.pickrow,#src{grid-column:1/-1}.days,.chips{grid-column:1}#warn{grid-column:2;grid-row:2/4;align-self:end;text-align:right}
+  header>div{max-width:1200px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 40px}.brand{height:28px;margin:8px 0 12px}.brand,.pickrow,#src{grid-column:1/-1}.days,.chips{grid-column:1}#warn{grid-column:2;grid-row:3/5;align-self:end;text-align:right}
   #p.on,#u.on,#snow{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 36px;align-items:start}
   #p .now h2,#p .col>h2{margin:20px 0 12px}#plan{margin-top:0}#snow h2{margin:20px 0 12px;line-height:30px}.tot b{line-height:30px}.place{margin-left:0;margin-right:0}.now .panel,.ahead.panel,#pack.panel,#scene.panel{margin-left:0;margin-right:0}
   #scene{margin-top:20px}#zones{padding-top:20px}#zones .area:first-child .zone,#zones .area[hidden]+.area:not([hidden]) .zone{margin-top:0}
