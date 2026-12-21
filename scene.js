@@ -389,7 +389,7 @@ window.Scene=(()=>{
       const m=real();
       if(two&&fingers.size===2&&m){ // two fingers: pinch to zoom, twist to turn, both up or down to tilt
         const n=pair(),g=Terrain.pick(m,view(),two.x,two.y);byHand();st.cam.k=clamp(st.cam.k*n.d/two.d,least(),1400);
-        st.v-=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));st.cam.t=clamp(st.cam.t+(n.y-two.y)*.0045,LOW,HIGH);hold(g,n.x,two.y);two=n;wake();return}
+        {const da=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));st.v-=da;n.turned=(two.turned||0)+Math.abs(da)}st.cam.t=clamp(st.cam.t+(n.y-two.y)*.0045,LOW,HIGH);hold(g,n.x,two.y);two=n;wake();return}
       if(!drag)return;const[x,y]=xy(e);
       if(drag.sun){play(false);let b=9,m=1e9;const v=st.v;for(let h=9;h<=15;h+=.1){st.v=v+follow(st.h,h);const p=sunPt(h),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=h}}st.v=v;st.hTo=b;if(still.matches){st.h=b;info()}}
       else if(m){if(!drag.on&&Math.hypot(x-drag.x0,y-drag.y0)<6)return;
@@ -400,7 +400,7 @@ window.Scene=(()=>{
         drag.at=e.timeStamp}
       else if(Math.abs(x-drag.x0)>5){st.free=true;st.vTo=null;st.v+=(x-drag.x)*.011}
       drag.x=x;drag.y=y;wake()};
-    el.cv.onpointerup=e=>{fingers.delete(e.pointerId);if(two){two=fingers.size>1?pair():null;if(fingers.size===1){const[x,y]=[...fingers.values()][0];drag={x,y,x0:x,y0:y,on:true,v:[0,0],at:e.timeStamp}}return}if(!drag)return;const[x,y]=xy(e),tap=Math.hypot(x-drag.x0,y-drag.y0)<6&&!drag.sun&&!drag.on;if(drag.on&&!drag.turn&&!still.matches&&e.timeStamp-drag.at<80){st.fling=drag.v;wake()}drag=null;if(!tap)return;
+    el.cv.onpointerup=e=>{fingers.delete(e.pointerId);if(two){if(two.turned>rad(8)&&fingers.size<2&&real()){const c=st.cam;st.camTo={p:pivot().g,t:c.t,k:c.k};st.quick=performance.now()+600;wake()}two=fingers.size>1?pair():null;if(fingers.size===1){const[x,y]=[...fingers.values()][0];drag={x,y,x0:x,y0:y,on:true,v:[0,0],at:e.timeStamp}}return}if(!drag)return;const[x,y]=xy(e),tap=Math.hypot(x-drag.x0,y-drag.y0)<6&&!drag.sun&&!drag.on;if(drag.on&&!drag.turn&&!still.matches&&e.timeStamp-drag.at<80){st.fling=drag.v;wake()}drag=null;if(!tap)return;
       if(real()){tapReal(real(),x,y);return}
       let best=null,m=46;for(const a of sides()){const o=oct(a.z);if(!front(o))continue;const p=pinAt(o),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;best=o}}if(best!==null)choose(best)};
     el.cv.onpointercancel=e=>{fingers.delete(e.pointerId);two=null;drag=null};
