@@ -101,11 +101,13 @@ const extras=(day,w)=>{const p=MTS[MT].days[day];if(!p||w.wind!==p.W||w.dir!==p.
 // the Weather Service wind chill formula
 const feels=(t,mph)=>t<=50&&mph>3?35.74+.6215*t-35.75*mph**.16+.4275*t*mph**.16:t;
 // snow is likely and really adding up in this hour
-const snowing=(day,w,h)=>{const p=extras(day,w),i=h-9;return p.pop?.[i]>=50&&p.sn?.[i]>=.05};
-const SNOWS=n=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="snow"><path d="M7 14.500a4 4 0 0 1 .3-8A5.500 5.500 0 0 1 18 7.600a3.500 3.500 0 0 1-.5 6.900z" fill="#fff"/><path d="M8 18.500h.01M12 21h.01M16 18.500h.01" stroke="#fff" stroke-width="2.800" stroke-linecap="round"/></svg>`;
+// 0 not snowing, 1 light, 2 heavy (half an inch an hour or more)
+const snowing=(day,w,h)=>{const p=extras(day,w),i=h-9,v=p.sn?.[i];return p.pop?.[i]>=50&&v>=.05?v>=.5?2:1:0};
+const SNOWS=(n,k)=>k>1?`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="heavy snow"><path d="M6.500 13.500a4.600 4.600 0 0 1 .2-9.200A6.200 6.200 0 0 1 18.400 5.700a3.950 3.950 0 0 1-.4 7.800z" fill="#fff"/><path d="M6 17h.01M10 17h.01M14 17h.01M18 17h.01M8 21h.01M12 21h.01M16 21h.01" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>`
+  :`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="light snow"><path d="M8 14a3.400 3.400 0 0 1 .2-6.800 4.700 4.700 0 0 1 8.800 1 3 3 0 0 1-.4 5.800z" fill="#fff"/><path d="M10 18h.01M14.500 20h.01" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>`;
 // sun on an area at one hour, after clouds and falling snow
 const light=(a,day,h)=>snowing(day,a.w,h)?0:sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c);
-const skyIcon=(a,day,h,n)=>snowing(day,a.w,h)?SNOWS(n):sunIcon(light(a,day,h),n),skyLit=(a,day,h)=>snowing(day,a.w,h)?"snows":lit(light(a,day,h));
+const skyIcon=(a,day,h,n)=>snowing(day,a.w,h)?SNOWS(n,snowing(day,a.w,h)):sunIcon(light(a,day,h),n),skyLit=(a,day,h)=>["","snows","snowh"][snowing(day,a.w,h)]||lit(light(a,day,h)),isSnow=k=>k==="snows"||k==="snowh";
 const dial=from=>`<svg class="dial" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-opacity=".35"/>${[...Array(12)].map((_,i)=>`<path d="M24 2v${i%3?3:6}" transform="rotate(${i*30} 24 24)" stroke="currentColor" stroke-opacity="${i%3?.5:1}"/>`).join("")}<g transform="rotate(${from+180} 24 24)"><path d="M24 9l6 10h-4.500v18h-3V19H18z" fill="#ff9d5c"/></g></svg>`;
 const falls=x=>x.rain||x.air>35?"Rain":"Snow",far=v=>v<=.25?"¼ mile":v<=.5?"½ mile":v<=1?"1 mile":"";
 function surface(z,day,w){
@@ -150,7 +152,7 @@ function surface(z,day,w){
 const pill=n=>KIND[n][0];
 const SHORT={"Powder":"Powder","Softened":"Soft","Soft, chopped":"Chop","Packed powder":"Packed","Wind packed":"Wind","Heavy, damp":"Damp","Firm hard pack":"Hard","Slush":"Slush","Frozen crust":"Crust","Dust on crust":"Dust"};
 function sunLine(H){
-  const w=H.filter(x=>x.k==="snows");if(w.length)return `Snowing ${w.length===H.length?"all day":`from ${fmt(w[0].h)} to ${fmt(w[w.length-1].h)}`}`;
+  const w=H.filter(x=>isSnow(x.k));if(w.length)return `Snowing ${w.length===H.length?"all day":`from ${fmt(w[0].h)} to ${fmt(w[w.length-1].h)}`}`;
   const on=H.filter(x=>x.s>.15);
   if(!on.length)return "In the shade all day";
   if(on.length===H.length)return "In the sun all day";
@@ -173,8 +175,8 @@ const dirTag=z=>`<span class="dir" aria-label="${side(z)}-facing">${tagOf(z[1])}
 // hours in a row that share something, as one group: k is what they share, i the first, n how many
 const segs=(H,f)=>{const g=[];H.forEach((x,i)=>{const l=g[g.length-1];if(l&&l.k===f(x))l.n++;else g.push({k:f(x),i,n:1})});return g};
 // the sky across the day: each hour's color holds, then melts into the next. Sun to shade passes through dusk pink
-const SKY={strong:"#ffab2e",weak:"#f9dc93",none:"#4c6dc4",snows:"#a9c0dc"};
-const skyFill=H=>{const at100=x=>(x/7*100).toFixed(1)+"%";return H.map((x,i)=>{const k=x.k,n=i<6?H[i+1].k:k,dusk=k!==n&&(k==="none"||n==="none")&&k!=="snows"&&n!=="snows"?`,#e0a79f ${at100(i+1)}`:"";return `${SKY[k]} ${at100(i+.15)},${SKY[k]} ${at100(i+.85)}${dusk}`}).join(",")};
+const SKY={strong:"#ffab2e",weak:"#f9dc93",none:"#4c6dc4",snows:"#c6d6e8",snowh:"#5b7894"};
+const skyFill=H=>{const at100=x=>(x/7*100).toFixed(1)+"%";return H.map((x,i)=>{const k=x.k,n=i<6?H[i+1].k:k,dusk=k!==n&&(k==="none"||n==="none")&&!isSnow(k)&&!isSnow(n)?`,#e0a79f ${at100(i+1)}`:"";return `${SKY[k]} ${at100(i+.15)},${SKY[k]} ${at100(i+.85)}${dusk}`}).join(",")};
 const snowBar=H=>`<div class="r snowbar">${segs(H,x=>x.n).map(g=>`<div class="seg ${pill(g.k)}" style="grid-column:span ${g.n}">${g.n>2?g.k:SHORT[g.k]}</div>`).join("")}</div>`;
 // a closed card's day at a glance: the open card's strip in small, one icon per stretch of sky
 const strip=(a,day,H)=>`<div class="strip hr7"><div class="r hrs" aria-hidden="true">${H.map(x=>`<small>${x.h%12||12}</small>`).join("")}</div><div class="r mini" role="img" aria-label="${sunLine(H)}" style="background:linear-gradient(90deg,${skyFill(H)})">${segs(H,x=>x.k).map(g=>`<span class="tile ${g.k}" style="grid-column:span ${g.n}">${skyIcon(a,day,H[g.i].h,20)}</span>`).join("")}</div>${snowBar(H)}</div>`;
@@ -198,7 +200,7 @@ document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.
 // tap an hour: the facts for that hour
 const shown=new Map(); // day and area name -> what its card was drawn from
 const lit=s=>s>.45?"strong":s>.15?"weak":"none"; // color of the bar beside each side or stop
-const SKYNAME={strong:"Strong sun",weak:"Weak sun",none:"Shade",snows:"Snowing"};
+const SKYNAME={strong:"Strong sun",weak:"Weak sun",none:"Shade",snows:"Light snow",snowh:"Heavy snow"};
 const sunName=s=>s>.45?"Strong sun":s>.15?"Weak sun":"Shade";
 function hourInfo({a,day},h){
   const H=hoursOf(a,day),x=H[h-9],raw=sun(day,h,a.z[1],a.z[3]),hw=hourlyWind(day,a.w),[mph,from]=hw?hw[h-9]:[a.w.wind,a.w.dir],off=diff(a.z[1],from);
@@ -207,7 +209,7 @@ function hourInfo({a,day},h){
   const next=H.slice(h-8).find(y=>y.n!==x.n||y.k!==x.k),what=next&&[next.k!==x.k&&SKYNAME[next.k].toLowerCase(),next.n!==x.n&&next.n.toLowerCase()].filter(Boolean).join(", ");
   const ex=extras(day,a.w),g=ex.gust?.[h-9],pop=ex.pop?.[h-9],vis=ex.vis?.[h-9];
   const row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
-  return `<strong>${fmt(h)}: ${x.n}</strong><dl>${x.k==="snows"?"":row("Sun",`<b>${sunName(x.s)}</b>${sky}`)}${row("Temp",`<b>${Math.round(x.air)}° air</b> · feels ${Math.round(feels(x.air,mph))}°`)}${row("Wind",`<b>${mph} mph</b>${g>mph?` · gusts ${g}`:""} · ${blow}`)}${pop>=20?row(falls(x),`<b>${pop}%</b> chance`):""}${vis<=1?row("Visibility",`<b>${far(vis)}</b> or less`):""}${x.rain&&!(pop>=20)?row("Rain","<b>Forecast</b>"):""}${next?row("Next",`<b>${fmt(next.h)}</b> · ${what}`):""}</dl>`;
+  return `<strong>${fmt(h)}: ${x.n}</strong><dl>${isSnow(x.k)?"":row("Sun",`<b>${sunName(x.s)}</b>${sky}`)}${row("Temp",`<b>${Math.round(x.air)}° air</b> · feels ${Math.round(feels(x.air,mph))}°`)}${row("Wind",`<b>${mph} mph</b>${g>mph?` · gusts ${g}`:""} · ${blow}`)}${isSnow(x.k)?row("Snow",`<b>${x.k==="snowh"?"Heavy":"Light"}</b> · ${pop}% chance`):pop>=20?row(falls(x),`<b>${pop}%</b> chance`):""}${vis<=1?row("Visibility",`<b>${far(vis)}</b> or less`):""}${x.rain&&!(pop>=20)?row("Rain","<b>Forecast</b>"):""}${next?row("Next",`<b>${fmt(next.h)}</b> · ${what}`):""}</dl>`;
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-hour]");if(!b)return;
@@ -224,7 +226,7 @@ function detail(a,day,H,count,brief){
   // temperature as one smooth line, with each number riding on it
   const air=H.map(x=>x.air),hi=Math.max(...air),span=Math.max(8,hi-Math.min(...air)),dip=air.map(t=>(hi-t)/span*18),pt=dip.map((y,i)=>[5+i*10,y+28]);
   let line=`M0 ${pt[0][1]} L${pt[0]}`;for(let i=1;i<7;i++){const m=(pt[i-1][0]+pt[i][0])/2;line+=` C${m} ${pt[i-1][1]} ${m} ${pt[i][1]} ${pt[i]}`}line+=` L70 ${pt[6][1]}`;
-  return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><p class="tap">Tap an hour</p><div class="hr7"><div class="r cards"><div class="sky" style="background:linear-gradient(90deg,${sky})"></div><svg viewBox="0 0 70 50" preserveAspectRatio="none" aria-hidden="true"><path d="${line}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${H.map((x,i)=>`<button type="button" data-hour="${x.h}" aria-pressed="false" aria-label="${fmt(x.h)}, ${SKYNAME[x.k].toLowerCase()}, ${x.n.toLowerCase()}, ${Math.round(x.air)} degrees${hw?`, wind ${hw[i][0]} miles an hour`:""}"><span class="hh">${x.h%12||12}</span><span class="tile ${x.k}">${skyIcon(a,day,x.h,x.k==="weak"||x.k==="none"?24:30)}${i&&H[i-1].k===x.k?"":`<small>${{strong:"Strong",weak:"Weak",none:"Shade",snows:"Snow"}[x.k]}</small>`}</span><span class="tt" style="padding-top:${(dip[i]+4).toFixed(1)}px">${Math.round(x.air)}°<i class="dot" style="top:${(dip[i]+28).toFixed(1)}px"></i></span>${hw?`<span class="ww${hw[i][0]>=20?" big":""}"><i style="transform:rotate(${hw[i][1]+180}deg)">↑</i>${hw[i][0]}</span>`:""}</button>`).join("")}</div>
+  return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><p class="tap">Tap an hour</p><div class="hr7"><div class="r cards"><div class="sky" style="background:linear-gradient(90deg,${sky})"></div><svg viewBox="0 0 70 50" preserveAspectRatio="none" aria-hidden="true"><path d="${line}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${H.map((x,i)=>`<button type="button" data-hour="${x.h}" aria-pressed="false" aria-label="${fmt(x.h)}, ${SKYNAME[x.k].toLowerCase()}, ${x.n.toLowerCase()}, ${Math.round(x.air)} degrees${hw?`, wind ${hw[i][0]} miles an hour`:""}"><span class="hh">${x.h%12||12}</span><span class="tile ${x.k}">${skyIcon(a,day,x.h,x.k==="weak"||x.k==="none"?24:30)}${i&&H[i-1].k===x.k?"":`<small>${{strong:"Strong",weak:"Weak",none:"Shade",snows:"Light",snowh:"Heavy"}[x.k]}</small>`}</span><span class="tt" style="padding-top:${(dip[i]+4).toFixed(1)}px">${Math.round(x.air)}°<i class="dot" style="top:${(dip[i]+28).toFixed(1)}px"></i></span>${hw?`<span class="ww${hw[i][0]>=20?" big":""}"><i style="transform:rotate(${hw[i][1]+180}deg)">↑</i>${hw[i][0]}</span>`:""}</button>`).join("")}</div>
   ${snowBar(H)}</div>
   <div class="mean tip" aria-live="polite">${TIP}</div>
   ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}

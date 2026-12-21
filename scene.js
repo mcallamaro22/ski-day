@@ -206,11 +206,11 @@ window.Scene=(()=>{
   function info(){
     const a=cur();if(!a)return;icons();const h=hourIx(),f=a.sf.at(h),s=strength(a,h),[mph,from]=windNow(),off=diff(a.z[1],from);
     el.hour.value=h;el.out.textContent=when(h);el.hour.setAttribute("aria-valuetext",fmt(h));
-    el.info.innerHTML=`<div class="facts">${snowing(day,a.w,h)?SNOWS(24):sunIcon(s,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span><button type="button" class="go">Hour by hour</button>`;
+    el.info.innerHTML=`<div class="facts">${snowing(day,a.w,h)?SNOWS(24,snowing(day,a.w,h)):sunIcon(s,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span><button type="button" class="go">Hour by hour</button>`;
     el.info.querySelector(".go").onclick=()=>{const d=[...document.querySelectorAll("#zones details")].find(x=>x.dataset.k==="s"+a.z[0]);if(d){document.querySelector('nav button[data-t="u"]').click();d.open=true;d.scrollIntoView({behavior:still.matches?"auto":"smooth",block:"center"})}};
   }
   function icons(){el.sides.querySelectorAll("button").forEach(b=>{const a=sides().find(x=>oct(x.z)==b.dataset.s),s=strength(a,hourIx()),t=b.textContent;
-    b.innerHTML=(snowing(day,a.w,hourIx())?SNOWS(18):sunIcon(s,18))+t;b.setAttribute("aria-label",`${t}, ${snowing(day,a.w,hourIx())?"snowing":s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
+    b.innerHTML=(snowing(day,a.w,hourIx())?SNOWS(18,snowing(day,a.w,hourIx())):sunIcon(s,18))+t;b.setAttribute("aria-label",`${t}, ${snowing(day,a.w,hourIx())?["","light snow","heavy snow"][snowing(day,a.w,hourIx())]:s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
   function buttons(){
     el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");icons();
     el.zones.value=st.zone;
