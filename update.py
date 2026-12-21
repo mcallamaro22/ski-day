@@ -79,6 +79,7 @@ def forecast(grid, day, summit, tz):
     end = hours[0]
     inches = sum(v / n for t, (v, n) in snow.items() if end - dt.timedelta(hours=48) <= t < end) / 25.4
     on_day = sum(v / n for t, (v, n) in snow.items() if t.date() == day) / 25.4  # this calendar day
+    dawn = sum(v / n for t, (v, n) in snow.items() if t.date() == day and t.hour < 9) / 25.4  # midnight to 9 am
     skies = [sky[h][0] for h in hours if h in sky]
     # rain: a rain-type forecast in an hour that is above freezing at the summit (freezing rain always counts)
     def rainy(t):
@@ -99,6 +100,7 @@ def forecast(grid, day, summit, tz):
         "temp": by_hour(temp, lambda c: round(f(c), 1)), "sky": by_hour(sky, round),
         "gust": by_hour(gust, lambda k: round(k * 0.621371)), "pop": by_hour(pop, round),
         "vis": by_hour(vis, lambda m: round(m / 1000 * 0.621371, 2)),  # miles
+        "dawn": round(dawn, 1), "sn": [round(snow[h][0] / snow[h][1] / 25.4, 2) if h in snow else None for h in hours],
     }
 
 

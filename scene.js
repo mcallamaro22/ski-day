@@ -53,7 +53,7 @@ window.Scene=(()=>{
 
   // color means one thing only: gold = sun, deep blue = shade. Same cut-offs as the cards (.15 weak, .45 strong)
   const ease=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-  const strength=(a,h)=>sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[clamp(Math.round(h),9,15)-9].c);
+  const strength=(a,h)=>snowing(day,a.w,clamp(Math.round(h),9,15))?0:sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[clamp(Math.round(h),9,15)-9].c);
   function sideLook(){const m={};for(const a of sides()){const s=strength(a,st.h);m[oct(a.z)]={a,s,lit:s>.15,q:ease(s,.12,.18)*.62+ease(s,.38,.52)*.38}}return m}
 
   function sky(cloud){
@@ -206,11 +206,11 @@ window.Scene=(()=>{
   function info(){
     const a=cur();if(!a)return;icons();const h=hourIx(),f=a.sf.at(h),s=strength(a,h),[mph,from]=windNow(),off=diff(a.z[1],from);
     el.hour.value=h;el.out.textContent=when(h);el.hour.setAttribute("aria-valuetext",fmt(h));
-    el.info.innerHTML=`<div class="facts">${sunIcon(s,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span><button type="button" class="go">Hour by hour</button>`;
+    el.info.innerHTML=`<div class="facts">${snowing(day,a.w,h)?SNOWS(24):sunIcon(s,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span><button type="button" class="go">Hour by hour</button>`;
     el.info.querySelector(".go").onclick=()=>{const d=[...document.querySelectorAll("#zones details")].find(x=>x.dataset.k==="s"+a.z[0]);if(d){document.querySelector('nav button[data-t="u"]').click();d.open=true;d.scrollIntoView({behavior:still.matches?"auto":"smooth",block:"center"})}};
   }
   function icons(){el.sides.querySelectorAll("button").forEach(b=>{const a=sides().find(x=>oct(x.z)==b.dataset.s),s=strength(a,hourIx()),t=b.textContent;
-    b.innerHTML=sunIcon(s,18)+t;b.setAttribute("aria-label",`${t}, ${s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
+    b.innerHTML=(snowing(day,a.w,hourIx())?SNOWS(18):sunIcon(s,18))+t;b.setAttribute("aria-label",`${t}, ${snowing(day,a.w,hourIx())?"snowing":s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
   function buttons(){
     el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");icons();
     el.zones.value=st.zone;
