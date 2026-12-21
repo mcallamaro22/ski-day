@@ -75,12 +75,11 @@ window.Snow=(()=>{
 
   function info(){
     const l=layers[st.hit],x=days[st.sel],crust=l&&l.kind==="crust"&&x.n===0,span=l&&l.to>l.i&&crust?`${md(days[l.i].d)} to ${md(days[l.to].d)}`:`${wd(x.d)}, ${md(x.d)}`,hi=crust?Math.max(...days.slice(l.i,l.to+1).map(y=>y.hi)):x.hi;
-    const will=x.soon,where=x.soon||x.guess?"at the summit":`at the ${x.ref.toLocaleString()} ft weather station`;
-    const head=crust?(wet(x)?(will?"Rain in the forecast":"Rain"):will?"Warm enough to melt":"A melt"):x.n?`${x.n}" of ${x.hi>=30?"heavier":"light, dry"} snow`:"No new snow";
-    const body=wet(x)?`Rain soaks the snow, and it turns to ice when it freezes again.`:melt(x)?`It ${will?"should get":"got"} above freezing, so the top can melt and freeze into a crust, mostly lower down and on sunny sides.`:x.n?(x.hi>=30?(will?"It should fall close to freezing, so expect it denser.":"It fell close to freezing, so it's denser and holds together more."):(will?"It should be cold, so it should land light.":"It was cold, so it landed light.")):will?"It should stay cold enough that the snow already there won't melt much.":"Cold enough that the snow already there didn't melt much.";
+    const will=x.soon,where=x.soon||x.guess?"at the summit":`at ${x.ref.toLocaleString()} ft`;
+    const head=crust?(wet(x)?"Rain":"Melting"):x.n?`${x.n}" ${x.hi>=30?"heavier":"light"} snow`:"No new snow";
     const t=total(st.at),h=box.querySelector(".sum"),est=days.slice(0,st.at+1).some(y=>y.guess&&y.n);
-    h.innerHTML=t?`<b>${t}"</b> ${days[st.at].soon?`by ${wd(days[st.at].d)} night`:`through ${md(days[st.at].d)}`}, counting from ${md(days[0].d)}${est?" (estimated)":""}.`:`<b>0"</b> since ${md(days[0].d)}.`;
-    box.querySelector(".lay").innerHTML=`<strong>${span}${will?" · forecast":x.guess?" · estimate":""}</strong><b>${head}</b><p>${body}</p><span>High of ${Math.round(hi)}° ${where}</span>`;
+    h.innerHTML=`<b>${t}"</b> ${md(days[0].d)}${st.at?` to ${md(days[st.at].d)}`:""}${est?" (estimated)":""}`;
+    box.querySelector(".lay").innerHTML=`<strong>${span}${will?" · forecast":x.guess?" · estimate":""}</strong><span>High ${Math.round(hi)}° ${where}</span><b>${head}</b>`;
     box.querySelectorAll("[data-i]").forEach(b=>{b.setAttribute("aria-pressed",+b.dataset.i===st.sel);b.classList.toggle("later",+b.dataset.i>st.at)});
   }
   function go(i){st.at=st.sel=i;st.hit=layerAt(i);flakes=flakes.slice(-20);info();wake()}
