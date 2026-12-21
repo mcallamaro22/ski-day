@@ -18,10 +18,10 @@ window.Terrain=(()=>{
     try{
       // the ground: gold in sun, blue in shade, one color per side, worked out from the same facing and steepness as its card. It eases across the card's cut-offs. Gray outside the ski area
       ground=program(`attribute vec3 p;attribute vec3 n;attribute vec3 g;attribute float m;attribute float o;varying vec3 N;varying vec3 G;varying float M;varying float O;varying float D;varying float T;uniform vec2 tall;${LOOK}void main(){T=(p.z-tall.x)/(tall.y-tall.x);D=p.y*r.x-p.x*r.y;N=n;G=g;M=m;O=o;gl_Position=clip(see(p));}`,
-        `precision mediump float;varying vec3 N;varying vec3 G;varying float M;varying float O;uniform vec3 sun;uniform vec3 eye;uniform float dim;uniform float snow;varying float D;varying float T;uniform vec2 haze;
+        `precision mediump float;varying vec3 N;varying vec3 G;varying float M;varying float O;uniform vec3 sun;uniform vec3 eye;uniform float dim;uniform float snow;uniform float falling;varying float D;varying float T;uniform vec2 haze;
         void main(){vec3 n=normalize(N);float s=max(0.,dot(normalize(G),sun))*dim,q=smoothstep(.07,.23,s)*.62+smoothstep(.3,.6,s)*.38;
           vec3 c=mix(vec3(.22,.337,.56),mix(vec3(1.,.875,.557),vec3(1.,.776,.25),clamp((q-.62)/.38,0.,1.)),clamp(q/.62,0.,1.));
-          c=mix(c,vec3(.74,.8,.87),snow);
+          c=mix(c,mix(vec3(.6,.665,.74),vec3(.74,.8,.87),falling),snow);
           float e=max(0.,dot(n,eye)),k=clamp(M,0.,1.); // land that isn't skied: dark valleys, snowy tops, stronger ridges
           vec3 land=mix(vec3(.2,.31,.4),vec3(.66,.75,.85),smoothstep(.1,.85,T+(n.z-.85)*.5))*(.3+.95*e);
           c=mix(land,c*(.62+.5*e),k);
@@ -104,7 +104,7 @@ window.Terrain=(()=>{
     const use=p=>{gl.useProgram(p.p);gl.uniform4f(p.u.r,c,s,SP,CP);gl.uniform3f(p.u.cam,...w.cam);gl.uniform4f(p.u.f,w.x,w.y,w.k,0);gl.uniform2f(p.u.size,W,H)};
     const attr=(p,b,step,list)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);for(let i=0;i<5;i++)gl.disableVertexAttribArray(i);for(const[n,size,at]of list){gl.enableVertexAttribArray(p.a[n]);gl.vertexAttribPointer(p.a[n],size,gl.FLOAT,false,step*4,at*4)}};
     gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);
-    use(ground);gl.uniform3f(ground.u.sun,...o.sun);gl.uniform1f(ground.u.dim,o.dim);gl.uniform1f(ground.u.snow,o.snow);gl.uniform2f(ground.u.tall,0,m.peak[2]);{const R=Math.hypot(m.X,m.Y);gl.uniform2f(ground.u.haze,R*.85,R*1.5)} // far ridges thin into the sky
+    use(ground);gl.uniform3f(ground.u.sun,...o.sun);gl.uniform1f(ground.u.dim,o.dim);gl.uniform1f(ground.u.snow,o.snow);gl.uniform1f(ground.u.falling,o.falling);gl.uniform2f(ground.u.tall,0,m.peak[2]);{const R=Math.hypot(m.X,m.Y);gl.uniform2f(ground.u.haze,R*.85,R*1.5)} // far ridges thin into the sky
 
     gl.uniform3f(ground.u.eye,s*CP*.6-c*.5,-c*CP*.6-s*.5,SP*.95); // light from over your left shoulder, so the shape reads in shade too
     attr(ground,m.vb,11,[["p",3,0],["n",3,3],["m",1,6],["g",3,7],["o",1,10]]);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);

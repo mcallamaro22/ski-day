@@ -15,7 +15,7 @@ window.Scene=(()=>{
   const hourIx=()=>clamp(Math.round(st.h),9,15);
   // an hourly number eased between the hours, so cloud and snow drift in while the day plays
   const between=(f,h)=>{const x=clamp(h,9,15),i=Math.min(14,Math.floor(x)),t=x-i;return f(i)*(1-t)+f(i+1)*t};
-  const cloudAt=(a,h)=>between(i=>a.w.hours[i-9].c,h),snowAt=(a,h)=>between(i=>snowsOn(a,day,i)?1:0,h);
+  const cloudAt=(a,h)=>between(i=>a.w.hours[i-9].c,h),snowAt=(a,h)=>between(i=>snowsOn(a,day,i)?1:0,h),grayAt=(a,h)=>between(i=>snowsOn(a,day,i)||overcast(a,day,i)?1:0,h); // how far to flatten sun and shade to gray
   const oct=z=>Math.round(z[1]/45)%8,short=o=>["N","NE","E","SE","S","SW","W","NW"][o];
   const sides=()=>all.filter(a=>title(a.z)===st.zone);
   const cur=()=>sides().find(a=>a.z[0]===st.pick)||sides()[0];
@@ -54,8 +54,8 @@ window.Scene=(()=>{
   let drawnKey="",drawnWays=null,skyWas="",skyAt=0;
   function drawReal(m){
     const h=hourIx(),a=cur(),w=view(),lines=ways(m),moving=st.play||drag||st.fling||performance.now()<st.quick,ratio=Math.min(moving?1.25:2,devicePixelRatio||1), // a little softer while moving, sharp once it rests
-      o={sun:sunAt(st.h),dim:1-.75*cloudAt(a,st.h),snow:snowAt(a,st.h),lines};
-    const key=[st.waysKey,W,Hh,ratio,o.dim,o.snow,...o.sun.map(x=>x.toFixed(4)),w.v.toFixed(4),w.t.toFixed(4),w.k.toFixed(2),...w.cam.map(x=>x.toFixed(4))].join();
+      o={sun:sunAt(st.h),dim:1-.75*cloudAt(a,st.h),snow:grayAt(a,st.h),falling:snowAt(a,st.h),lines};
+    const key=[st.waysKey,W,Hh,ratio,o.dim,o.snow,o.falling,...o.sun.map(x=>x.toFixed(4)),w.v.toFixed(4),w.t.toFixed(4),w.k.toFixed(2),...w.cam.map(x=>x.toFixed(4))].join();
     if(key===drawnKey&&drawnWays===lines)return;
     const cv=Terrain.draw(m,w,W,Hh,ratio,o);if(!cv.parentNode){cv.className="layer";el.back.after(cv)}drawnKey=key;drawnWays=lines;
   }
@@ -133,14 +133,14 @@ window.Scene=(()=>{
 
   // color means one thing only: gold = sun, deep blue = shade. Same cut-offs as the cards (.15 weak, .45 strong)
   const ease=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-  const strength=(a,h)=>(1-snowAt(a,h))*sun(day,h,a.z[1],a.z[3])*(1-.75*cloudAt(a,h));
-  function sideLook(){const m={};for(const a of sides()){const s=strength(a,st.h);m[oct(a.z)]={a,s,lit:s>.15,q:ease(s,.07,.23)*.62+ease(s,.3,.6)*.38}}return m}
+  const strength=(a,h)=>(1-grayAt(a,h))*sun(day,h,a.z[1],a.z[3])*(1-.75*cloudAt(a,h));
+  function sideLook(){const m={};for(const a of sides()){const s=strength(a,st.h);m[oct(a.z)]={a,s,gray:grayAt(a,st.h),falling:snowAt(a,st.h),lit:s>.15,q:ease(s,.07,.23)*.62+ease(s,.3,.6)*.38}}return m}
 
   function sky(cloud){
     const k=[[9,"#1d3f6e","#e9a27c"],[11,"#1f66a6","#9fd0ea"],[13,"#2273b5","#a9d8ee"],[15,"#33407c","#f0976a"]];
     let i=0;while(i<k.length-2&&k[i+1][0]<st.h)i++;const t=clamp((st.h-k[i][0])/(k[i+1][0]-k[i][0]),0,1);
     const g=ctx.createLinearGradient(0,0,0,Hh),gray=[hex("#4b6076"),hex("#a5b4c1")];
-    [1,2].forEach(q=>g.addColorStop(q-1,css(mix(mix(hex(k[i][q]),hex(k[i+1][q]),t),gray[q-1],cloud*.4))));
+    [1,2].forEach(q=>g.addColorStop(q-1,css(mix(mix(hex(k[i][q]),hex(k[i+1][q]),t),gray[q-1],Math.max(cloud*.4,grayAt(cur(),st.h)*.9)))));
     ctx.fillStyle=g;ctx.fillRect(0,0,W,Hh);
   }
   // where the sun is drawn: its true compass direction, and higher when it's truly higher, but lifted above the peak
@@ -157,6 +157,19 @@ window.Scene=(()=>{
     for(const[h,t]of[[12,"noon"],[9,"9 am"],[15,"3 pm"]]){const p=sunPt(h);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,TAU);ctx.fill();
       const x=clamp(p.x,20,W-20),y=p.y+15;if(Math.hypot(now.x-x,now.y-y)<34||put.some(q=>Math.abs(q[0]-x)<34&&Math.abs(q[1]-y)<13))continue;
       put.push([x,y]);ctx.strokeStyle="rgba(20,40,70,.55)";ctx.lineWidth=3;ctx.strokeText(t,x,y);ctx.fillText(t,x,y)}
+  }
+  // what the sky is doing now: the sun, or a cloud where it would be, or that cloud snowing. They trade places as the day moves
+  function drawSky(cloud,a){
+    const gray=ease(grayAt(a,st.h),.25,.75),fall=ease(snowAt(a,st.h),.25,.75);
+    if(gray<1){ctx.save();ctx.globalAlpha=1-gray;drawSun(cloud);ctx.restore()}
+    if(!gray)return;
+    const p=sunPt(st.h),s=1.05,c=mix(hex("#c3cedb"),hex("#eef4fb"),fall),heavy=snowsOn(a,day,hourIx())>1;
+    ctx.save();ctx.globalAlpha=gray;
+    const puff=(dy,k,col)=>{ctx.fillStyle=col;ctx.beginPath();for(const[x,y,r]of[[-15,3,9],[-4,-4,13],[10,-1,10.5],[18,4,7.5]]){ctx.moveTo(p.x+x*s+r*s+k,p.y+y*s+dy);ctx.arc(p.x+x*s,p.y+y*s+dy,r*s+k,0,TAU)}ctx.rect(p.x-15*s,p.y+dy,33*s,12*s+k);ctx.fill()};
+    puff(1.5,1.8,"rgba(12,32,62,.5)");puff(0,0,css(c));
+    if(fall){ctx.globalAlpha=gray*fall;ctx.fillStyle="#fff";ctx.strokeStyle="rgba(12,32,62,.45)";ctx.lineWidth=1;const n=heavy?7:4;
+      for(let i=0;i<n;i++){const t=(st.t*(heavy?.75:.5)+i*.37)%1;ctx.globalAlpha=gray*fall*Math.min(1,t*5,(1-t)*3);ctx.beginPath();ctx.arc(p.x-14*s+i*(30*s/(n-1))+Math.sin(st.t*2+i*2)*1.5,p.y+15*s+t*17,2.1,0,TAU);ctx.fill();ctx.stroke()}}
+    ctx.restore();
   }
   function drawSun(cloud){
     const p=sunPt(st.h),r=14+Math.sin(st.t*2)*.8;
@@ -182,7 +195,7 @@ window.Scene=(()=>{
       const[nx]=rot(t.n[0],t.n[1]),tex=(t.j-.5)*.1-nx*.07;
       if(t.kind==="rock")c=mix(mix(hex("#4d5b70"),hex("#8b9ab0"),clamp(.35+t.n[2]*.4-nx*.35+(t.j-.5)*.3,0,1)),hex("#ffb27a"),L*.25);
       else{const k=look[t.o];
-        if(k&&t.kind==="snow"){const w=mix(hex("#ffdf8e"),hex("#ffc640"),clamp((k.q-.62)/.38,0,1));c=mix(hex("#38568f"),w,clamp(k.q/.62,0,1))}
+        if(k&&t.kind==="snow"){const w=mix(hex("#ffdf8e"),hex("#ffc640"),clamp((k.q-.62)/.38,0,1));c=mix(hex("#38568f"),w,clamp(k.q/.62,0,1));if(k.gray)c=mix(c,mix(hex("#97a6b8"),hex("#c3d0e0"),k.falling),k.gray)}
         else c=mix(hex("#7d8c99"),hex("#a3afb8"),clamp(L,0,1));
         c=c.map(x=>x*(1+tex))}
       items.push({d:(p[0].d+p[1].d+p[2].d)/3-(t.kind==="rock"?-.4:0),p,c:css(c.map(x=>clamp(x,0,255))),on:look[t.o]&&t.o===sel&&t.kind==="snow"})}
@@ -206,24 +219,28 @@ window.Scene=(()=>{
   const glide=r=>(rise(Math.max(.02,r-.08))+rise(r)+rise(Math.min(1.1,r+.08)))/3; // soften the kinks between rings
   const pace=u=>u-Math.sin(u*TAU)*.09; // ease off the top, flow through the middle, ease to a stop
   function skierAt(o,u){const m=real();
-    if(m){const r=st.ski,w=view(),t=pace(clamp(u,0,1)),p=spot(r,t),e=.04,a=Terrain.point(w,spot(r,Math.max(0,t-e))),b=Terrain.point(w,spot(r,Math.min(1,t+e))),q=Terrain.point(w,p),L=Math.hypot(b.x-a.x,b.y-a.y)||1,n=Math.max(3,Math.round(r.len*w.k/55));
-      const s=Math.sin(t*TAU*n)*Math.min(9,r.len*w.k/(n*4))*ease(t,0,.1);return{x:q.x-(b.y-a.y)/L*s,y:q.y+(b.x-a.x)/L*s,d:q.d}}
+    // on the real map the turns are laid out on the ground, so moving the map doesn't change them
+    if(m){const r=st.ski,t=pace(clamp(u,0,1)),p=spot(r,t),a=spot(r,Math.max(0,t-.04)),b=spot(r,Math.min(1,t+.04)),n=clamp(Math.round(r.len*5),3,16),L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+      const s=Math.sin(t*TAU*n)*Math.min(.032,r.len/(n*5))*ease(t,0,.1),x=p[0]-(b[1]-a[1])/L*s,y=p[1]+(b[0]-a[0])/L*s;return Terrain.point(view(),[x,y,m.h(x,y)+.006])}
     const t=pace(clamp(u,0,1)),r=.1+t*.94,wide=.27*ease(t,0,.18)*(.55+t*.45);
     return at3(...polar(o*Math.PI/4+Math.sin(t*TAU*TURNS)*wide,r,glide(r)+.03))}
   function drawSkier(dt){
-    const a=cur(),board=st.ride==='board';if(!a)return;const o=oct(a.z),m=real();if(m?far()||!skiRun(m):!front(o)){spray=[];return}
-    if(m&&!Terrain.seen(m,view(),spot(st.ski,pace(clamp(st.run/RUN,0,1))))){st.run=(st.run+dt)%(RUN+.7);spray=[];return}
+    const a=cur(),board=st.ride==='board';if(!a||st.ride==='off'){spray=[];return}const o=oct(a.z),m=real();if(m?far()||!skiRun(m):!front(o)){spray=[];return}
+    // fades behind a ridge and back out again. Snow spray waits until the map is still
+    const seenNow=!m||Terrain.seen(m,view(),spot(st.ski,pace(clamp(st.run/RUN,0,1)))),eye=m?[st.v,st.cam.t,st.cam.k,...st.cam.p].map(x=>x.toFixed(3)).join():"";
+    st.show=still.matches?+seenNow:clamp((st.show??1)+(seenNow?dt:-dt)*4,0,1);const moved=eye!==st.eye;st.eye=eye;if(moved)spray=[];
+    if(!st.show){st.run=(st.run+dt)%(RUN+.7);spray=[];return}
     st.run=still.matches?RUN*.5:(st.run+dt)%(RUN+.7);
-    const u=st.run/RUN,D=.012,p=skierAt(o,u),b=skierAt(o,u-D),f=skierAt(o,u+D),fade=ease(u,0,.05)*(1-ease(u,.95,1.04));
+    const u=st.run/RUN,D=.012,p=skierAt(o,u),b=skierAt(o,u-D),f=skierAt(o,u+D),fade=ease(u,0,.05)*(1-ease(u,.95,1.04))*st.show;
     // the track: thin and faint at the far end, fresh behind the skis
     ctx.lineCap="butt";let q=skierAt(o,Math.max(0,u-.36));
     for(let k=1;k<=60;k++){const w=u-.36*(1-k/60);if(w<=0||w>1)continue;const n=skierAt(o,w);
-      if(w>.36/60){ctx.strokeStyle=`rgba(40,66,112,${(.5*k/60*(1-ease(u,1,1.07))).toFixed(3)})`;ctx.lineWidth=(board?1.3:.8)+(board?2.2:1.6)*k/60;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(n.x,n.y);ctx.stroke()}q=n}
+      if(w>.36/60){ctx.strokeStyle=`rgba(40,66,112,${(.5*k/60*(1-ease(u,1,1.07))*st.show).toFixed(3)})`;ctx.lineWidth=(board?1.3:.8)+(board?2.2:1.6)*k/60;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(n.x,n.y);ctx.stroke()}q=n}
     const vx=(f.x-b.x)/2,vy=(f.y-b.y)/2,bend=u>D&&u<1-D?clamp((f.x-2*p.x+b.x)*(120/K)*.95,-1,1):0,hard=Math.abs(bend);
     st.lean+=(bend-st.lean)*(still.matches?1:Math.min(1,dt*6.5));const L=st.lean,k=clamp(K/115,.85,1.35);
     // snow thrown to the outside of each turn, more of it when the snow is soft
     const soft=["Powder","Soft, chopped","Softened","Slush"].includes(a.sf.at(hourIx()).n);
-    if(!still.matches&&fade>.6&&hard>.25&&Math.random()<dt*(soft?70:16)*hard)spray.push({x:p.x-CX,y:p.y-CY+2,vx:-Math.sign(bend)*(14+Math.random()*26),vy:-8-Math.random()*(soft?26:10),l:1,r:1+Math.random()*(soft?1.7:.7)});
+    if(!still.matches&&!moved&&fade>.6&&hard>.25&&Math.random()<dt*(soft?70:16)*hard)spray.push({x:p.x-CX,y:p.y-CY+2,vx:-Math.sign(bend)*(14+Math.random()*26),vy:-8-Math.random()*(soft?26:10),l:1,r:1+Math.random()*(soft?1.7:.7)});
     spray=spray.filter(s=>{s.l-=dt*1.7;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=70*dt;if(s.l<=0)return false;ctx.fillStyle=`rgba(255,255,255,${s.l*.9})`;ctx.beginPath();ctx.arc(CX+s.x,CY+s.y,s.r*(.5+s.l*.6),0,TAU);ctx.fill();return true});
     ctx.lineCap="round";if(fade<=0)return;
     const len=Math.hypot(vx,vy)||1,hx=vx/len,hy=vy/len,tuck=(1-Math.abs(L))*1.6; // legs flex between turns, extend through them
@@ -250,13 +267,14 @@ window.Scene=(()=>{
     }
     ctx.restore();
   }
-  function drawWind(mph,from,dt,snowy,rain){
-    const to=rad(from+180),v=mph*.045,e=Math.sin(to)*v,n=Math.cos(to)*v,fall=rain?2.2:.22,want=Math.round(24+mph*2.2+Math.min(12,snowy)*5);
+  // snow or rain only while it's coming down. In dry hours these are thin streaks that blow sideways with the wind
+  function drawWind(mph,from,dt,wet,rain){
+    const to=rad(from+180),v=mph*.045,e=Math.sin(to)*v,n=Math.cos(to)*v,fall=(rain?2.2:.22)*wet,want=Math.round(8+mph*1.2+wet*(20+mph));
     while(flakes.length<want)flakes.push([Math.random()*3.4-1.7,Math.random()*3.4-1.7,Math.random()*1.7-.2]);flakes.length=want;
-    const wrap=(x,a,b)=>x<a?x+b-a:x>b?x-(b-a):x;
-    ctx.lineCap="round";ctx.strokeStyle=rain?"rgba(160,205,255,.75)":"rgba(255,255,255,.8)";
+    const wrap=(x,a,b)=>x<a?x+b-a:x>b?x-(b-a):x,tail=.05+.13*(1-wet);
+    ctx.lineCap="round";ctx.strokeStyle=rain?"rgba(160,205,255,.75)":`rgba(255,255,255,${(.3+.55*wet).toFixed(2)})`;
     flakes.forEach((f,i)=>{f[0]=wrap(f[0]+e*dt,-1.7,1.7);f[1]=wrap(f[1]+n*dt,-1.7,1.7);f[2]=wrap(f[2]-fall*dt,-.2,1.5);
-      const a=at3(...f),b=at3(f[0]-e*.05,f[1]-n*.05,f[2]+fall*.05);ctx.lineWidth=rain?1.2:1+i%3*.6;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x+.1,b.y);ctx.stroke()});
+      const a=at3(...f),b=at3(f[0]-e*tail,f[1]-n*tail,f[2]+fall*tail);ctx.lineWidth=rain?1.2:1+i%3*.6*wet;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x+.1,b.y);ctx.stroke()});
   }
   function pin(p,o,on,lit){const r=on?15:12;
     if(lit){ctx.lineCap="round";for(const c of["#fff","#f08c00"]){ctx.strokeStyle=c;ctx.lineWidth=c==="#fff"?5:2.6;for(let i=0;i<8;i++){const g=i*TAU/8;ctx.beginPath();ctx.moveTo(p.x+Math.cos(g)*(r+3),p.y+Math.sin(g)*(r+3));ctx.lineTo(p.x+Math.cos(g)*(r+6),p.y+Math.sin(g)*(r+6));ctx.stroke()}}}
@@ -271,7 +289,7 @@ window.Scene=(()=>{
       const lit=look[o].lit;
       if(lit){ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.lineCap="round";for(const c of["#fff","#f08c00"]){ctx.strokeStyle=c;ctx.lineWidth=c==="#fff"?5:2.6;for(let i=0;i<8;i++){const g=i*TAU/8;ctx.beginPath();ctx.moveTo(p.x+Math.cos(g)*(r+3),p.y+Math.sin(g)*(r+3));ctx.lineTo(p.x+Math.cos(g)*(r+6.5),p.y+Math.sin(g)*(r+6.5));ctx.stroke()}}}
       ctx.fillStyle=lit?"#ffb01f":"#14264d";ctx.strokeStyle=on?"#ff3d6e":"#fff";ctx.lineWidth=on?4:1.5;ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.fill();ctx.stroke();
-      if(!lit){const x=p.x+r*.8,y=p.y-r*.85;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,7.5,0,TAU);ctx.fill();ctx.fillStyle="#38568f";ctx.beginPath();ctx.arc(x,y,5,-.9,2.5);ctx.arc(x-2.1,y-2.1,4.3,2,-.4,true);ctx.fill()}
+      if(!lit&&look[o].gray<.5){const x=p.x+r*.8,y=p.y-r*.85;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,7.5,0,TAU);ctx.fill();ctx.fillStyle="#38568f";ctx.beginPath();ctx.arc(x,y,5,-.9,2.5);ctx.arc(x-2.1,y-2.1,4.3,2,-.4,true);ctx.fill()}
       ctx.fillStyle=lit?"#3a2400":"#fff";ctx.font=`700 ${on?13:11}px system-ui`;ctx.fillText(short(o),p.x,p.y+.5)}
   }
   function windNow(){const a=cur(),hw=hourlyWind(day,a.w);return hw?hw[hourIx()-9]:[a.w.wind,a.w.dir]}
@@ -281,9 +299,9 @@ window.Scene=(()=>{
     const m=real();
     if(!!m!==el.pic.classList.contains("map")){el.pic.classList.toggle("map",!!m);drawnKey=skyWas=""}
     if(m){const k=[W,Hh,cloud,st.h.toFixed(2)].join(),t=performance.now();if(k!==skyWas||t-skyAt>100||still.matches){skyWas=k;skyAt=t;const over=ctx;ctx=el.back.getContext("2d");sky(cloud);drawClouds(cloud,wx);ctx=over}ctx.clearRect(0,0,W,Hh)}else{sky(cloud);drawClouds(cloud,wx)}
-    if(m){if(!st.cam||st.cam.mt!==MT)frame(false);drawReal(m);drawTrack();drawSun(cloud);drawSkier(dt);drawLabels(m,look)}
-    else{drawTrack();drawSun(cloud);drawMountain(look);drawFlag(wx);drawPins(look);drawSkier(dt)}
-    drawWind(mph,from,dt,a.w.snow,a.sf.at(hourIx()).rain);
+    if(m){if(!st.cam||st.cam.mt!==MT)frame(false);drawReal(m);drawTrack();drawSky(cloud,a);drawSkier(dt);drawLabels(m,look)}
+    else{drawTrack();drawSky(cloud,a);drawMountain(look);drawFlag(wx);drawPins(look);drawSkier(dt)}
+    {const rain=a.sf.at(hourIx()).rain;drawWind(mph,from,dt,rain?1:snowAt(a,st.h),rain)}
   }
   function turn(a,b){const d=follow(a,b);st.v+=d;if(st.vTo!==null)st.vTo+=d}
   function step(now){
@@ -310,15 +328,15 @@ window.Scene=(()=>{
   function info(){
     const a=cur();if(!a)return;icons();const h=hourIx(),f=a.sf.at(h),s=strength(a,h),[mph,from]=windNow(),off=diff(a.z[1],from);
     thumb();el.hour.style.setProperty("--sky",`linear-gradient(90deg,${skyFill(hoursOf(a,day))})`);el.out.textContent=when(h);el.hour.setAttribute("aria-valuetext",fmt(h));
-    el.info.innerHTML=`<div class="facts">${snowsOn(a,day,h)?SNOWS(24,snowsOn(a,day,h)):sunIcon(s,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${runsAt(a,day,[h])}</span><button type="button" class="go">Hour by hour</button>`;
+    el.info.innerHTML=`<div class="facts">${skyIcon(a,day,h,24)}<b class="${pill(f.n)}">${f.n}</b><b>${Math.round(f.air)}°</b><b>${mph} mph</b></div><span class="m">${runsAt(a,day,[h])}</span><button type="button" class="go">Hour by hour</button>`;
     // the key: dots for the ground, lines for what's drawn on it
     const m=real(),dot=(c,n)=>`<span><i style="background:${c}"></i>${n}</span>`,line=(c,n)=>`<span><i class="l" style="background:${c}"></i>${n}</span>`;
     el.zm.hidden=!m;el.plain.hidden=!mapped();el.cv.style.touchAction=m?"none":"";
-    el.key.innerHTML=dot("#ffc640","Sun")+dot("#ffe7a8","Weak sun")+dot("#4a72b8","Shade")+(m?[...new Set(runsIn(m,z=>z[0]===a.z[0]).map(r=>snowOf(a,r,h)))].map(n=>line(`rgb(${PAL(n).map(x=>Math.round(x*255))})`,n)).join("")+line("#e8395a","Lift"):"");
+    const why=noSun(a,day,h);el.key.innerHTML=(why?`<b class="why0">${skyIcon(a,day,h,22)}${why}</b>`:dot("#ffc640","Sun")+dot("#ffe7a8","Weak sun")+dot("#4a72b8","Shade"))+(m?[...new Set(runsIn(m,z=>z[0]===a.z[0]).map(r=>snowOf(a,r,h)))].map(n=>line(`rgb(${PAL(n).map(x=>Math.round(x*255))})`,n)).join("")+line("#e8395a","Lift"):"");
     el.info.querySelector(".go").onclick=()=>openSide(a.z[0]);
   }
   function icons(){el.sides.querySelectorAll("button").forEach(b=>{const a=sides().find(x=>oct(x.z)==b.dataset.s),s=strength(a,hourIx()),t=b.textContent;
-    b.innerHTML=(snowsOn(a,day,hourIx())?SNOWS(18,snowsOn(a,day,hourIx())):sunIcon(s,18))+t;b.setAttribute("aria-label",`${t}, ${snowsOn(a,day,hourIx())?["","light snow","heavy snow"][snowsOn(a,day,hourIx())]:s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
+    b.innerHTML=skyIcon(a,day,hourIx(),18)+t;b.setAttribute("aria-label",`${t}, ${snowsOn(a,day,hourIx())?["","light snow","heavy snow"][snowsOn(a,day,hourIx())]:overcast(a,day,hourIx())?"cloudy":s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
   function buttons(){
     el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");icons();
     el.zones.textContent=st.zone;
@@ -349,9 +367,10 @@ window.Scene=(()=>{
     // keys move a full hour
     el.hour.onkeydown=e=>{const now=Math.round(st.hTo),to={ArrowRight:now+1,ArrowUp:now+1,ArrowLeft:now-1,ArrowDown:now-1,Home:9,End:15,PageUp:now+2,PageDown:now-2}[e.key];if(to===undefined)return;e.preventDefault();st.touched=true;play(false);st.hTo=clamp(to,9,15);wake();if(still.matches)info()};
     // small easter egg: swap the skier for a snowboarder, remembered on this device only
-    const rb=box.querySelector(".ride"),ride=r=>{st.ride=r;rb.textContent=r==="board"?"⛷️":"🏂";rb.setAttribute("aria-label",r==="board"?"Switch to skier":"Switch to snowboarder");wake()};
-    let saved;try{saved=localStorage.getItem("ride")}catch(e){}ride(saved==="board"?"board":"ski");
-    rb.onclick=()=>{ride(st.ride==="board"?"ski":"board");try{localStorage.setItem("ride",st.ride)}catch(_){}};
+    // skier, snowboarder, off: remembered
+    const rb=box.querySelector(".ride"),RIDES=["ski","board","off"],ride=r=>{st.ride=r;rb.textContent=r==="board"?"🏂":"⛷️";rb.classList.toggle("off",r==="off");rb.setAttribute("aria-label",{ski:"Skier on",board:"Snowboarder on",off:"Skier off"}[r]);wake();if(still.matches)render()};
+    let saved;try{saved=localStorage.getItem("ride")}catch(e){}ride(RIDES.includes(saved)?saved:"ski");
+    rb.onclick=()=>{ride(RIDES[(RIDES.indexOf(st.ride)+1)%3]);try{localStorage.setItem("ride",st.ride)}catch(_){}};
     el.sides.onclick=e=>{const b=e.target.closest("button");if(b)st.touched=true;if(b)choose(+b.dataset.s)};
     el.zones.onclick=()=>openSheet(MTS[MT].name,names().map(n=>[n,`<strong>${n}</strong><em>${all.filter(a=>title(a.z)===n).map(a=>dirTag(a.z)).join("")}</em>`]),st.zone,n=>{st.touched=true;pickZone(n)});
     const xy=e=>{const b=el.cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
