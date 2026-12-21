@@ -216,14 +216,14 @@ window.Scene=(()=>{
     K=Math.min(W*.285,Hh*.36);CX=W/2;CY=Hh*.59;render()}
   function setup(){
     const box=document.getElementById("scene");
-    box.innerHTML=`<div class="zp"></div><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><div class="ride" role="group" aria-label="Rider"><button type="button" data-r="ski">Ski</button><button type="button" data-r="board">Snowboard</button></div><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
+    box.innerHTML=`<div class="zp"></div><div class="pic"><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><button type="button" class="ride"></button></div><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
     Object.assign(el,{zones:box.querySelector(".zp"),cv:box.querySelector("canvas"),play:box.querySelector(".play"),hour:box.querySelector("input"),out:box.querySelector("output"),sides:box.querySelector(".sd"),info:box.querySelector(".info")});
     ctx=el.cv.getContext("2d");
     el.play.onclick=()=>play(!st.play);el.hour.oninput=()=>{play(false);st.hTo=+el.hour.value;el.out.textContent=fmt(st.hTo);wake();if(still.matches)info()};
-    // ski or snowboard, remembered on this device only
-    const ride=r=>{st.ride=r;box.querySelectorAll("[data-r]").forEach(b=>{const on=b.dataset.r===r;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});wake()};
+    // small easter egg: swap the skier for a snowboarder, remembered on this device only
+    const rb=box.querySelector(".ride"),ride=r=>{st.ride=r;rb.textContent=r==="board"?"⛷️":"🏂";rb.setAttribute("aria-label",r==="board"?"Switch to skier":"Switch to snowboarder");wake()};
     let saved;try{saved=localStorage.getItem("ride")}catch(e){}ride(saved==="board"?"board":"ski");
-    box.querySelector(".ride").onclick=e=>{const b=e.target.closest("button");if(!b)return;ride(b.dataset.r);try{localStorage.setItem("ride",b.dataset.r)}catch(_){}};
+    rb.onclick=()=>{ride(st.ride==="board"?"ski":"board");try{localStorage.setItem("ride",st.ride)}catch(_){}};
     el.sides.onclick=e=>{const b=e.target.closest("button");if(b)choose(+b.dataset.s)};
     el.zones.onclick=e=>{const b=e.target.closest("button");if(b)pickZone(b.textContent)};
     const xy=e=>{const b=el.cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
