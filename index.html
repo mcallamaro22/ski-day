@@ -3,7 +3,7 @@
 <title>Jackson Hole: Where and When</title>
 <link rel="stylesheet" href="style.css"></head><body>
 <header><div><div class="pickrow"><select id="mt" aria-label="Mountain"></select><button id="fav" aria-label="Make this my mountain" title="Make this my mountain">☆</button></div><h1 id="name">Jackson Hole</h1><div id="favnote" class="sr"></div><div class="days"><button data-d="2026-12-16">Yesterday<small>Wed 16</small></button><button data-d="2026-12-17">Today<small>Thu 17</small></button><button data-d="2026-12-18" class="on">Tomorrow<small>Fri 18</small></button></div><div class="chips" id="chips"></div><p id="src"></p><div id="warn"></div></div></header>
-<nav><button class="on" data-t="p">Plan</button><button data-t="u">Surface</button><button data-t="n">Snow</button></nav>
+<nav><button class="on" data-t="p">Plan</button><button data-t="u">Mountain</button><button data-t="n">Snow</button></nav>
 <main>
 <section id="p" class="on"><div id="now"></div><h2>Your day</h2><div id="plan"></div><p class="m">Lifts can close early.</p>
 <details><summary>Adjust conditions</summary><div id="manual"><label>Day <input type="date" id="date"></label>
@@ -226,7 +226,7 @@ document.addEventListener("click",e=>{
 });
 const hoursOf=(a,day)=>HOURS.map(h=>({h,...a.sf.at(h),s:light(a,day,h),k:skyLit(a,day,h)}));
 // the part that opens: hour by hour, height and the rest of the runs
-function detail(a,day,H,count,brief){
+function detail(a,day,H,count){
   const z=a.z,hw=hourlyWind(day,a.w),rest=(z[5]||[]).slice(count);
   shown.set(day+z[0],{a,day});
   const sky=skyFill(H);
@@ -239,7 +239,7 @@ function detail(a,day,H,count,brief){
   ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}
   ${hw?"":`<div class="m">Wind: ${a.w.wind} mph from the ${dirName(a.w.dir)}.</div>`}
   <div class="m">${hw?"Wind in mph · ":""}${z[2].toLocaleString()} ft · ${z[3]}° steep${a.sf.past?" · "+a.sf.past:""}</div>
-  ${rest.length&&!brief?`<div class="m">Also: ${rest.join(", ")}</div>`:""}</div>`;
+  ${rest.length?`<div class="m">Also: ${rest.join(", ")}</div>`:""}</div>`;
 }
 const PRE_JH={"2026-12-16":{type:"Past day",T:18,C:15,S:11,W:18,D:292,note:"Yesterday · recorded weather and resort snow reports"},
 "2026-12-17":{type:"Forecast + report",T:16,C:50,S:7,W:14,D:292,note:"Today · this morning's forecast and report. Not live"},
@@ -265,20 +265,28 @@ function why(a,h,day){
   return `<div class="glance">${dirTag(a.z)}${skyIcon(a,day,h,26)}<b class="${pill(f.n)}">${f.n}</b>${f.rain?'<b class="soft">Rain</b>':""}${driftTag(a,h)}</div>`;
 }
 const surfIcon=n=>icon({"Powder":"fresh","Softened":"sun","Slush":"slush","Heavy, damp":"heavy","Frozen crust":"crust","Wind packed":"wind"}[n]||"packed");
-let stop={};
+// opens one side's card on the Mountain tab, just under the tabs
+function openSide(key){
+  const d=[...document.querySelectorAll("#zones details")].find(x=>x.dataset.k==="s"+key);if(!d)return;
+  document.querySelector('nav button[data-t="u"]').click();d.open=true;
+  // keep the area's name in view when its card is close below it
+  let head=d;while(head&&!head.classList.contains("zone"))head=head.previousElementSibling;
+  const near=head&&d.getBoundingClientRect().top-head.getBoundingClientRect().top<innerHeight*.45;
+  (near?head:d).scrollIntoView({block:"start"});d.querySelector("summary").focus({preventScroll:true});
+}
+// one short reason for a stop: wind-loaded or stripped, else the snow changing while you're there, else its light
+function reason(a,h,day){
+  const tag=driftTag(a,h+1);if(tag)return tag;
+  const H=hoursOf(a,day).slice(h-9,h-6),next=H.find(x=>x.n!==H[0].n),turn=H.find(x=>x.k!==H[0].k);
+  return next?`${next.n} from ${fmt(next.h)}`:turn?`${SKYNAME[turn.k]} from ${fmt(turn.h)}`:SKYNAME[H[0].k];
+}
 function dayPlan(all,day){
   const used=new Set(),legs=[9,11,13].map(h=>{
     const a=all.filter(x=>!used.has(x.z[0])&&closes(x.z)[0]*60+closes(x.z)[1]>=(h+2)*60-30).sort((p,q)=>rate(q,h,day)+rate(q,h+1,day)-rate(p,h,day)-rate(p,h+1,day))[0];
     used.add(a.z[0]);return{a,h}});
-  const test=MTS[MT].days[day]?.test?`<p class="m">The hourly wind in this plan is made-up test numbers.</p>`:"";
-  const card=({a,h})=>`${test}<p class="look">${runsOf(a.z)}</p><p class="m">${liftLine(a.z)}</p>${detail(a,day,hoursOf(a,day),3,true)}`;
-  // all closed until you tap one; it stays open until the day or mountain changes
-  if(stop.key!==MT+day)stop={key:MT+day,i:-1};
-  $("plan").innerHTML=`<div class="legs">${legs.map(({a,h})=>{const n=a.sf.at(h).n,k=skyLit(a,day,h);return `<div class="place"><button type="button"><i class="${k}"></i><small>${h%12||12}–${(h+2)%12||12}</small><div><strong>${title(a.z)}</strong><em>${dirTag(a.z)}${skyIcon(a,day,h,20)}<b class="${pill(n)}">${SHORT[n]}</b>${driftTag(a,h+1)}</em></div><span class="more"></span></button></div>`}).join("")}</div>`;
-  // the open stop's details sit right under it
-  const tabs=[...$("plan").querySelectorAll(".place>button")],body=document.createElement("div");body.className="stop";
-  const open=i=>{stop.i=i;tabs.forEach((b,k)=>b.setAttribute("aria-expanded",k===i));if(i<0)return body.remove();body.innerHTML=card(legs[i]);tabs[i].after(body)};
-  tabs.forEach((b,i)=>b.onclick=()=>open(stop.i===i?-1:i));open(stop.i);
+  $("plan").innerHTML=`<div class="legs">${legs.map(({a,h})=>{const n=a.sf.at(h).n,k=skyLit(a,day,h);return `<div class="place"><button type="button"><i class="${k}"></i><small>${h%12||12}–${(h+2)%12||12}</small><div><strong>${title(a.z)}</strong><em>${dirTag(a.z)}${skyIcon(a,day,h,20)}<b class="${pill(n)}">${SHORT[n]}</b></em><span class="why1">${reason(a,h,day)}</span></div><span class="go1" aria-hidden="true">›</span></button></div>`}).join("")}</div>`;
+  // the hour-by-hour lives on the Mountain tab: a stop opens its side there
+  $("plan").querySelectorAll(".place>button").forEach((b,i)=>b.onclick=()=>{const{a,h}=legs[i];if(window.Scene&&Scene.show)Scene.show({key:a.z[0],hour:h});openSide(a.z[0])});
 }
 // "right now": follows the clock in mountain time unless an hour is tapped
 let pickHour=null,nowPick=null;

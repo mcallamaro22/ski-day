@@ -46,13 +46,13 @@ main{padding:0 18px 40px}#plan{margin-top:14px}section{display:none}section.on{d
 .tot{display:flex;justify-content:space-between;align-items:baseline}.tot b{color:var(--soft);font-size:26px}
 /* one card per location; the open one is brighter */
 .place{margin:0 -6px 12px;padding:0 14px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 1.5px var(--edge)}
-.place[open],.place:has(>.stop){background:#1c4c7e;box-shadow:0 0 0 2px #a9cdf0}
+.place[open]{background:#1c4c7e;box-shadow:0 0 0 2px #a9cdf0}
 
 /* the day's three stops */
 .place>button{display:grid;grid-template-columns:6px 50px 1fr auto;gap:0 14px;align-items:center;width:100%;text-align:left;padding:16px 0}
 .place>button>i{align-self:stretch;border-radius:4px;margin:3px 0}.strong{background:var(--sun)}.weak{background:var(--weak)}.none{background:var(--shade)}.snows{background:#c6d6e8}.snowh{background:#5b7894}
 .place>button small{font-size:18px}.place>button strong{display:block;font-size:18px}.place>button em{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:7px;font-style:normal;font-size:15px}
-.stop{padding:14px 0 16px;border-top:1px solid var(--line)}.stop p{margin:0 0 4px}.stop .look{font-weight:600}
+.why1{display:block;margin-top:8px;font-size:15px;color:var(--mute)}.go1{font:400 32px/1 var(--big);color:var(--acc)}
 
 /* hour by hour: one strip of sky and one temperature line, with a see-through button per hour on top */
 .hr7{margin:12px -6px 8px;text-align:center;font-variant-numeric:tabular-nums}.hr7 .r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -101,3 +101,4 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td,th{pa
 @media(min-width:900px){.chips b{font-size:38px}}
 /* where wind piles snow up or strips it off */
 .drift{display:inline-block;font:700 12px/1 system-ui;color:#0b2c57;background:#d9ecff;border-radius:6px;padding:4px 7px;white-space:nowrap}.drift.off{color:#ffd2ae;background:none;box-shadow:inset 0 0 0 1.5px #ffd2ae}.t .drift{margin-left:10px;vertical-align:3px}
+.side,.zone{scroll-margin-top:62px}.side>summary:focus:not(:focus-visible){outline:0}
