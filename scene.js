@@ -5,8 +5,8 @@ window.Scene=(()=>{
   const PITCH=28*Math.PI/180,SP=Math.sin(PITCH),CP=Math.cos(PITCH),TAU=Math.PI*2,rad=d=>d*Math.PI/180;
   const RING=[0,.22,.48,.76,1,1.16],RISE=[1,.71,.41,.17,.03,-.02],SEG=24,TOPZ=1.12,ORBIT=1.5;
   const still=matchMedia("(prefers-reduced-motion: reduce)");
-  const el={},st={zone:null,pick:null,h:10,hTo:10,v:Math.PI,vTo:null,play:false,vis:false,t:0};
-  let all=[],day=null,ctx,W=0,Hh=320,K=100,CX=0,CY=0,mesh=null,flakes=[],trail=[],raf=0,last=0,drag=null;
+  const el={},st={zone:null,pick:null,h:10,hTo:10,v:Math.PI,vTo:null,play:false,vis:false,t:0,run:0,lean:0};
+  let all=[],day=null,ctx,W=0,Hh=320,K=100,CX=0,CY=0,mesh=null,flakes=[],spray=[],raf=0,last=0,drag=null;
 
   const rnd=s=>()=>(s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0,((s^s>>>13)>>>0)/4294967296);
   const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),css=(c,a=1)=>`rgba(${c.map(Math.round)},${a})`;
@@ -48,7 +48,7 @@ window.Scene=(()=>{
     for(let j=0;j<12;j++){const q=(j+1)%12,a=P[5][j*2],m=P[5][j*2+1],b=P[5][(j*2+2)%SEG];add(a,m,U[j],0,"rock");add(m,b,U[j],0,"rock");add(b,U[q],U[j],0,"rock");add(U[j],U[q],tip,0,"rock")}
     const has=new Set(sides().map(a=>oct(a.z))),trees=[];
     for(let i=0;i<150&&trees.length<64;i++){const az=r()*TAU,o=Math.round(az/(TAU/8))%8,x=has.has(o)?.93+r()*.18:.55+r()*.55;trees.push({p:polar(az,x,rise(x)),s:.075+r()*.05,g:r()})}
-    mesh={tri,trees};trail=[];
+    mesh={tri,trees};spray=[];st.run=0;
   }
 
   // color means one thing only: gold = sun, deep blue = shade. Same cut-offs as the cards (.15 weak, .45 strong)
@@ -110,19 +110,50 @@ window.Scene=(()=>{
     ctx.fillStyle="#ff5a4e";ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.quadraticCurveTo(b.x+dir*9,b.y+w,b.x+dir*18,b.y+6-w);ctx.lineTo(b.x,b.y+11);ctx.fill();
   }
   const front=o=>rot(...polar(o*Math.PI/4,1,0))[1]<.12;
-  function drawSkier(){
-    const a=cur();if(!a)return;const o=oct(a.z);if(!front(o)){trail=[];return}
-    const T=still.matches?.55:st.t*.13%1,pos=t=>{const r=.12+t*.9,z=polar(o*Math.PI/4+Math.sin(t*TAU*4.5)*.24*(.45+t*.55),r,rise(r)+.035);return at3(...z)};
-    ctx.strokeStyle="rgba(58,96,150,.55)";ctx.lineWidth=2;ctx.lineJoin="round";ctx.beginPath();
-    for(let t=Math.max(0,T-.42),i=0;t<=T;t+=.008,i++){const p=pos(t);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}ctx.stroke();
-    const p=pos(T),q=pos(Math.min(1,T+.012)),lean=clamp((q.x-p.x)*.12,-.5,.5),dir=q.x<p.x?-1:1;
+  // one run takes RUN seconds. Everything about the skier comes from one smooth curve, so nothing snaps:
+  // the path is a sine wave down the slope, skis point along it, and the body leans into the bend.
+  const RUN=9.5,TURNS=4;
+  const glide=r=>(rise(Math.max(.02,r-.08))+rise(r)+rise(Math.min(1.1,r+.08)))/3; // soften the kinks between rings
+  const pace=u=>u-Math.sin(u*TAU)*.09; // ease off the top, flow through the middle, ease to a stop
+  function skierAt(o,u){const t=pace(clamp(u,0,1)),r=.1+t*.94,wide=.27*ease(t,0,.18)*(.55+t*.45);
+    return at3(...polar(o*Math.PI/4+Math.sin(t*TAU*TURNS)*wide,r,glide(r)+.03))}
+  function drawSkier(dt){
+    const a=cur(),board=st.ride==='board';if(!a)return;const o=oct(a.z);if(!front(o)){spray=[];return}
+    st.run=still.matches?RUN*.5:(st.run+dt)%(RUN+.7);
+    const u=st.run/RUN,D=.012,p=skierAt(o,u),b=skierAt(o,u-D),f=skierAt(o,u+D),fade=ease(u,0,.05)*(1-ease(u,.95,1.04));
+    // the track: thin and faint at the far end, fresh behind the skis
+    ctx.lineCap="butt";let q=skierAt(o,Math.max(0,u-.36));
+    for(let k=1;k<=60;k++){const w=u-.36*(1-k/60);if(w<=0||w>1)continue;const n=skierAt(o,w);
+      if(w>.36/60){ctx.strokeStyle=`rgba(40,66,112,${(.5*k/60*(1-ease(u,1,1.07))).toFixed(3)})`;ctx.lineWidth=(board?1.3:.8)+(board?2.2:1.6)*k/60;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(n.x,n.y);ctx.stroke()}q=n}
+    const vx=(f.x-b.x)/2,vy=(f.y-b.y)/2,bend=u>D&&u<1-D?clamp((f.x-2*p.x+b.x)*(120/K)*.95,-1,1):0,hard=Math.abs(bend);
+    st.lean+=(bend-st.lean)*(still.matches?1:Math.min(1,dt*6.5));const L=st.lean,k=clamp(K/115,.85,1.35);
+    // snow thrown to the outside of each turn, more of it when the snow is soft
     const soft=["Powder","Soft, chopped","Softened","Slush"].includes(a.sf.at(hourIx()).n);
-    if(soft){ctx.fillStyle="rgba(255,255,255,.9)";for(let i=0;i<7;i++){const f=(st.t*3+i*.37)%1;ctx.beginPath();ctx.arc(p.x-dir*(3+f*13),p.y+2-Math.sin(f*Math.PI)*(5+i),1.9*(1-f)+.4,0,TAU);ctx.fill()}}
-    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(lean);ctx.lineCap="round";
-    ctx.strokeStyle="#17263a";ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-8,2);ctx.lineTo(9,2);ctx.stroke();
-    ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(dir*2,-5);ctx.stroke();
-    ctx.strokeStyle="#ff3d6e";ctx.lineWidth=5.4;ctx.beginPath();ctx.moveTo(dir*2,-6);ctx.lineTo(dir*.5,-12);ctx.stroke();
-    ctx.fillStyle="#ffcf57";ctx.beginPath();ctx.arc(dir*1.5,-17,3.6,0,TAU);ctx.fill();ctx.strokeStyle="#17263a";ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(dir*1.5,-17.4);ctx.lineTo(dir*4.8,-17.4);ctx.stroke();
+    if(!still.matches&&fade>.6&&hard>.25&&Math.random()<dt*(soft?70:16)*hard)spray.push({x:p.x-CX,y:p.y-CY+2,vx:-Math.sign(bend)*(14+Math.random()*26),vy:-8-Math.random()*(soft?26:10),l:1,r:1+Math.random()*(soft?1.7:.7)});
+    spray=spray.filter(s=>{s.l-=dt*1.7;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=70*dt;if(s.l<=0)return false;ctx.fillStyle=`rgba(255,255,255,${s.l*.9})`;ctx.beginPath();ctx.arc(CX+s.x,CY+s.y,s.r*(.5+s.l*.6),0,TAU);ctx.fill();return true});
+    ctx.lineCap="round";if(fade<=0)return;
+    const len=Math.hypot(vx,vy)||1,hx=vx/len,hy=vy/len,tuck=(1-Math.abs(L))*1.6; // legs flex between turns, extend through them
+    const hip=[L*4.5,-7.2+tuck],sh=[L*6.2+hx*.8,-13.4+tuck*1.4],head=[L*6.6+hx*1.5,-17.8+tuck*1.5];
+    const line=(c,w,...pts)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();pts.forEach((z,i)=>i?ctx.lineTo(z[0],z[1]):ctx.moveTo(z[0],z[1]));ctx.stroke()};
+    ctx.save();ctx.globalAlpha=fade;ctx.translate(p.x,p.y);ctx.scale(k,k);ctx.lineJoin="round";
+    ctx.fillStyle="rgba(20,34,66,.22)";ctx.beginPath();ctx.ellipse(-L*3,2.5,8,2.4,0,0,TAU);ctx.fill();
+    if(board){
+      // sideways stance: both feet across the board, arms out along it, deeper lean than on skis
+      const bl=L*1.35,nose=[hx*10,1+hy*10],tail=[-hx*9,1-hy*9],h2=[bl*5,-6.4+tuck],s2=[bl*7.2,-12.6+tuck*1.5],hd=[bl*7.8+hx*.8,-17+tuck*1.6];
+      line("#0c7f86",4.2,tail,nose);line("#25d0c4",2.4,tail,nose);
+      for(const s of[-1,1]){const x=hx*s*4,y=hy*s*4;line("#22344f",2.8,[x,y],[x*.95+bl*3.6,-3.6+y*.5+tuck*.5],[h2[0]+hx*s*1.2,h2[1]])}
+      line("#7a4dff",5.8,h2,s2);
+      for(const s of[-1,1]){const el=[s2[0]+hx*s*4.6-bl*.6,s2[1]+1.8+hy*s*2-Math.abs(L)*.8];line("#6237e0",2.5,[s2[0]+hx*s*1.4,s2[1]+.8],el,[el[0]+hx*s*3-bl*1.2,el[1]+1.2-s*L*2])}
+      ctx.fillStyle="#ff7a45";ctx.beginPath();ctx.arc(hd[0],hd[1],3.5,0,TAU);ctx.fill();
+      line("#17263a",1.8,[hd[0]+hx*1.4,hd[1]-.2],[hd[0]+hx*3.2,hd[1]-.2]);
+    }else{
+    for(const s of[-1,1]){const x=s*2.1,y=s*L*-.9;line("#17263a",1.9,[x-hx*6.5,y+1-hy*6.5],[x+hx*7.5,y+1+hy*7.5]);
+      line("#22344f",2.6,[x,y],[x*.7+L*3.4+hx*1.2,-3.8+tuck*.6],[hip[0]+s*.8,hip[1]])}
+    line("#ff3d6e",5.6,hip,sh);
+    for(const s of[-1,1]){const hand=[sh[0]+s*5.4+hx*1.6,sh[1]+4.2-s*L*1.8];line("#6b7a90",1,hand,[hand[0]-hx*2.5+s*1.5,hand[1]+8.5]);line("#e02558",2.4,[sh[0]+s*1.6,sh[1]+.6],hand)}
+    ctx.fillStyle="#ffcf57";ctx.beginPath();ctx.arc(head[0],head[1],3.5,0,TAU);ctx.fill();
+    line("#17263a",1.8,[head[0]+hx*1.6-1.6,head[1]-.2],[head[0]+hx*1.6+1.6,head[1]-.2]);
+    }
     ctx.restore();
   }
   function drawWind(mph,from,dt,snowy,rain){
@@ -150,7 +181,7 @@ window.Scene=(()=>{
     if(!W||!mesh||!cur())return;
     const look=sideLook(),a=cur(),cloud=a.w.hours[hourIx()-9].c,[mph,from]=windNow(),wx=rot(-Math.sin(rad(from)),-Math.cos(rad(from)))[0]*mph/10,sp=sunPt(st.h);
     sky(cloud);drawClouds(cloud,wx);drawTrack();if(sp.d>0)drawSun(cloud);
-    drawMountain(look);drawFlag(wx);drawPins(look);drawSkier();if(sp.d<=0)drawSun(cloud);
+    drawMountain(look);drawFlag(wx);drawPins(look);drawSkier(dt);if(sp.d<=0)drawSun(cloud);
     drawWind(mph,from,dt,a.w.snow,a.sf.at(hourIx()).rain);
   }
   function step(now){
@@ -176,7 +207,7 @@ window.Scene=(()=>{
     el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");icons();
     el.zones.querySelectorAll("button").forEach(b=>{const on=b.textContent===st.zone;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
   }
-  function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;st.pick=a.z[0];st.vTo=rad(o*45);buttons();info();wake()}
+  function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;if(st.pick!==a.z[0]){st.run=0;spray=[]}st.pick=a.z[0];st.vTo=rad(o*45);buttons();info();wake()}
   function pickZone(name){st.zone=name;const s=sides();st.pick=s[0].z[0];build();
     // start by looking at the middle of the sides this zone has
     let x=0,y=0;s.forEach(a=>{x+=Math.sin(rad(a.z[1]));y+=Math.cos(rad(a.z[1]))});st.vTo=Math.atan2(x,y);buttons();info();wake()}
@@ -185,10 +216,14 @@ window.Scene=(()=>{
     K=Math.min(W*.285,Hh*.36);CX=W/2;CY=Hh*.59;render()}
   function setup(){
     const box=document.getElementById("scene");
-    box.innerHTML=`<div class="zp"></div><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
+    box.innerHTML=`<div class="zp"></div><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><div class="ride" role="group" aria-label="Rider"><button type="button" data-r="ski">Ski</button><button type="button" data-r="board">Snowboard</button></div><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
     Object.assign(el,{zones:box.querySelector(".zp"),cv:box.querySelector("canvas"),play:box.querySelector(".play"),hour:box.querySelector("input"),out:box.querySelector("output"),sides:box.querySelector(".sd"),info:box.querySelector(".info")});
     ctx=el.cv.getContext("2d");
     el.play.onclick=()=>play(!st.play);el.hour.oninput=()=>{play(false);st.hTo=+el.hour.value;el.out.textContent=fmt(st.hTo);wake();if(still.matches)info()};
+    // ski or snowboard, remembered on this device only
+    const ride=r=>{st.ride=r;box.querySelectorAll("[data-r]").forEach(b=>{const on=b.dataset.r===r;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});wake()};
+    let saved;try{saved=localStorage.getItem("ride")}catch(e){}ride(saved==="board"?"board":"ski");
+    box.querySelector(".ride").onclick=e=>{const b=e.target.closest("button");if(!b)return;ride(b.dataset.r);try{localStorage.setItem("ride",b.dataset.r)}catch(_){}};
     el.sides.onclick=e=>{const b=e.target.closest("button");if(b)choose(+b.dataset.s)};
     el.zones.onclick=e=>{const b=e.target.closest("button");if(b)pickZone(b.textContent)};
     const xy=e=>{const b=el.cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
@@ -211,5 +246,5 @@ window.Scene=(()=>{
       const names=[...new Set([...list].sort((a,b)=>b.z[2]-a.z[2]).map(a=>title(a.z)))];
       el.zones.innerHTML=names.map(n=>`<button type="button">${n.replace(/&/g,"&amp;")}</button>`).join("");
       if(names.includes(st.zone)&&mesh){if(!sides().some(a=>a.z[0]===st.pick))st.pick=sides()[0].z[0];buttons();info();wake()}else pickZone(names[0]);
-    },st,sunPt,sunAt,sideLook};
+    },st,sunPt,sunAt,sideLook,skierAt};
 })();
