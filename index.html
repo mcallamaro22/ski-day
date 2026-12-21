@@ -39,11 +39,14 @@ label{display:flex;justify-content:space-between;gap:10px;align-items:center;mar
 .wk{display:flex;gap:2px;padding:4px 8px}.wk button{flex:1;min-width:0;border:0;background:none;color:var(--ink);border-radius:10px;padding:4px 0;font:11px/1.25 system-ui;cursor:pointer}.wk button[aria-pressed=true]{background:#5ec3f226;outline:2px solid var(--acc)}.wk button.later{opacity:.45}.wk .col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:62px}.wk em{font-style:normal;font-weight:700}.wk i{width:60%;background:var(--acc);border-radius:4px 4px 0 0}.wk i.soon{background:none;border:1.5px dashed var(--acc);border-bottom:0}.wk small{color:var(--mute);font-size:11px}
 .lay{margin:8px 12px 12px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:13px}.lay strong{display:block;color:var(--mute);font-size:12px}.lay b{font-size:16px}.lay span{float:right;line-height:24px;color:var(--mute)}
 .ahead{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.ahead div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 4px;text-align:center;font-size:13px}.ahead small{display:block;color:var(--mute);font-weight:600}.ahead i{display:block;font-style:normal;font-size:28px;line-height:1.3}.ahead b{font-size:20px}.ahead span{display:block;color:var(--mute);font-size:12px}
+.day{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}.day svg{display:block;width:100%;height:auto}.pk{cursor:pointer}.ring{fill:none;stroke:#d81b52;stroke-width:3;stroke-linejoin:round;opacity:0;transition:opacity .3s}.flag{opacity:0;transform:translateY(8px);transition:opacity .3s,transform .4s}.trk{fill:none;stroke:#17324a;stroke-opacity:.55;stroke-width:2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}.pk.on .ring,.pk.on .flag{opacity:1;transform:none}.pk.on .trk{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset 1s ease-out .15s}
+.fl{animation:fl 6s linear infinite}@keyframes fl{to{transform:translate(-10px,185px)}}@media(prefers-reduced-motion:reduce){.fl{animation:none;opacity:0}.pk *{transition:none!important}}
+.legs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px}.legs button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;border-radius:12px;background:none;color:var(--ink);padding:8px 4px;font:13px/1.25 system-ui;cursor:pointer}.legs small{color:var(--mute);font-weight:600;font-size:13px}.legs strong{flex:1}.legs em{font-style:normal;color:var(--acc);font-weight:600}.legs span{border-radius:6px;padding:3px 10px;font-weight:700;font-size:12px}.legs button.on{background:#5ec3f21f;outline:2px solid var(--acc)}#plan>.stop{grid-column:1/-1}
 </style></head><body>
 <header><div><div class="pickrow"><select id="mt" aria-label="Mountain"></select><button id="fav" aria-label="Make this my mountain" title="Make this my mountain">☆</button></div><h1 id="name">Jackson Hole</h1><div id="favnote" class="m"></div><div class="days"><button data-d="2026-12-16">Yesterday<small>Wed 16</small></button><button data-d="2026-12-17">Today<small>Thu 17</small></button><button data-d="2026-12-18" class="on">Tomorrow<small>Fri 18</small></button></div><p id="src"></p><div class="chips" id="chips"></div><div id="warn"></div></div></header>
 <nav><button class="on" data-t="p">Plan</button><button data-t="u">Surface</button><button data-t="n">Snow</button></nav>
 <main>
-<section id="p" class="on"><div id="now"></div><div id="scene"></div><h2>Your whole day</h2><div id="plan"></div><p class="m">Closing times are approximate, and lifts can close early or stay shut for wind. Check live status before you go.</p>
+<section id="p" class="on"><div id="now"></div><h2>Your whole day</h2><div id="plan"></div><p class="m">Closing times are approximate, and lifts can close early or stay shut for wind. Check live status before you go.</p>
 <details><summary>Adjust conditions</summary><div class="c" id="manual"><label>Day <input type="date" id="date"></label>
 <label><span>High at summit <b id="vT"></b></span><input type="range" id="T" min="-5" max="45" value="20"></label>
 <label><span>Sky cover <b id="vC"></b></span><input type="range" id="C" min="0" max="100" value="70"></label>
@@ -52,7 +55,7 @@ label{display:flex;justify-content:space-between;gap:10px;align-items:center;mar
 <label><span>Wind <b id="vW"></b></span><input type="range" id="W" min="0" max="60" value="6"></label>
 <label>Wind from <select id="D"><option value="0">North</option><option value="45">NE</option><option value="90">East</option><option value="135">SE</option><option value="180">South</option><option value="225">SW</option><option value="247" selected>WSW</option><option value="292">WNW</option><option value="202">SSW</option><option value="270">West</option><option value="315">NW</option></select></label>
 </div></details></section>
-<section id="u"><h2>What the snow will be, area by area</h2><div id="zones"></div></section>
+<section id="u"><h2>What the snow will be, area by area</h2><div id="scene"></div><div id="zones"></div></section>
 <section id="n"><div id="snow"></div></section>
 <p class="m">Snow conditions are estimates. This app doesn't judge avalanche danger or know what's open. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">local avalanche center</a> and ski patrol.</p>
 <p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
@@ -61,6 +64,7 @@ label{display:flex;justify-content:space-between;gap:10px;align-items:center;mar
 <script src="data.js" onerror="void 0"></script>
 <script src="scene.js" onerror="void 0"></script>
 <script src="snow.js" onerror="void 0"></script>
+<script src="plan.js" onerror="void 0"></script>
 <script>
 // name, facing (deg), elevation (ft), steepness (deg)
 let Z=[["Rendezvous Bowl",135,10100,35],["Cheyenne Bowl",90,9300,33],["Headwall",150,9400,38],["Casper Bowl",110,9100,32],["Hobacks",170,8200,32],["Thunder chair runs",60,8600,35],["Après Vous",120,7800,22],["Saratoga Bowl",160,7900,28]];
@@ -267,10 +271,11 @@ function dayPlan(all,day){
   const used=new Set(),legs=[9,11,13].map(h=>{
     const a=all.filter(x=>!used.has(x.z[0])&&closes(x.z)[0]*60+closes(x.z)[1]>=(h+2)*60-30).sort((p,q)=>rate(q,h,day)+rate(q,h+1,day)-rate(p,h,day)-rate(p,h+1,day))[0];
     used.add(a.z[0]);return{a,h}});
-  const ways=legs.map(l=>dirName(l.a.z[1])).filter((d,i,x)=>d!==x[i-1]);
-  const head=ways.length>1?`Start on ${ways[0]}-facing snow, then go ${ways.slice(1).join(", then ")}.`:`Stick with ${ways[0]}-facing snow all day.`;
   const test=MTS[MT].days[day]?.test?`<p class="m">The hourly wind in this plan is made-up test numbers.</p>`:"";
-  return `<p class="line">${head}</p>${test}`+legs.map(({a,h})=>`<details class="c" ${keep("p"+a.z[0])}><summary><b class="t">${fmt(h)} – ${fmt(h+2)}</b><div class="h">${surfIcon(a.sf.at(h).n)}<div><strong>${title(a.z)}</strong><div class="look">${side(a.z)}. ${look(a.z)}</div><div class="m">${why(a,h,day)}</div><div class="m">${a.z[4]?`Take the ${liftName(a.z[4])}. It closes`:"Lift closes"} about ${closeText(a.z)}. <a href="${LIFTS[MT].page}">Check live status</a></div></div></div><span class="more"></span></summary>${detail(a,day,hoursOf(a,day),3)}</details>`).join("");
+  const card=({a,h})=>`${test}<details class="c" ${keep("p"+a.z[0])}><summary><b class="t">${fmt(h)} – ${fmt(h+2)}</b><div class="h">${surfIcon(a.sf.at(h).n)}<div><strong>${title(a.z)}</strong><div class="look">${side(a.z)}. ${look(a.z)}</div><div class="m">${why(a,h,day)}</div><div class="m">${a.z[4]?`Take the ${liftName(a.z[4])}. It closes`:"Lift closes"} about ${closeText(a.z)}. <a href="${LIFTS[MT].page}">Check live status</a></div></div></div><span class="more"></span></summary>${detail(a,day,hoursOf(a,day),3)}</details>`;
+  // today, open on the stop for the current time
+  const c=clock(),start=c.date===day&&!liftsDone(MT)?Math.min(2,Math.max(0,Math.floor((c.hour-9)/2))):0;
+  if(window.Plan)Plan.set($("plan"),legs,day,start,card);else $("plan").innerHTML=legs.map(card).join("");
 }
 // "right now": follows the clock in mountain time unless an hour is tapped
 let pickHour=null,nowPick=null;
@@ -305,7 +310,7 @@ function draw(){
   const all=Z.map(z=>{const s=score(z,w,day);if(MTS[MT].days[day]&&w.snow<2)s.forEach(o=>o.why=o.why.replace("packed, chalky","settled recent snow, chalky"));
     return{z,s,best:s.reduce((a,b)=>b.v>a.v?b:a)}});
   all.forEach(a=>(a.w=w,a.sf=surface(a.z,day,w)));
-  $("plan").innerHTML=dayPlan(all,day);
+  dayPlan(all,day);
   rightNow();
   // one heading per zone, highest zone first, then a card for each way it faces
   const byZone={};[...all].sort((a,b)=>b.z[2]-a.z[2]).forEach(a=>(byZone[title(a.z)]=byZone[title(a.z)]||[]).push(a));
@@ -331,8 +336,6 @@ function warnings(all,day,w){
   return out;
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach(e=>e.classList.toggle("on",e===b||e.id===b.dataset.t));
-  // one mountain, shared: it moves to whichever of these two tabs is open and keeps its state
-  if(b.dataset.t==="u")$("zones").before($("scene"));else if(b.dataset.t==="p")$("now").after($("scene"));
   window.scrollTo(0,0)});
 const day3=(type,T,C,S,W,D,note)=>({type,T,C,S,W,D,note});
 const src=(u,t)=>`<a href="${u}">${t}</a>`;

@@ -23,6 +23,8 @@ service. It writes `zones.js`.
 
 Tested against the live Weather Service and SNOTEL feeds on Dec 18, 2026.
 
-`scene.js` draws the 3D mountain on the Plan and Surface tabs. It shows which way slopes face, not where runs are.
+`scene.js` draws the 3D mountain on the Surface tab. It shows which way slopes face, not where runs are.
+
+`plan.js` draws the day's three stops on the Plan tab.
 
 `snow.js` draws the snowpack on the Snow tab from each day's snowfall. It shows snow as it landed, not real depth.
