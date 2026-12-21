@@ -16,7 +16,7 @@ Paste this to Claude Code, from inside this folder on your computer:
 - Snow surface model, sun by slope and hour, hourly wind, lift closing times, right-now card, whole-day plan.
 
 ## Known gaps
-- Areas now come from zones.py (OpenStreetMap runs + USGS terrain). Area names are the two longest runs in each group. OpenStreetMap run lines are community-drawn, so check new areas against the resort trail map.
+- Areas now come from zones.py (OpenStreetMap runs + USGS terrain). Zones and their lifts are a hand-made list in zones.py; each side of a zone lists its longest named runs as landmarks. OpenStreetMap run lines are community-drawn, so check new areas against the resort trail map.
 - Wind for Jackson/Snowbird/Alta is made-up test numbers when data.js is absent (TEST_WIND). Real wind comes from NWS once live.
 - Lift closing times: Alta official, others unconfirmed.
 - Snowbird's site has a note for AI agents pointing to api.snowbird.com. It was not used or fetched.

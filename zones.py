@@ -9,7 +9,8 @@ Sources (free, no account):
 
 Each run is sampled every 40 m. At every sample the slope's downhill direction and steepness come
 from the terrain around it, so a run drawn in either direction, or a traverse, still gets the
-direction the snow actually faces. Runs are then grouped by the lift that reaches them and the way they face into areas.
+direction the snow actually faces. Runs are then sorted into the zones listed below, and each zone is split
+into sides by the way its slopes face.
 
 Writes zones.js (window.ZONES), which index.html uses in place of its hand-typed areas.
 Standard library only.  Usage: python3 zones.py
@@ -25,14 +26,51 @@ MOUNTAINS = {
 }
 Z = 14                      # tile zoom: about 7 m per pixel at these latitudes
 STEP = 40                   # metres between samples along a run
-AREAS = 10                  # areas kept per mountain
+MIN_SHARE = .10             # a side is shown if it holds at least this share of its zone's runs
+# The one hand-made part: the parts of each mountain people know, and the lifts that serve them.
+# A zone can also claim runs by name ("runs") or by where they end ("ends": south, west, north, east).
+# Those are checked first, in order. "ride" overrides which lift the app tells people to take.
+ZONES = {
+    "jh": [
+        {"name": "The Hobacks", "runs": r"\bhoback\b", "ride": "Sublette Quad Chair"},
+        {"name": "Rendezvous Bowl & upper mountain", "lifts": ["Aerial Tram", "Sublette Quad Chair"], "ride": "Aerial Tram"},
+        {"name": "Thunder", "lifts": ["Thunder Quad Chair"]},
+        {"name": "Casper Bowl", "lifts": ["Casper Bowl High Speed Quad"]},
+        {"name": "Bridger Gondola & mid-mountain", "lifts": ["Bridger Gondola", "Marmot Double"], "ride": "Bridger Gondola"},
+        {"name": "Teton Lift", "lifts": ["Teton Lift"]},
+        {"name": "Après Vous & lower mountain", "lifts": ["Apres Vous High Speed Quad", "Teewinot High Speed Quad",
+            "Sweetwater Gondola Upper", "Sweetwater Gondola Lower", "Eagle's Rest", "Union Pass Quad", "Moose Creek Quad"]},
+    ],
+    "sb": [
+        # over the ridge: every run that ends in the basin, whichever lift is nearest its top
+        {"name": "Mineral Basin", "ends": (40.545, -111.6455, 40.5645, -111.625), "lifts": ["Mineral Basin"], "ride": "Mineral Basin"},
+        {"name": "Little Cloud", "lifts": ["Little Cloud"]},
+        {"name": "Peruvian Gulch & the Tram", "lifts": ["Aerial Tram", "Peruvian", "Peruvian Tunnel", "Baldy", "Chickadee Lift"]},
+        {"name": "Gad Valley", "lifts": ["Gad 2", "Gadzoom", "Mid-Gad Lift"]},
+        {"name": "Lower mountain", "lifts": ["Baby Thunder", "Wilbere", "Thunder Tube", "Conveyor #3"]},
+    ],
+    "al": [
+        {"name": "Collins & Wildcat", "runs": r"rustler|eagle's nest|high nowhere|baldy chutes|ballroom", "lifts": ["Collins", "Wildcat", "Transfer Tow", "Alta Lodge Tow", "Rustler Lift"]},
+        {"name": "Sugarloaf & Devil's Castle", "lifts": ["Sugarloaf"]},
+        {"name": "Supreme & Catherine's", "lifts": ["Supreme"]},
+        {"name": "Sunnyside & Albion", "lifts": ["Sunnyside", "Snowpine Lift", "Little Griz", "Big Griz"]},
+    ],
+    "lo": [
+        {"name": "North Peak", "lifts": ["North Peak Express Quad", "East Basin Double"]},
+        {"name": "Loon Peak summit", "lifts": ["White Mountain Express", "Tote Road Quad"]},
+        {"name": "Lower Loon Peak", "lifts": ["Kancamagus 8"]},
+        {"name": "South Peak", "lifts": ["Lincoln Express Quad", "Timbertown Quad", "River's Edge"]},
+        {"name": "Base & Seven Brothers", "lifts": ["Seven Brothers Express Quad", "Kissin' Cousin Double",
+            "Little Sister Double", "Sarsaparilla Carpet Lift"]},
+    ],
+}
 # cat tracks, roads and traverses cross the slope, so they say nothing about which way the snow faces
 NOT_A_SLOPE = re.compile(r"traverse|road|return|cat ?track|catwalk|bypass|connector|way home|out ?run|run ?out|access|squaw", re.I)
 UA = {"User-Agent": "ski-day-app (personal project)"}
 FT = 3.28084
 
 
-def fetch(url, data=None, tries=4):
+def fetch(url, data=None, tries=6):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, data=data, headers=UA)
@@ -41,7 +79,7 @@ def fetch(url, data=None, tries=4):
         except Exception:
             if i == tries - 1:
                 raise
-            time.sleep(5 * (i + 1))
+            time.sleep(8 * (i + 1))
 
 
 # ---------- terrain ----------
@@ -113,11 +151,26 @@ class Terrain:
 def usgs_feet(lat, lon):
     """USGS's own point elevation service, used only to check the tiles."""
     q = urllib.parse.urlencode({"x": lon, "y": lat, "units": "Feet", "wkid": 4326, "includeDate": "false"})
-    return float(json.loads(fetch(f"https://epqs.nationalmap.gov/v1/json?{q}"))["value"])
+    for i in range(6):          # the service sometimes sends an empty or broken reply
+        try:
+            return float(json.loads(fetch(f"https://epqs.nationalmap.gov/v1/json?{q}"))["value"])
+        except (ValueError, KeyError, TypeError):
+            time.sleep(8 * (i + 1))
+    raise SystemExit("USGS elevation service isn't answering, so the terrain can't be checked. Try again later.")
 
 
 # ---------- map data ----------
+_maps = {}
+
+
 def overpass(bbox):
+    """Runs, lifts and boundaries in a box. Snowbird and Alta share one, so keep the answer."""
+    if bbox not in _maps:
+        _maps[bbox] = _overpass(bbox)
+    return _maps[bbox]
+
+
+def _overpass(bbox):
     b = ",".join(map(str, bbox))
     q = (f'[out:json][timeout:120];way["landuse"="winter_sports"]({b});out geom tags;'
          f'way["piste:type"="downhill"]({b});out geom tags;way["aerialway"]({b});out geom tags;')
@@ -187,9 +240,9 @@ def measure(mid, terrain):
         t = e.get("tags", {})
         if "aerialway" in t and t["aerialway"] not in ("station", "pylon", "zip_line", "goods") and "geometry" in e:
             ends = [(e["geometry"][0]["lat"], e["geometry"][0]["lon"]), (e["geometry"][-1]["lat"], e["geometry"][-1]["lon"])]
-            if inres(ends):
+            if inres(ends) and ends[0] != ends[1]:      # a closed outline is a station building
                 top = max(ends, key=lambda p: terrain.metres(*p))
-                lifts.append((t.get("name") or t["aerialway"].replace("_", " "), top))
+                lifts.append((t.get("name") or t["aerialway"].replace("_", " "), top, terrain.metres(*top) * FT))
     runs = []
     for e in els:
         t = e.get("tags", {})
@@ -202,9 +255,10 @@ def measure(mid, terrain):
         s = [terrain.slope(*p) for p in pts]
         steep = [x[1] for x in s]
         face, spread = circ_mean([x[0] for x in s], [math.sin(math.radians(x[1])) for x in s])
-        length = len(pts) * STEP
         hi_pt = pts[max(range(len(s)), key=lambda i: s[i][2])]
         lo_pt = pts[min(range(len(s)), key=lambda i: s[i][2])]
+        # a bowl or glade drawn as an outline counts by its top-to-bottom distance, like a run
+        length = metres_between(hi_pt, lo_pt) if line[0] == line[-1] else len(pts) * STEP
         # a run whose line heads across the fall line (more than 55° off it) is a traverse
         if line[0] != line[-1] and lo_pt != hi_pt:
             dy, dx = lo_pt[0] - hi_pt[0], (lo_pt[1] - hi_pt[1]) * math.cos(math.radians(lo_pt[0]))
@@ -212,7 +266,7 @@ def measure(mid, terrain):
                 continue
         if NOT_A_SLOPE.search(t.get("name", "")):
             continue
-        runs.append({"name": t.get("name", ""), "face": face, "hi_pt": hi_pt, "spread": spread, "steep": median(steep),
+        runs.append({"name": t.get("name", ""), "face": face, "hi_pt": hi_pt, "lo_pt": lo_pt, "spread": spread, "steep": median(steep),
                      "elev": sum(x[2] for x in s) / len(s) * FT, "top": max(x[2] for x in s) * FT,
                      "bottom": min(x[2] for x in s) * FT, "len": length, "pts": pts,
                      "level": t.get("piste:difficulty", "")})
@@ -221,35 +275,71 @@ def measure(mid, terrain):
     return runs, lifts
 
 
-def group(runs, lifts):
-    """An area = runs reached from the same lift that face the same way (to the nearest 45°)."""
-    near = lambda p: min(lifts, key=lambda l: metres_between(l[1], p))[0] if lifts else ""
-    groups = {}
+def ridden(run, lifts):
+    """The lift that gets you to a run: the nearest lift top, where every metre you'd have to climb from
+    it counts as three metres of distance. None if the run is a long hike from every lift."""
+    def effort(l):
+        return metres_between(l[1], run["hi_pt"]) + 3 * max(0, run["top"] - l[2] - 100) / FT
+    best = min(lifts, key=effort)
+    return best[0] if effort(best) <= 1500 else None
+
+
+def zone_of(mid, run, lift):
+    for zn in ZONES[mid]:
+        if "runs" in zn and re.search(zn["runs"], run["name"], re.I):
+            return zn
+        if "ends" in zn:
+            s, w, n, e = zn["ends"]
+            if s <= run["lo_pt"][0] <= n and w <= run["lo_pt"][1] <= e:
+                return zn
+    return next((zn for zn in ZONES[mid] if lift in zn.get("lifts", [])), None)
+
+
+def group(mid, runs, lifts):
+    """Zone + the way it faces (to the nearest 45 degrees) = one area, with a few run names to find it by."""
+    zones, lost = {}, set()
     for r in runs:
-        groups.setdefault((near(r["hi_pt"]), round(r["face"] / 45) % 8), []).append(r)
-    # the biggest area facing each way first, so north and south sides are both there, then the next biggest
-    size = lambda kv: -sum(r["len"] for r in kv[1])
-    ranked, seen, picked = sorted(groups.items(), key=size), set(), []
-    # and always the terrain off the highest lift (Rendezvous Bowl off the tram, for example)
-    picked.append(max(ranked, key=lambda kv: max(r["top"] for r in kv[1])))
-    seen.add(picked[0][0][1])
-    for kv in ranked:
-        if kv[0][1] not in seen and sum(r["len"] for r in kv[1]) >= 1500:
-            seen.add(kv[0][1]); picked.append(kv)
-    picked += [kv for kv in ranked if kv not in picked]
+        r["lift"] = ridden(r, lifts)
+        if r["lift"] is None:
+            continue
+        zn = zone_of(mid, r, r["lift"])
+        if zn is None:
+            lost.add(r["lift"])
+            continue
+        zones.setdefault(zn["name"], {}).setdefault(round(r["face"] / 45) % 8, []).append(r)
+    if lost:
+        print("  WARNING, lifts in no zone:", ", ".join(sorted(lost)))
+    total = lambda rs: sum(r["len"] for r in rs)
     areas = []
-    for (lift, octant), rs in sorted(picked[:AREAS], key=size):
-        w = [r["len"] for r in rs]
-        face, _ = circ_mean([r["face"] for r in rs], w)
-        named = []
-        for r in sorted(rs, key=lambda r: -r["len"]):
-            if r["name"] and r["name"] not in named:
-                named.append(r["name"])
-        areas.append({"name": ", ".join(named[:2]) or f"{DIRS[octant]} side", "face": round(face),
-                      "elev": round(sum(r["elev"] * x for r, x in zip(rs, w)) / sum(w), -1),
-                      "steep": round(median([r["steep"] for r in rs])), "lift": lift,
-                      "top": round(max(r["top"] for r in rs), -1), "bottom": round(min(r["bottom"] for r in rs), -1),
-                      "runs": named})
+    for zn in ZONES[mid]:
+        sides = zones.get(zn["name"], {})
+        whole = sum(total(rs) for rs in sides.values())
+        # a run drawn in pieces can face two ways: name it only on the side that has most of it
+        home = {}
+        for o, rs in sides.items():
+            for r in rs:
+                at = home.setdefault(r["name"].lower(), {})
+                at[o] = at.get(o, 0) + r["len"]
+        for o, rs in sorted(sides.items(), key=lambda kv: -total(kv[1])):
+            named, size = {}, {}
+            for r in rs:
+                k = r["name"].lower()
+                if k and max(home[k], key=home[k].get) == o:
+                    named.setdefault(k, r["name"]); size[k] = size.get(k, 0) + r["len"]
+            # too small, or only one named run to find it by (unless that's all the zone has)
+            if total(rs) < MIN_SHARE * whole or not named or (len(named) < 2 and total(rs) < .5 * whole):
+                continue
+            w = [r["len"] for r in rs]
+            by_lift = {}
+            for r in rs:
+                by_lift[r["lift"]] = by_lift.get(r["lift"], 0) + r["len"]
+            allowed = {k: v for k, v in by_lift.items() if k in zn.get("lifts", [])} or by_lift
+            areas.append({"zone": zn["name"], "name": f"{zn['name']}, {DIRS[o]}-facing",
+                          "face": round(circ_mean([r["face"] for r in rs], w)[0]) % 360,
+                          "elev": round(sum(r["elev"] * x for r, x in zip(rs, w)) / sum(w), -1),
+                          "steep": round(median([r["steep"] for r in rs])),
+                          "lift": zn.get("ride") or max(allowed, key=allowed.get), "share": total(rs) / whole,
+                          "runs": [named[k] for k in sorted(named, key=lambda k: ("woods" in k or "glade" in k, -size[k]))][:4]})
     return areas
 
 
@@ -268,13 +358,12 @@ if __name__ == "__main__":
         print(mid, MOUNTAINS[mid]["resort"])
         check(mid, terrain)
         runs, lifts = measure(mid, terrain)
-        areas = group(runs, lifts)
-        print(f"  {len(runs)} runs, {len(lifts)} lifts -> {len(areas)} areas. Highest run terrain "
-              f"{max(r['top'] for r in runs):,.0f} ft, resort's listed top {MOUNTAINS[mid]['summit'][2]:,} ft")
+        areas = group(mid, runs, lifts)
+        print(f"  {len(runs)} runs, {len(lifts)} lifts -> {len(areas)} areas in {len({a['zone'] for a in areas})} zones")
         for a in areas:
-            print(f"    {a['name'][:40]:40} faces {a['face']:3} ({DIRS[round(a['face'] / 45) % 8]}), "
-                  f"{a['elev']:,.0f} ft ({a['bottom']:,.0f}-{a['top']:,.0f}), {a['steep']}°, lift: {a['lift']}")
-        out[mid] = [[a["name"], a["face"], int(a["elev"]), a["steep"], a["lift"], a["runs"][:8]] for a in areas]
+            print(f"    {a['name']:52} {a['share']:4.0%} {a['face']:3} deg, {a['elev']:6,.0f} ft, {a['steep']:2} deg steep, "
+                  f"{a['lift']}: {', '.join(a['runs'])}")
+        out[mid] = [[a["name"], a["face"], int(a["elev"]), a["steep"], a["lift"], a["runs"], a["zone"]] for a in areas]
         time.sleep(2)
     try:
         old = json.loads(open("zones.js").read().split("=", 1)[1].rstrip(";\n"))

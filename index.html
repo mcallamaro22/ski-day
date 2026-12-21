@@ -9,7 +9,7 @@ header{background:linear-gradient(160deg,#0d3a5c,#1c7fb0);color:#fff;padding:18p
 header>div,main{max-width:560px;margin:auto}h1{font-size:24px;margin:0}header p{margin:2px 0 10px;opacity:.85;font-size:13px}
 .days{display:flex;gap:6px;margin:10px 0 6px}.days button{flex:1;border:0;border-radius:10px;padding:7px;background:#ffffff22;color:#fff;font:600 14px system-ui}.days small{display:block;font-weight:400;opacity:.8}.days button.on{background:#fff;color:#0d3a5c}
 .pickrow{display:flex;gap:8px}#mt{flex:1;font:600 16px system-ui;padding:10px 12px;border-radius:12px;border:0;background:#ffffff2e;color:#fff}#mt option{color:#000}#fav{width:46px;border:0;border-radius:12px;background:#ffffff2e;color:#ffd24a;font-size:24px;line-height:1}#favnote{color:#fff;opacity:.85;min-height:16px;font-size:12px;margin-top:2px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-#warn p{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#ffd24a;color:#3a2a00;font-size:13px;font-weight:600}
+.look{font-weight:600;font-size:13px}.now span.look{display:block;margin:2px 0}#warn p{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#ffd24a;color:#3a2a00;font-size:13px;font-weight:600}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.chips span{background:#ffffff22;border-radius:10px;padding:6px 2px;font-size:12px}.chips b{display:block;font-size:17px}
 nav{position:sticky;top:0;background:var(--bg);display:flex;gap:6px;max-width:560px;margin:auto;padding:10px 12px;z-index:2}
 nav button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px;font:600 14px system-ui}
@@ -48,7 +48,7 @@ label{display:flex;justify-content:space-between;gap:10px;align-items:center;mar
 <label><span>Wind <b id="vW"></b></span><input type="range" id="W" min="0" max="60" value="6"></label>
 <label>Wind from <select id="D"><option value="0">North</option><option value="45">NE</option><option value="90">East</option><option value="135">SE</option><option value="180">South</option><option value="225">SW</option><option value="247" selected>WSW</option><option value="292">WNW</option><option value="202">SSW</option><option value="270">West</option><option value="315">NW</option></select></label>
 </div></details></section>
-<section id="u"><h2>What the snow will be, area by area</h2><p class="m">Temperature is adjusted for each area's height, then sun is added for its slope direction and steepness. Each area is a group of real runs off one lift, and its direction, steepness and height are measured from USGS terrain. Low winter sun and fresh, bright snow add less warmth. Ridge and tree shadows aren't counted.</p><div id="zones"></div>
+<section id="u"><h2>What the snow will be, area by area</h2><p class="m">Temperature is adjusted for each area's height, then sun is added for its slope direction and steepness. A zone gets one card for each main way its slopes face, because they get different sun and snow. Directions, steepness and heights are measured from USGS terrain. Low winter sun and fresh, bright snow add less warmth. Ridge and tree shadows aren't counted.</p><div id="zones"></div>
 <details><summary>How the math works</summary><div class="c m">Air cools about 3.5°F per 1,000 ft of climb. Direct sun warms the snow surface by up to about 14°F, less with cloud or wind. At 34°F or more the surface is treated as melting, and it refreezes into crust until 4" or more of new snow buries it. These are rules of thumb that I haven't checked against real conditions.</div></details></section>
 <section id="n"><div id="snow"></div></section>
 <p class="m">First draft. Area directions, elevations and scoring are rough and untested. It doesn't judge avalanche danger or know what's open. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">local avalanche center</a> and ski patrol.</p>
@@ -178,6 +178,8 @@ const LIFTS={
  al:{page:"https://www.alta.com/weather",def:[16,30],by:{"Sugarloaf":[16,0],"Supreme":[15,30]},name:"Lift"}};
 // an area's closing time: by the lift that serves it (zones.js gives it), else by area name, else the usual time
 const closes=z=>{const L=LIFTS[MT],c=L.by[z[4]]||L.by[z[0]]||L.def;return c};
+// what to call an area: the zone people know, then a few runs in it to look for
+const title=z=>z[6]||z[0],look=(z,n=3)=>z[5]&&z[5].length?`Look for ${z[5].slice(0,n).join(", ")}`:"";
 const liftName=n=>/lift|chair|quad|double|triple|gondola|tram|express|t-bar|tow|carpet|\d/i.test(n)?n:n+" lift";
 const closeMin=(id,z)=>{const L=LIFTS[id],[h,m]=L.by[z[4]]||L.by[z[0]]||L.def;return h*60+m};
 // true once the last lift at this mountain has closed for the day
@@ -190,7 +192,7 @@ function areaCard(a,day){
   const runs=[];for(const x of H){const r=runs[runs.length-1];if(r&&r.n===x.n)r.b=x.h;else runs.push({n:x.n,a:x.h,b:x.h})}
   const line=runs.length===1?`${runs[0].n} all day.`:runs.map((r,i)=>i?`${r.n.toLowerCase()} from ${fmt(r.a)}`:`${r.n} at first`).join(", then ")+".";
   const peak=Math.round(Math.max(...H.map(x=>x.warm)));
-  return `<div class="c"><div class="h">${sunIcon(t?sun(day,t.peak-.5,z[1],z[3]):0,30)}<div><strong>${z[0]}</strong><div class="m">${z[2].toLocaleString()} ft · faces ${dirName(z[1])} · ${z[4]?`${liftName(z[4])} closes`:"lift closes"} about ${closeText(z)} · <a href="${LIFTS[MT].page}">live status</a></div>${z[5]&&z[5].length?`<div class="m">Runs: ${z[5].slice(0,6).join(", ")}</div>`:""}</div></div>
+  return `<div class="c"><div class="h">${sunIcon(t?sun(day,t.peak-.5,z[1],z[3]):0,30)}<div><strong>${title(z)}</strong>${look(z)?`<div class="look">${look(z,4)}</div>`:""}<div class="m">${z[2].toLocaleString()} ft · faces ${dirName(z[1])} · ${z[4]?`${liftName(z[4])} closes`:"lift closes"} about ${closeText(z)} · <a href="${LIFTS[MT].page}">live status</a></div></div></div>
   <p class="line">${sunLine(H)}.<br>${line}</p>
   <div class="hrs">${H.map(x=>`<div><span>${x.h%12||12}</span><i class="tile ${x.s>.45?"strong":x.s>.15?"weak":"none"}">${sunIcon(x.s,x.s>.45?30:x.s>.15?18:20)}<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small></i><b class="${pill(x.n)}">${SHORT[x.n]}</b><em>${Math.round(x.air)}°</em>${hw?windCell(...hw[x.h-9]):""}</div>`).join("")}</div>
   ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}
@@ -230,7 +232,7 @@ function dayPlan(all,day){
   const ways=legs.map(l=>dirName(l.a.z[1])).filter((d,i,x)=>d!==x[i-1]);
   const head=ways.length>1?`Start on ${ways[0]}-facing snow, then go ${ways.slice(1).join(", then ")}.`:`Stick with ${ways[0]}-facing snow all day.`;
   const test=MTS[MT].days[day]?.test?`<p class="m">The hourly wind in this plan is made-up test numbers.</p>`:"";
-  return `<p class="line">${head}</p>${test}`+legs.map(({a,h})=>`<div class="c"><b class="t">${fmt(h)} – ${fmt(h+2)}</b><div class="h">${surfIcon(a.sf.at(h).n)}<div><strong>${a.z[0]}</strong><div class="m">${a.z[2].toLocaleString()} ft, faces ${dirName(a.z[1])}. ${why(a,h,day)}</div><div class="m">${a.z[4]?`Take the ${liftName(a.z[4])}. It closes`:"Lift closes"} about ${closeText(a.z)}. <a href="${LIFTS[MT].page}">Check live status</a></div></div></div></div>`).join("");
+  return `<p class="line">${head}</p>${test}`+legs.map(({a,h})=>`<div class="c"><b class="t">${fmt(h)} – ${fmt(h+2)}</b><div class="h">${surfIcon(a.sf.at(h).n)}<div><strong>${title(a.z)}</strong>${look(a.z)?`<div class="look">${look(a.z)}</div>`:""}<div class="m">${a.z[2].toLocaleString()} ft, faces ${dirName(a.z[1])}. ${why(a,h,day)}</div><div class="m">${a.z[4]?`Take the ${liftName(a.z[4])}. It closes`:"Lift closes"} about ${closeText(a.z)}. <a href="${LIFTS[MT].page}">Check live status</a></div></div></div></div>`).join("");
 }
 // "right now": follows the clock in mountain time unless an hour is tapped
 let pickHour=null;
@@ -249,7 +251,7 @@ function rightNow(){
   if(live){const open=all.filter(x=>closeMin(MT,x.z)>=c.min+15);if(open.length)all=open}
   const a=[...all].sort((p,q)=>rate(q,hour,day)-rate(p,hour,day))[0];
   $("now").innerHTML=`<div class="now"><small>${live?"Right now":`At ${fmt(hour)}`} · ${m.name} · ${wd(day)} ${at(day).getDate()}</small>
-  <div class="h">${surfIcon(a.sf.at(hour).n)}<div><strong>Ski ${a.z[0]}</strong><span>${why(a,hour,day)}</span></div></div>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}
+  <div class="h">${surfIcon(a.sf.at(hour).n)}<div><strong>Ski ${title(a.z)}</strong>${look(a.z)?`<span class="look">${look(a.z)}</span>`:""}<span>${why(a,hour,day)}</span></div></div>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}
   <div class="pick">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-label="${fmt(h)}">${h%12||12}</button>`).join("")}</div></div>`;
   $("now").querySelectorAll("button").forEach(b=>b.onclick=()=>{pickHour=+b.dataset.h;rightNow()});
 }
@@ -265,7 +267,9 @@ function draw(){
   all.forEach(a=>(a.w=w,a.sf=surface(a.z,day,w)));
   $("plan").innerHTML=dayPlan(all,day);
   rightNow();
-  $("zones").innerHTML=[...all].sort((a,b)=>b.z[2]-a.z[2]).map(a=>areaCard(a,day)).join("");
+  // one heading per zone, highest zone first, then a card for each way it faces
+  const byZone={};[...all].sort((a,b)=>b.z[2]-a.z[2]).forEach(a=>(byZone[title(a.z)]=byZone[title(a.z)]||[]).push(a));
+  $("zones").innerHTML=Object.values(byZone).map(g=>g.map(a=>areaCard(a,day)).join("")).join("");
   $("chips").innerHTML=[[Math.round(Math.max(...w.hours.map(o=>o.t)))+"°","summit high"],[w.wind,"mph "+dirName(w.dir)],[w.snow+'"',"new snow"],[Math.round(w.hours[3].c*100)+"%","cloud"]].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join("");
   $("warn").innerHTML=warnings(all,day,w).map(t=>`<p>⚠ ${t}</p>`).join("");
 }
