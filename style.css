@@ -2,7 +2,7 @@
    Gold always means sun and blue always means shade. */
 :root{color-scheme:dark;--bg:#0b2c57;--panel:#17426f;--deep:#0a2342;--edge:#3a679a;--ink:#fff;--mute:#a9c6e4;--line:#ffffff24;--tint:#ffffff17;--acc:#93d0ff;--pick:#fff;--onpick:#0b3160;
   --sun:#ffb91f;--weak:#f3d58a;--shade:#6d8fe0;--soft:#93d0ff;--mid:#7fe3cb;--hard:#c5d2e2;--wet:#ffad82;
-  --big:ui-rounded,"SF Pro Rounded","Google Sans","Nunito",system-ui,sans-serif}
+  --num:ui-monospace,"SF Mono",Menlo,"Roboto Mono",monospace;--big:ui-rounded,"SF Pro Rounded","Google Sans","Nunito",system-ui,sans-serif}
 html{background:#051428}body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--bg) 0%,var(--bg) 38%,#051428 100%)}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);font:16px/1.45 system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}a{color:var(--acc)}
@@ -26,7 +26,7 @@ main,nav{max-width:620px;margin:auto}header>div{max-width:584px;margin:auto}
 .days button.on{opacity:1;box-shadow:inset 0 -3px #fff}
 .chips{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:10px;margin-top:18px}.chips span{font-size:12.5px;letter-spacing:-.01em;line-height:1.25}.chips b{display:block;font-size:32px}
 #src{margin:14px 0 0;font-size:13px;opacity:.85}
-#warn p{margin:10px 0 0;font-weight:600;font-size:15px;color:#ffdc7a}
+#warn a{color:inherit}#warn p{margin:10px 0 0;font-weight:600;font-size:15px;color:#ffdc7a}
 
 /* tabs */
 nav{position:sticky;top:0;z-index:3;display:flex;gap:26px;padding:6px 18px 0;background:var(--bg);box-shadow:0 1px var(--line)}
@@ -37,7 +37,7 @@ main{padding:0 18px 40px}#plan{margin-top:14px}section{display:none}section.on{d
 .now h2{margin:22px 0 10px}.now>p{margin:10px 0 0;font-size:14px;color:var(--mute)}
 .pick{display:grid;grid-template-columns:repeat(7,1fr);background:var(--deep)}.pick button{padding:11px 0 10px;font:700 18px/1.1 var(--big);border-left:1px solid var(--edge)}.pick button:first-child{border:0}.pick small{display:block;font:500 12px system-ui;opacity:.75}.pick .on{background:var(--pick);color:var(--onpick)}
 .spot{padding:18px 16px 16px}.spot strong{display:block;font:700 clamp(27px,7.6vw,38px)/1.08 var(--big);letter-spacing:-.02em;margin-bottom:12px;text-wrap:balance}
-.two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--edge)}.two div{padding:12px 16px;color:var(--mute);font-size:16px}.two div+div{border-left:1px solid var(--edge)}.two b{font:700 32px/1 var(--big);color:var(--ink)}.two i{display:inline-block;font-style:normal;font-size:22px;margin-right:6px;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--edge)}.two div{padding:12px 16px;color:var(--mute);font-size:16px}.two div+div{border-left:1px solid var(--edge)}.two b{font:700 32px/1 var(--big);color:var(--ink)}.two small{display:block;margin-top:5px;font-size:15px;color:var(--ink)}.two i{display:inline-block;font-style:normal;font-size:22px;margin-right:6px;color:var(--ink)}
 .panel>p{margin:0;padding:12px 16px;border-top:1px solid var(--edge);font-size:15px;color:var(--mute)}
 .glance{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:18px}.dir{font:700 13px/1 var(--big);letter-spacing:.02em;border:1.5px solid currentColor;border-radius:99px;padding:4px 8px}
 
@@ -54,13 +54,22 @@ main{padding:0 18px 40px}#plan{margin-top:14px}section{display:none}section.on{d
 .place>button small{font-size:18px}.place>button strong{display:block;font-size:18px}.place>button em{display:flex;align-items:center;gap:10px;margin-top:7px;font-style:normal;font-size:15px}
 .stop{padding:14px 0 16px;border-top:1px solid var(--line)}.stop p{margin:0 0 4px}.stop .look{font-weight:600}
 
-/* hour by hour: one strip of sky and one temperature line, with a see-through button per hour on top */
-.hr7{margin:12px -6px 8px;text-align:center;font-variant-numeric:tabular-nums}.hr7 .r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.cards{position:relative;margin-bottom:12px}.cards .sky{position:absolute;top:30px;left:0;right:0;height:68px;border-radius:20px}.cards svg:not(.tile svg){position:absolute;top:104px;left:0;width:100%;height:50px}
-.cards button{position:relative;display:block;border-radius:20px;transition:background .2s}.cards span{display:block}
-.cards .hh{font:700 15px/30px var(--big);color:var(--mute)}.cards .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:68px}.tile small{font-weight:700;letter-spacing:-.02em;font-size:11.5px;line-height:1}
+/* hour by hour, like an instrument: a ruler with quarter-hour ticks, one strip of sky, a plotted temperature line on a fine grid,
+   then rows of numbers. A see-through button per hour sits on top */
+.hr7{margin:12px -6px 8px;text-align:center}.hr7 .r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cards{position:relative;margin-bottom:12px;font-family:var(--num);--col:calc(100%/7)}
+.cards .grid{position:absolute;inset:26px 0 0;background:
+  repeating-linear-gradient(90deg,#ffffff8c 0 1px,transparent 1px var(--col)) calc(50%/7) 0/100% 8px no-repeat,
+  repeating-linear-gradient(90deg,#ffffff4d 0 1px,transparent 1px calc(var(--col)/4)) calc(12.5%/7) 4px/100% 4px no-repeat,
+  repeating-linear-gradient(90deg,#ffffff1f 0 1px,transparent 1px var(--col)) 0 82px/100% 100% no-repeat,
+  repeating-linear-gradient(#ffffff1f 0 1px,transparent 1px 14px) 0 82px/100% 57px no-repeat}
+.cards .sky{position:absolute;top:36px;left:0;right:0;height:68px;border-radius:6px}.cards>svg{position:absolute;top:110px;left:0;width:100%;height:50px}
+.cards button{position:relative;display:block;border-radius:8px;transition:background .2s}.cards span{display:block}
+.cards .hh{font-weight:600;font-size:14px;line-height:26px;height:36px;color:var(--mute)}.cards .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:68px}.tile small{font:700 11px/1 system-ui;letter-spacing:-.02em}
 .tile.strong,.tile.weak{background:none;color:#3d2200}.tile.none{background:none;color:#fff}.tile.strong svg circle{fill:#fffbe0}.tile.strong svg g{stroke:#fff}.tile.weak svg{filter:brightness(.8) saturate(1.3)}.tile.none svg path{fill:#e3eaff}
-.cards .tt{font:700 17px/18px var(--big);height:56px}.cards .ww{font-size:13px;line-height:1;color:var(--mute);padding-bottom:12px}.cards .big{color:var(--ink);font-weight:700}.ww i{display:inline-block;font-style:normal;margin-right:2px}
+.cards .tt{position:relative;font-weight:700;font-size:15px;line-height:18px;letter-spacing:-.04em;height:61px;margin-top:6px}.dot{position:absolute;left:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #1c4c7e}
+.cards .ww,.cards .pop{font-size:12.5px;line-height:26px;letter-spacing:-.05em;white-space:nowrap;border-top:1px solid #ffffff2e;color:var(--mute)}.cards .ww.big{color:var(--ink);font-weight:700}.ww i{display:inline-block;font-style:normal;margin-right:1px}
+.cards .pop{color:var(--soft);opacity:.8}.cards .pop.big{opacity:1;font-weight:700}.cards .pop svg{width:10px;height:10px;margin-right:1px;vertical-align:-1px}
 .cards [aria-pressed=true]{background:#ffffff24;box-shadow:inset 0 0 0 2px #fff}.cards [aria-pressed=true] .hh{color:var(--ink)}
 .seg{position:relative;font-size:12px;font-weight:700;letter-spacing:-.03em;padding:10px 0 0;white-space:nowrap}.seg::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:currentColor}.seg:first-child::before{border-radius:3px 0 0 3px}.seg:last-child::before{border-radius:0 3px 3px 0}.seg:only-child::before{border-radius:3px}
 .tap{margin:14px 0 -6px;font-size:14px;color:var(--mute)}.mean.tip{display:none}
@@ -91,3 +100,7 @@ details summary{cursor:pointer;color:var(--acc);font-size:15px}summary::-webkit-
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td,th{padding:8px 4px 8px 0;border-bottom:1px solid var(--line);text-align:left}
 #snow details,#p>details{margin-top:24px}#manual label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}#manual input[type=range],#manual select{width:45%}
 @media(min-width:900px){main,nav{max-width:860px}header>div{max-width:824px}header{padding-bottom:120px}#mt{font-size:40px}.chips{justify-content:start;gap:56px}.chips b{font-size:40px}#scene canvas{height:420px}}
+/* readouts: evenly spaced digits */
+.chips b,.two b,.two small,.sum b,.wk em,.wk small,.ahead b,.ahead span,.tot b,.ctl output,.pick button,.place>button small{font-family:var(--num);letter-spacing:-.06em}
+.chips b{font-size:29px}.two b{font-size:30px}.two{font-variant-numeric:tabular-nums}.two div{position:relative}.dial{position:absolute;right:12px;top:12px;width:46px;height:46px;color:var(--mute)}.mean dd{font-variant-numeric:tabular-nums}.ahead span{font-size:12.5px}.place>button small{font-size:16px;white-space:nowrap}
+@media(min-width:900px){.chips b{font-size:38px}}

@@ -65,6 +65,8 @@ def forecast(grid, day, summit, tz):
     elev_ft = p["elevation"]["value"] * 3.28084
     temp, sky, wind, wdir, snow, qpf = (hourly(p[k], tz) for k in
         ("temperature", "skyCover", "windSpeed", "windDirection", "snowfallAmount", "quantitativePrecipitation"))
+    gust, pop, vis = (hourly(p.get(k, {"values": []}), tz) for k in
+        ("windGust", "probabilityOfPrecipitation", "visibility"))
     wx = kinds(p["weather"], tz)
     hours = [dt.datetime.combine(day, dt.time(h)) for h in range(9, 16)]
     f = lambda c: c * 9 / 5 + 32 - (summit - elev_ft) * LAPSE
@@ -87,12 +89,16 @@ def forecast(grid, day, summit, tz):
     rain_day = rain_in(lambda t: t.date() == day)
     # the page decides per area from its own temperature, so give it the rain-type hours as such
     rain_hours = [1 if wx.get(h, set()) & RAINY else 0 for h in hours]
+    by_hour = lambda series, fn: [fn(series[h][0]) if h in series else None for h in hours]
     return {
         "type": "Forecast", "T": round(max(temps)), "lo": round(min(all_day)),
         "C": round(sum(skies) / len(skies)) if skies else 40,
         "S": round(inches), "S24": round(on_day), "R": rain_before, "R24": rain_day, "rain": rain_hours, "W": round(wind[windiest][0] * 0.621371),
         "D": int(round(wdir[windiest][0] / 45) * 45) % 360,
         "wind": [[round(wind[h][0] * 0.621371), round(wdir[h][0])] if h in wind and h in wdir else None for h in hours],
+        "temp": by_hour(temp, lambda c: round(f(c), 1)), "sky": by_hour(sky, round),
+        "gust": by_hour(gust, lambda k: round(k * 0.621371)), "pop": by_hour(pop, round),
+        "vis": by_hour(vis, lambda m: round(m / 1000 * 0.621371, 2)),  # miles
     }
 
 
@@ -154,7 +160,11 @@ def build(today, get=get, cache=None):
             if yday is None:
                 raise NotReady(f"{mid}: station has no reading yet for {keys[0]}")
             old = saved.get(keys[0], {"C": 40, "W": 10, "D": 270})
-            days = {keys[0]: {**old, "type": "Measured", "T": round(yday[1] - (summit - selev) * LAPSE),
+            high = round(yday[1] - (summit - selev) * LAPSE)
+            # keep the shape of that morning's hourly forecast, moved to match the measured high
+            if any(t is not None for t in old.get("temp", [])):
+                old = {**old, "temp": [None if t is None else round(t + high - old["T"], 1) for t in old["temp"]]}
+            days = {keys[0]: {**old, "type": "Measured", "T": high,
                               "S": sum(h[4] for h in history[-2:]), "R": yday[6], "rain": [0] * 7,
                               "note": "Yesterday · station readings"}}
         else:
