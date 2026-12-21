@@ -5,10 +5,11 @@ window.Snow=(()=>{
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),st={at:0,sel:0,vis:false,t:0};
   let eyes=[],box,cv,ctx,W=350,days=[],layers=[],wave=new Float32Array(COLS),vel=new Float32Array(COLS),flakes=[],puffs=[],raf=0,last=0;
 
-  // one entry per day: measured days from the history, then today's and tomorrow's forecast
+  // one entry per day: measured days from the history, then the forecast days
   function list(){
     const past=HIST[MT].map(([d,hi,lo,ref,n,c,rain=0])=>({d,hi,lo,ref,n,c,rain,guess:MT==="lo"})),end=past.length?past[past.length-1].d:"";
-    const next=DAYS.filter(d=>d>end&&MTS[MT].days[d]&&MTS[MT].days[d].S24!=null).map(d=>{const p=MTS[MT].days[d];return{d,hi:p.T,lo:p.lo,ref:TOP,n:p.S24,c:p.C/100,rain:p.R24||0,soon:true}});
+    const m=MTS[MT],fc=[...DAYS.map(d=>[d,m.days[d]]),...Object.entries(m.ahead||{})];
+    const next=fc.filter(([d,p])=>d>end&&p&&p.S24!=null).map(([d,p])=>({d,hi:p.T,lo:p.lo,ref:TOP,n:p.S24,c:p.C/100,rain:p.R24||0,soon:true}));
     return [...past,...next];
   }
   const wet=x=>x.rain>=.1&&x.hi>32,melt=x=>x.hi>=34||wet(x);
@@ -21,11 +22,13 @@ window.Snow=(()=>{
     });
   }
   const scale=()=>Math.min(13,165/Math.max(1,total(days.length-1)));
-  const want=l=>l.i>st.at?0:l.kind==="crust"?7:Math.max(5,l.n*scale());
+  const want=l=>l.i>st.at?0:l.kind==="crust"?7:Math.max(8,l.n*scale());
   const layerAt=i=>layers.findIndex(l=>l.kind!=="crust"&&l.i===i)>=0?layers.findIndex(l=>l.kind!=="crust"&&l.i===i):layers.findIndex(l=>i>=l.i&&i<=l.to);
 
   const COLOR={dry:["#ffffff","#dcebf7"],heavy:["#cfe0ef","#adc6dc"],crust:["#ffcf70","#f0a63a"]};
-  const bump=(x,k)=>Math.sin(x*.021+k*1.9)*2.4+Math.sin(x*.047+k*3.1)*1.3;
+  const wavy=(x,k)=>Math.sin(x*.021+k*1.9)*2.4+Math.sin(x*.047+k*3.1)*1.3;
+  // thin layers follow the shape of the one below, so their edges never cross
+  const bump=(x,k)=>{let v=wavy(x,0);for(let i=0;i<k;i++)v+=(wavy(x,i+1)-v)*clamp(layers[i].h/24,0,1);return v};
   const waveAt=x=>{const p=clamp(x/W*(COLS-1),0,COLS-1.001),i=p|0;return wave[i]+(wave[i+1]-wave[i])*(p-i)};
   function tops(){let y=H-BASE;const out=[y];for(const l of layers){y-=l.h;out.push(y)}return out}
   const edge=(y,k,x)=>{const deep=clamp((H-BASE-y)/60,0,1);return y+bump(x,k)*clamp(deep*3+.4,0,1)+waveAt(x)*deep};
