@@ -5,7 +5,7 @@
 <header><div><div class="pickrow"><button type="button" id="mt" class="drop" aria-haspopup="dialog"></button><button id="fav" aria-label="Make this my mountain" title="Make this my mountain">☆</button></div><h1 id="name">Jackson Hole</h1><div id="favnote" class="sr"></div><div class="days"><button data-d="2026-12-16">Yesterday<small>Wed 16</small></button><button data-d="2026-12-17">Today<small>Thu 17</small></button><button data-d="2026-12-18" class="on">Tomorrow<small>Fri 18</small></button></div><div class="chips" id="chips"></div><p id="src"></p><div id="warn"></div></div></header>
 <nav><button class="on" data-t="p">Plan</button><button data-t="u">Mountain</button><button data-t="n">Snow</button></nav>
 <main>
-<section id="p" class="on"><div id="now"></div><h2>Your day</h2><div id="plan"></div><p class="m">Lifts can close early.</p>
+<section id="p" class="on"><div id="now"></div><div class="col"><h2>Your day</h2><div id="plan"></div><p class="m">Lifts can close early.</p>
 <details><summary>Adjust conditions</summary><div id="manual"><label>Day <input type="date" id="date"></label>
 <label><span>High at summit <b id="vT"></b></span><input type="range" id="T" min="-5" max="45" value="20"></label>
 <label><span>Sky cover <b id="vC"></b></span><input type="range" id="C" min="0" max="100" value="70"></label>
@@ -13,7 +13,7 @@
 <label><span>Days since a thaw <b id="vM"></b></span><input type="range" id="M" min="0" max="7" value="7"></label>
 <label><span>Wind <b id="vW"></b></span><input type="range" id="W" min="0" max="60" value="6"></label>
 <label>Wind from <select id="D"><option value="0">North</option><option value="45">NE</option><option value="90">East</option><option value="135">SE</option><option value="180">South</option><option value="225">SW</option><option value="247" selected>WSW</option><option value="292">WNW</option><option value="202">SSW</option><option value="270">West</option><option value="315">NW</option></select></label>
-</div></details></section>
+</div></details></div></section>
 <section id="u"><div id="scene" class="panel"></div><div id="zones"></div></section>
 <section id="n"><div id="snow"></div></section>
 <p class="m" id="upd"></p>
@@ -432,8 +432,8 @@ function snowTab(){
   const next=[...DAYS.slice(1).map(k=>[k,m.days[k]]),...Object.entries(m.ahead||{})];
   const cards=next.map(([k,x])=>{const n=snowOn(k,x),rain=x.R24||0;return `<div data-day="${k}"><small>${wd(k)} ${at(k).getDate()}</small>${icon(x,n)}<b class="${n?"":"zero"}">${n==null?"–":n+'"'}</b><span>${x.T}°</span><span>${x.W} mph</span>${rain>=.1?`<span>${rain.toFixed(1)}" rain</span>`:x.rain&&x.rain.some(Boolean)?"<span>Rain</span>":""}</div>`}).join("");
   const week=HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°</td><td>${n}"</td></tr>`).join("");
-  $("snow").innerHTML=`<h2>Snowpack</h2><div id="pack" class="panel"></div><h2 class="tot">Next ${next.length} days<b>${next.reduce((t,[k,x])=>t+(snowOn(k,x)||0),0)}"</b></h2><div class="ahead panel">${cards}</div>${m.extra}
-  <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${MT==="lo"?`<div class="m">Loon's past days are estimates.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p>`;
+  $("snow").innerHTML=`<div class="col"><h2>Snowpack</h2><div id="pack" class="panel"></div></div><div class="col"><h2 class="tot">Next ${next.length} days<b>${next.reduce((t,[k,x])=>t+(snowOn(k,x)||0),0)}"</b></h2><div class="ahead panel">${cards}</div>${m.extra}
+  <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${MT==="lo"?`<div class="m">Loon's past days are estimates.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p></div>`;
   if(window.Snow)Snow.set($("pack"));
 }
 function pickDay(d){

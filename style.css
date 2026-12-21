@@ -102,7 +102,7 @@ details summary{cursor:pointer;color:var(--acc);font-size:15px}summary::-webkit-
 .ahead{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);text-align:center}.ahead div{padding:12px 2px 14px;border-left:1px solid var(--edge)}.ahead div:first-child{border:0}.ahead .on{background:var(--deep)}
 .ahead small{display:block;font-weight:600;font-size:13px;color:var(--mute)}.ahead svg{display:block;width:30px;height:30px;margin:9px auto 5px}.ahead b{display:block;font-size:26px;color:var(--soft)}.ahead b.zero{color:var(--mute);opacity:.6}.ahead span{display:block;font-size:14px;color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td,th{padding:8px 4px 8px 0;border-bottom:1px solid var(--line);text-align:left}
-#snow details,#p>details{margin-top:24px}#manual label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}#manual input[type=range],#manual select{width:45%}
+#snow details,#p details{margin-top:24px}#manual label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}#manual input[type=range],#manual select{width:45%}
 @media(min-width:900px){main,nav{max-width:860px}header>div{max-width:824px}header{padding-bottom:70px}#mt{font-size:40px}.chips{justify-content:start;gap:56px}.chips b{font-size:40px}#scene canvas{height:420px}}
 /* readouts: evenly spaced digits */
 .chips b,.two b,.two small,.sum b,.wk em,.wk small,.ahead b,.ahead span,.tot b,.ctl output,.pick button,.place>button small{font-family:var(--num);letter-spacing:-.06em}
@@ -112,3 +112,13 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td,th{pa
 .drift{display:inline-block;font:700 12px/1 system-ui;color:#0b2c57;background:#d9ecff;border-radius:6px;padding:4px 7px;white-space:nowrap}.drift.off{color:#ffd2ae;background:none;box-shadow:inset 0 0 0 1.5px #ffd2ae}.t .drift{margin-left:10px;vertical-align:3px}
 .side,.zone{scroll-margin-top:62px}.side>summary:focus:not(:focus-visible){outline:0}
 #every{display:block;width:100%;min-height:50px;margin:18px 0 0;border-radius:14px;font:700 16px var(--big);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--edge)}[hidden]{display:none!important}
+/* computers: two columns. The phone layout above is untouched */
+@media(min-width:1000px){
+  main{max-width:1236px}nav{max-width:none;padding-left:max(18px,calc(50% - 600px));padding-right:18px}
+  header>div{max-width:1200px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 40px}.pickrow,#src{grid-column:1/-1}.days,.chips{grid-column:1}#warn{grid-column:2;grid-row:2/4;align-self:end;text-align:right}
+  #p.on,#u.on,#snow{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 36px;align-items:start}
+  #p .now h2,#p .col>h2{margin:20px 0 12px}#plan{margin-top:0}#snow h2{margin:20px 0 12px;line-height:30px}.tot b{line-height:30px}.place{margin-left:0;margin-right:0}.now .panel,.ahead.panel,#pack.panel,#scene.panel{margin-left:0;margin-right:0}
+  #scene{margin-top:20px}#zones{padding-top:20px}#zones .area:first-child .zone,#zones .area[hidden]+.area:not([hidden]) .zone{margin-top:0}
+}
+/* the mountain stays in view while its cards scroll, when the window is tall enough to hold it */
+@media(min-width:1000px) and (min-height:740px){#scene{position:sticky;top:62px}}
