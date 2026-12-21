@@ -1,9 +1,9 @@
-/* Look: dusk on snow. Round friendly type, a snowdrift curve under the sky, thin rules instead of boxes.
+/* Look: blue sky on snow. Round friendly type, a snowdrift curve under the sky, thin rules instead of boxes.
    Gold always means sun and blue always means shade. */
-:root{--bg:#f6f6fb;--ink:#231c38;--mute:#625a78;--line:#231c3822;--tint:#6b4fc717;--acc:#5f42bd;--pick:#5f42bd;--onpick:#fff;
+:root{--bg:#f5f9fd;--ink:#12263a;--mute:#53677a;--line:#12263a22;--tint:#1f74c917;--acc:#1766b3;--pick:#1766b3;--onpick:#fff;
   --sun:#ffb91f;--weak:#f3d58a;--shade:#5b78bd;--soft:#0d69ad;--mid:#0a7566;--hard:#5d6377;--wet:#b04a0c;
   --big:ui-rounded,"SF Pro Rounded","Google Sans","Nunito",system-ui,sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#17132a;--ink:#f8f5ff;--mute:#b0a7c8;--line:#ffffff20;--tint:#b9a5ff1f;--acc:#c5b5ff;--pick:#c5b5ff;--onpick:#1d1535;
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c2b;--ink:#f3f9ff;--mute:#a1b6c9;--line:#ffffff20;--tint:#8ccbff1f;--acc:#8ccbff;--pick:#8ccbff;--onpick:#0c2136;
   --shade:#6f8fd8;--soft:#93d2ff;--mid:#7be0c8;--hard:#bcc0d4;--wet:#ffa577}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}a{color:var(--acc)}
@@ -14,13 +14,13 @@ h2{font-size:25px;margin:34px 0 10px}h3{font-size:25px;margin:0}
 .m{color:var(--mute);font-size:14px}.credit{font-size:12px}
 .soft{color:var(--soft)}.mid{color:var(--mid)}.hard{color:var(--hard)}.wet{color:var(--wet)}
 
-/* top: evening sky with a snowdrift along the bottom */
-header{position:relative;color:#fff;background:linear-gradient(180deg,#2a2159 0%,#54397f 48%,#8a4f86 72%,#e58f79 90%,#f6b98c 100%);padding:14px 18px 84px}
+/* top: blue sky with a snowdrift along the bottom */
+header{position:relative;color:#fff;background:linear-gradient(180deg,#154a8c 0%,#1f66ad 45%,#3a87c8 68%,#8cc6ea 88%,#cfeaf8 100%);padding:14px 18px 84px}
 header::after{content:"";position:absolute;inset:auto 0 -1px;height:58px;background:var(--bg);-webkit-mask:var(--drift) center/100% 100% no-repeat;mask:var(--drift) center/100% 100% no-repeat;
   --drift:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 58' preserveAspectRatio='none'%3E%3Cpath d='M0 34C50 8 96 6 150 26S250 52 300 34 372 8 400 16V58H0Z'/%3E%3C/svg%3E")}
 header>div,main,nav{max-width:620px;margin:auto}
 .pickrow{display:flex;align-items:center;gap:10px}
-#mt,.zp select{appearance:none;-webkit-appearance:none;border:0;border-radius:0;background:no-repeat right 4px center/14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23a892f0' stroke-width='2.4'/%3E%3C/svg%3E");padding:4px 26px 4px 0;text-overflow:ellipsis;cursor:pointer}
+#mt,.zp select{appearance:none;-webkit-appearance:none;border:0;border-radius:0;background:no-repeat right 4px center/14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%239fd4ff' stroke-width='2.4'/%3E%3C/svg%3E");padding:4px 26px 4px 0;text-overflow:ellipsis;cursor:pointer}
 #mt{min-width:0;font-size:31px;color:#fff}#mt option,.zp option{color:#000;font:16px system-ui}
 #fav{margin-left:auto;width:44px;height:44px;color:#ffcf4a;font-size:27px;line-height:1}
 .days{display:flex;gap:22px;margin:10px 0 0}.days button{color:#fff;opacity:.75;font-size:17px;padding:8px 0;text-align:left}.days small{display:block;font:500 13px system-ui;margin-top:2px}

@@ -27,4 +27,4 @@ Tested against the live Weather Service and SNOTEL feeds on Dec 18, 2026.
 
 `snow.js` draws the snowpack on the Snow tab from each day's snowfall. It shows snow as it landed, not real depth.
 
-`style.css` holds the look: dusk colors, round type, gold for sun and blue for shade.
+`style.css` holds the look: blue sky colors, round type, gold for sun and blue for shade.
