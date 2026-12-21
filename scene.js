@@ -65,8 +65,9 @@ window.Scene=(()=>{
   }
   // where the sun is drawn: its true compass direction, and higher when it's truly higher, but lifted above the peak
   // so it always reads as sky. The light on the slopes uses the true position (sunAt), not this one.
-  // the mountain follows the sun part of the way round, so the lit sides stay toward you: how far to turn from hour a to b
-  const follow=(a,b)=>{if(still.matches)return 0;const p=sunAt(a),q=sunAt(b),d=Math.atan2(q[0],q[1])-Math.atan2(p[0],p[1]);return(d>Math.PI?d-TAU:d<-Math.PI?d+TAU:d)*.45};
+  // the mountain follows the sun part of the way round, so the lit sides stay toward you: how far to turn from hour a to b.
+  // Not once someone has turned it by hand (st.free), until they press play or pick a side
+  const follow=(a,b)=>{if(still.matches||st.free)return 0;const p=sunAt(a),q=sunAt(b),d=Math.atan2(q[0],q[1])-Math.atan2(p[0],p[1]);return(d>Math.PI?d-TAU:d<-Math.PI?d+TAU:d)*.45};
   const sunPt=h=>{const s=sunAt(h),[x,d]=rot(s[0]*ORBIT,s[1]*ORBIT);return{x:CX+x*K,y:CY-(1.34+s[2]*ORBIT*.8+d*.09)*K,d}};
   function drawTrack(){
     const path=(a,b)=>{ctx.beginPath();for(let h=a;h<b+.001;h+=.1){const p=sunPt(Math.min(h,b));h===a?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)}ctx.stroke()};
@@ -205,7 +206,7 @@ window.Scene=(()=>{
   function thumb(){if(!st.grab)el.hour.value=st.h}
   function wake(){if(!raf&&st.vis&&!still.matches)raf=requestAnimationFrame(step);else if(still.matches){st.h=st.hTo;thumb();if(st.vTo!==null)st.v=st.vTo;st.vTo=null;render()}}
 
-  function play(on){st.play=on;if(on&&st.hTo>=14.9){st.vTo=(st.vTo??st.v)+follow(st.h,9);st.hTo=st.h=9}if(on&&still.matches){st.play=false;st.hTo=st.hTo>=15?9:Math.floor(st.hTo)+1;info()}
+  function play(on){st.play=on;if(on&&st.hTo>=14.9){st.vTo=(st.vTo??st.v)+follow(st.h,9);st.hTo=st.h=9}if(on)st.free=false;if(on&&still.matches){st.play=false;st.hTo=st.hTo>=15?9:Math.floor(st.hTo)+1;info()}
     el.play.textContent=st.play?"❚❚":"▶";el.play.setAttribute("aria-label",st.play?"Pause":"Play the day");wake()}
   const names=()=>[...new Set([...all].sort((a,b)=>b.z[2]-a.z[2]).map(a=>title(a.z)))]; // highest first
   const when=h=>`${wd(day)} ${fmt(h)}`;
@@ -221,10 +222,10 @@ window.Scene=(()=>{
     el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");icons();
     el.zones.textContent=st.zone;
   }
-  function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;if(st.pick!==a.z[0]){st.run=0;spray=[]}st.pick=a.z[0];st.vTo=rad(o*45);buttons();info();wake()}
+  function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;if(st.pick!==a.z[0]){st.run=0;spray=[]}st.pick=a.z[0];st.free=false;st.vTo=rad(o*45);buttons();info();wake()}
   function pickZone(name){st.zone=name;const s=sides();st.pick=s[0].z[0];build();
     // start by looking at the middle of the sides this zone has
-    let x=0,y=0;s.forEach(a=>{x+=Math.sin(rad(a.z[1]));y+=Math.cos(rad(a.z[1]))});st.vTo=Math.atan2(x,y);buttons();info();wake()}
+    let x=0,y=0;s.forEach(a=>{x+=Math.sin(rad(a.z[1]));y+=Math.cos(rad(a.z[1]))});st.free=false;st.vTo=Math.atan2(x,y);buttons();info();wake()}
 
   function size(){const w=el.cv.clientWidth;if(!w)return;const r=Math.min(3,devicePixelRatio||1);W=w;Hh=w>700?420:360;el.cv.style.height=Hh+"px";el.cv.width=W*r;el.cv.height=Hh*r;ctx.setTransform(r,0,0,r,0,0);
     K=Math.min(W*.285,Hh*.3);CX=W/2;CY=Hh*.63;render()}
@@ -250,7 +251,7 @@ window.Scene=(()=>{
     el.cv.onpointerdown=e=>{st.touched=true;const[x,y]=xy(e),s=sunPt(st.h);drag={x,y,x0:x,y0:y,sun:Math.hypot(x-s.x,y-s.y)<32};try{el.cv.setPointerCapture(e.pointerId)}catch(_){}};
     el.cv.onpointermove=e=>{if(!drag)return;const[x,y]=xy(e);
       if(drag.sun){play(false);let b=9,m=1e9;const v=st.v;for(let h=9;h<=15;h+=.1){st.v=v+follow(st.h,h);const p=sunPt(h),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=h}}st.v=v;st.hTo=b;if(still.matches){st.h=b;info()}}
-      else if(Math.abs(x-drag.x0)>5){st.vTo=null;st.v+=(x-drag.x)*.011}
+      else if(Math.abs(x-drag.x0)>5){st.free=true;st.vTo=null;st.v+=(x-drag.x)*.011}
       drag.x=x;drag.y=y;wake()};
     el.cv.onpointerup=e=>{if(!drag)return;const[x,y]=xy(e),tap=Math.hypot(x-drag.x0,y-drag.y0)<6&&!drag.sun;drag=null;if(!tap)return;
       let best=null,m=46;for(const a of sides()){const o=oct(a.z);if(!front(o))continue;const p=pinAt(o),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;best=o}}if(best!==null)choose(best)};
@@ -270,7 +271,7 @@ window.Scene=(()=>{
     focus(f){
       const a=all.find(x=>x.z[0]===f.key)||all[0];play(false);st.hTo=f.hour;if(!mesh)st.h=f.hour;
       if(st.zone!==title(a.z)||!mesh)pickZone(title(a.z));
-      st.pick=a.z[0];st.vTo=rad(oct(a.z)*45)-follow(st.h,st.hTo);st.run=0;spray=[];buttons();info();wake();
+      st.pick=a.z[0];st.free=false;st.vTo=rad(oct(a.z)*45)-follow(st.h,st.hTo);st.run=0;spray=[];buttons();info();wake();
     },
     // the same, but chosen by the person, so it stays put
     show(f){this.focus(f);st.touched=true},st,sunPt,sunAt,sideLook,skierAt};
