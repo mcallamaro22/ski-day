@@ -45,13 +45,15 @@ main{padding:0 18px 40px}section{display:none}section.on{display:block}
 .legs>button small{font-size:18px}.legs>button strong{display:block;font-size:18px}.legs>button em{display:flex;align-items:center;gap:10px;margin-top:7px;font-style:normal;font-size:15px}
 .stop{padding:0 0 20px}.stop p{margin:0 0 4px}.stop .look{font-weight:600}
 
-/* hour by hour: one chart, not a grid of tiles */
-.hr7{position:relative;margin:14px 0 6px;text-align:center;font-variant-numeric:tabular-nums}.hr7 .r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.hr7 .hh{color:var(--mute);font-size:14px}.seg{position:relative;font-size:12px;font-weight:700;letter-spacing:-.03em;padding:9px 0 0;margin:0 1px;white-space:nowrap}.seg::before{content:"";position:absolute;inset:0 0 auto;border-radius:3px;height:5px;background:currentColor}
-.sunw{gap:4px;margin:4px 0 10px}.tile{display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:58px;border-radius:12px;padding:6px 0 5px}.tile svg{margin:auto}.tile small{font-weight:700;letter-spacing:-.02em;font-size:11.5px;line-height:1.2}
-.tile.strong{background:#ffa51f;color:#3d2200}.tile.strong svg circle{fill:#fff3b0}.tile.strong svg g{stroke:#fff}.tile.weak{background:#f7dc98;color:#3d2200}.tile.weak svg{filter:brightness(.78) saturate(1.3)}.tile.none{background:#5b78bd4d}
-.hr7 .tt{font:700 17px var(--big);margin-top:12px}.hr7 .wl{text-align:left;font-size:12px;color:var(--mute);margin-top:8px}.hr7 .ww{font-size:14px;color:var(--mute);margin-top:2px}.hr7 .ww b{color:var(--ink)}.hr7 .ww span{display:inline-block;margin-right:2px}
-.cols{position:absolute;inset:-4px 0}.cols button{height:100%;border-radius:12px}.cols button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--pick)}.tap{margin:14px 0 -6px;font-size:14px;color:var(--mute)}.mean.tip{display:none}
+/* hour by hour: one card per hour, then the snow across the hours it covers */
+.hr7{margin:14px 0 6px;text-align:center;font-variant-numeric:tabular-nums}.hr7 .r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cards{margin-bottom:10px}.cards button{display:block;overflow:hidden;border-radius:12px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff59}.cards span{display:block}
+.cards .hh{font:700 15px/1 var(--big);padding:9px 0 8px}.cards .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:56px;margin:0 1.5px}.tile small{font-weight:700;letter-spacing:-.03em;font-size:11px;line-height:1}
+.tile.strong{background:#ffa51f;color:#3d2200}.tile.strong svg circle{fill:#fff3b0}.tile.strong svg g{stroke:#fff}.tile.weak{background:#f7dc98;color:#3d2200}.tile.weak svg{filter:brightness(.78) saturate(1.3)}.tile.none{background:#4a68b8}.tile.none svg path{fill:#dbe5ff}
+.cards .tt{font:700 17px/1 var(--big);padding:10px 0 7px}.cards .ww{font-size:13px;line-height:1;color:var(--mute);padding-bottom:10px}.cards .big{color:var(--ink);font-weight:700}.ww i{display:inline-block;font-style:normal;margin-right:2px}
+.cards [aria-pressed=true]{background:#ffffff38;box-shadow:inset 0 0 0 2.5px #fff}.cards [aria-pressed=true] .tile{margin:0 2.5px}
+.seg{position:relative;font-size:12px;font-weight:700;letter-spacing:-.03em;padding:9px 0 0;white-space:nowrap}.seg::before{content:"";position:absolute;inset:0 0 auto;border-radius:3px;height:5px;background:currentColor}
+.tap{margin:14px 0 -6px;font-size:14px;color:var(--mute)}.mean.tip{display:none}
 .mean{margin:10px 0;font-size:15px}.mean.tip{color:var(--mute);font-size:14px}.mean strong{display:block;font:700 18px/1.1 var(--big);margin-bottom:6px}.mean dl{margin:0;display:grid;gap:4px}.mean dl>div{display:grid;grid-template-columns:56px 1fr}.mean dt{color:var(--mute)}.mean dd{margin:0}
 
 /* surface: zones and their sides */

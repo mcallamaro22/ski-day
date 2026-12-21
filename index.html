@@ -197,15 +197,12 @@ function detail(a,day,H,count,brief){
   shown.set(day+z[0],{a,day});
   // runs of the same thing are written once, across the hours they cover
   const segs=(f,make)=>{const g=[];for(const x of H){const l=g[g.length-1];if(l&&l.k===f(x))l.n++;else g.push({k:f(x),n:1})}return g.map(make).join("")};
-  return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><p class="tap">Tap an hour</p><div class="hr7"><div class="r hh">${H.map(x=>`<span>${x.h%12||12}</span>`).join("")}</div>
-  <div class="r sunw">${H.map((x,i)=>`<div class="tile ${lit(x.s)}">${sunIcon(x.s,x.s>.45?28:x.s>.15?22:20)}${i&&lit(H[i-1].s)===lit(x.s)?"":`<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small>`}</div>`).join("")}</div>
-  <div class="r">${segs(x=>x.n,g=>`<div class="seg ${pill(g.k)}" style="grid-column:span ${g.n}">${g.n>2?g.k:SHORT[g.k]}</div>`)}</div>
-  <div class="r tt">${H.map(x=>`<span>${Math.round(x.air)}°</span>`).join("")}</div>${hw?`<div class="wl">Wind, mph</div><div class="r ww">${hw.map(([mph,dir])=>`<div>${mph>=20?"<b>":""}<span style="transform:rotate(${dir+180}deg)">↑</span>${mph}${mph>=20?"</b>":""}</div>`).join("")}</div>`:""}
-  <div class="r cols">${H.map(x=>`<button type="button" data-hour="${x.h}" aria-pressed="false" aria-label="${fmt(x.h)}, ${sunName(x.s).toLowerCase()}, ${x.n.toLowerCase()}, ${Math.round(x.air)} degrees"></button>`).join("")}</div></div>
+  return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><p class="tap">Tap an hour</p><div class="hr7"><div class="r cards">${H.map((x,i)=>`<button type="button" data-hour="${x.h}" aria-pressed="false" aria-label="${fmt(x.h)}, ${sunName(x.s).toLowerCase()}, ${x.n.toLowerCase()}, ${Math.round(x.air)} degrees${hw?`, wind ${hw[i][0]} miles an hour`:""}"><span class="hh">${x.h%12||12}</span><span class="tile ${lit(x.s)}">${sunIcon(x.s,x.s>.45?28:x.s>.15?22:20)}${i&&lit(H[i-1].s)===lit(x.s)?"":`<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small>`}</span><span class="tt">${Math.round(x.air)}°</span>${hw?`<span class="ww${hw[i][0]>=20?" big":""}"><i style="transform:rotate(${hw[i][1]+180}deg)">↑</i>${hw[i][0]}</span>`:""}</button>`).join("")}</div>
+  <div class="r">${segs(x=>x.n,g=>`<div class="seg ${pill(g.k)}" style="grid-column:span ${g.n}">${g.n>2?g.k:SHORT[g.k]}</div>`)}</div></div>
   <div class="mean tip" aria-live="polite">${TIP}</div>
   ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}
   ${hw?"":`<div class="m">Wind: ${a.w.wind} mph from the ${dirName(a.w.dir)}.</div>`}
-  <div class="m">${z[2].toLocaleString()} ft · ${z[3]}° steep${a.sf.past?" · "+a.sf.past:""}</div>
+  <div class="m">${hw?"Wind in mph · ":""}${z[2].toLocaleString()} ft · ${z[3]}° steep${a.sf.past?" · "+a.sf.past:""}</div>
   ${rest.length&&!brief?`<div class="m">Also: ${rest.join(", ")}</div>`:""}</div>`;
 }
 const PRE_JH={"2026-12-16":{type:"Past day",T:18,C:15,S:11,W:18,D:292,note:"Yesterday · recorded weather and resort snow reports"},
