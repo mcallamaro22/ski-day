@@ -65,6 +65,8 @@ window.Scene=(()=>{
   }
   // where the sun is drawn: its true compass direction, and higher when it's truly higher, but lifted above the peak
   // so it always reads as sky. The light on the slopes uses the true position (sunAt), not this one.
+  // the mountain follows the sun part of the way round, so the lit sides stay toward you: how far to turn from hour a to b
+  const follow=(a,b)=>{if(still.matches)return 0;const p=sunAt(a),q=sunAt(b),d=Math.atan2(q[0],q[1])-Math.atan2(p[0],p[1]);return(d>Math.PI?d-TAU:d<-Math.PI?d+TAU:d)*.45};
   const sunPt=h=>{const s=sunAt(h),[x,d]=rot(s[0]*ORBIT,s[1]*ORBIT);return{x:CX+x*K,y:CY-(1.34+s[2]*ORBIT*.8+d*.09)*K,d}};
   function drawTrack(){
     const path=(a,b)=>{ctx.beginPath();for(let h=a;h<b+.001;h+=.1){const p=sunPt(Math.min(h,b));h===a?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)}ctx.stroke()};
@@ -191,10 +193,11 @@ window.Scene=(()=>{
     drawMountain(look);drawFlag(wx);drawPins(look);drawSkier(dt);
     drawWind(mph,from,dt,a.w.snow,a.sf.at(hourIx()).rain);
   }
+  function turn(a,b){const d=follow(a,b);st.v+=d;if(st.vTo!==null)st.vTo+=d}
   function step(now){
     raf=0;const dt=Math.min(.05,(now-last)/1000||0);last=now;st.t+=dt;
     if(st.play){st.hTo=Math.min(15,st.hTo+dt*.85);if(st.hTo>=15)play(false)}
-    const h0=hourIx();st.h+=(st.hTo-st.h)*Math.min(1,dt*9);thumb();if(hourIx()!==h0)info();
+    const h0=hourIx(),was=st.h;st.h+=(st.hTo-st.h)*Math.min(1,dt*9);turn(was,st.h);thumb();if(hourIx()!==h0)info();
     if(st.vTo!==null){let d=((st.vTo-st.v)%TAU+TAU*1.5)%TAU-Math.PI;st.v+=d*Math.min(1,dt*6);if(Math.abs(d)<.004)st.vTo=null}
     render(dt);wake();
   }
@@ -202,7 +205,7 @@ window.Scene=(()=>{
   function thumb(){if(!st.grab)el.hour.value=st.h}
   function wake(){if(!raf&&st.vis&&!still.matches)raf=requestAnimationFrame(step);else if(still.matches){st.h=st.hTo;thumb();if(st.vTo!==null)st.v=st.vTo;st.vTo=null;render()}}
 
-  function play(on){st.play=on;if(on&&st.hTo>=14.9)st.hTo=st.h=9;if(on&&still.matches){st.play=false;st.hTo=st.hTo>=15?9:Math.floor(st.hTo)+1;info()}
+  function play(on){st.play=on;if(on&&st.hTo>=14.9){st.vTo=(st.vTo??st.v)+follow(st.h,9);st.hTo=st.h=9}if(on&&still.matches){st.play=false;st.hTo=st.hTo>=15?9:Math.floor(st.hTo)+1;info()}
     el.play.textContent=st.play?"❚❚":"▶";el.play.setAttribute("aria-label",st.play?"Pause":"Play the day");wake()}
   const names=()=>[...new Set([...all].sort((a,b)=>b.z[2]-a.z[2]).map(a=>title(a.z)))]; // highest first
   const when=h=>`${wd(day)} ${fmt(h)}`;
@@ -246,7 +249,7 @@ window.Scene=(()=>{
     const xy=e=>{const b=el.cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
     el.cv.onpointerdown=e=>{st.touched=true;const[x,y]=xy(e),s=sunPt(st.h);drag={x,y,x0:x,y0:y,sun:Math.hypot(x-s.x,y-s.y)<32};try{el.cv.setPointerCapture(e.pointerId)}catch(_){}};
     el.cv.onpointermove=e=>{if(!drag)return;const[x,y]=xy(e);
-      if(drag.sun){play(false);let b=9,m=1e9;for(let h=9;h<=15;h+=.1){const p=sunPt(h),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=h}}st.hTo=b;if(still.matches){st.h=b;info()}}
+      if(drag.sun){play(false);let b=9,m=1e9;const v=st.v;for(let h=9;h<=15;h+=.1){st.v=v+follow(st.h,h);const p=sunPt(h),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=h}}st.v=v;st.hTo=b;if(still.matches){st.h=b;info()}}
       else if(Math.abs(x-drag.x0)>5){st.vTo=null;st.v+=(x-drag.x)*.011}
       drag.x=x;drag.y=y;wake()};
     el.cv.onpointerup=e=>{if(!drag)return;const[x,y]=xy(e),tap=Math.hypot(x-drag.x0,y-drag.y0)<6&&!drag.sun;drag=null;if(!tap)return;
@@ -267,7 +270,7 @@ window.Scene=(()=>{
     focus(f){
       const a=all.find(x=>x.z[0]===f.key)||all[0];play(false);st.hTo=f.hour;if(!mesh)st.h=f.hour;
       if(st.zone!==title(a.z)||!mesh)pickZone(title(a.z));
-      st.pick=a.z[0];st.vTo=rad(oct(a.z)*45);st.run=0;spray=[];buttons();info();wake();
+      st.pick=a.z[0];st.vTo=rad(oct(a.z)*45)-follow(st.h,st.hTo);st.run=0;spray=[];buttons();info();wake();
     },
     // the same, but chosen by the person, so it stays put
     show(f){this.focus(f);st.touched=true},st,sunPt,sunAt,sideLook,skierAt};
