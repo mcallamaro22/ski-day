@@ -65,8 +65,8 @@ def forecast(grid, day, summit, tz):
     elev_ft = p["elevation"]["value"] * 3.28084
     temp, sky, wind, wdir, snow, qpf = (hourly(p[k], tz) for k in
         ("temperature", "skyCover", "windSpeed", "windDirection", "snowfallAmount", "quantitativePrecipitation"))
-    gust, pop, vis = (hourly(p.get(k, {"values": []}), tz) for k in
-        ("windGust", "probabilityOfPrecipitation", "visibility"))
+    gust, pop, vis, level = (hourly(p.get(k, {"values": []}), tz) for k in
+        ("windGust", "probabilityOfPrecipitation", "visibility", "snowLevel"))
     wx = kinds(p["weather"], tz)
     hours = [dt.datetime.combine(day, dt.time(h)) for h in range(9, 16)]
     f = lambda c: c * 9 / 5 + 32 - (summit - elev_ft) * LAPSE
@@ -100,6 +100,7 @@ def forecast(grid, day, summit, tz):
         "temp": by_hour(temp, lambda c: round(f(c), 1)), "sky": by_hour(sky, round),
         "gust": by_hour(gust, lambda k: round(k * 0.621371)), "pop": by_hour(pop, round),
         "vis": by_hour(vis, lambda m: round(m / 1000 * 0.621371, 2)),  # miles
+        "sl": by_hour(level, lambda m: round(m * 3.28084)),  # snow level in feet; not every office gives one
         "dawn": round(dawn, 1), "sn": [round(snow[h][0] / snow[h][1] / 25.4, 2) if h in snow else None for h in hours],
     }
 

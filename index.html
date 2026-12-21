@@ -363,9 +363,21 @@ function alerts(day){
     return `<p class="alert"><a href="https://forecast.weather.gov/MapClick.php?lat=${LIVE[MT][0]}&lon=${LIVE[MT][1]}">${a.event.replace(/[<>&"]/g,"")}</a> ${when}</p>`}).join("");
 }
 // things worth knowing before you go: rain, strong wind, a morning crust, deep cold
+// lowest point you ski to, in feet
+const BASE={jh:6311,sb:7760,al:8530,lo:950};
+// where snow turns to rain, by hour, in hours when something is likely to fall and rain reaches the ski area. Uses the
+// Weather Service snow level; without one (Loon), the height where the hour's
+// temperature passes 34, and only in hours the forecast itself says rain
+function rainLine(day,w){
+  const ex=extras(day,w);if(!ex.pop)return null;
+  const at=HOURS.map((h,i)=>({h,ft:ex.sl?.[i]??(ex.rain?.[i]?TOP+(w.hours[i].t-34)/.0035:-1)})).filter((x,i)=>ex.pop[i]>=50&&x.ft>BASE[MT]+100);
+  if(!at.length)return null;
+  const ft=Math.max(...at.map(x=>x.ft)),a=at[0].h,b=at[at.length-1].h,when=at.length===7?"all day":a===b?fmt(a):`${fmt(a)} to ${fmt(b)}`;
+  return ft>=TOP-200?`Rain to the summit, ${when}`:`Rain below about ${(Math.ceil(ft/100)*100).toLocaleString()} ft, ${when}`;
+}
 function warnings(all,day,w){
   const out=[],p=MTS[MT].days[day],hi=Math.round(Math.max(...w.hours.map(o=>o.t)));
-  if(p&&p.rain&&p.rain.some(Boolean)&&hi>32)out.push("Rain during ski hours");
+  const line=rainLine(day,w);if(line)out.push(line);else if(p&&p.rain&&p.rain.some(Boolean)&&hi>32)out.push("Rain during ski hours");
   const r=all.find(a=>/^Rain/.test(a.sf.story));if(r)out.push(r.sf.story.replace(" into an ice crust under or at the surface."," to ice"));
   const hw=hourlyWind(day,w),mph=hw?Math.max(...hw.map(x=>x?x[0]:0)):w.wind,ex=extras(day,w),gust=Math.max(0,...(ex.gust||[]));
   if(gust>=40)out.push(`Gusts to ${gust} mph, upper lifts may close`);
@@ -480,7 +492,7 @@ async function liveLoad(){
     const ft=g.elevation.value*3.28084,F=c=>c*9/5+32-(top-ft)*0.0035;
     const hrs=k=>{const o={};for(const it of g[k]?.values||[]){const [st,du]=it.validTime.split("/"),m=du.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/),n=(+m[1]||0)*24+(+m[2]||0),t0=Date.parse(st);
       if(it.value!=null)for(let i=0;i<n;i++)o[t0+i*36e5]=[it.value,n]}return o};
-    const T=hrs("temperature"),K=hrs("skyCover"),W=hrs("windSpeed"),WD=hrs("windDirection"),SN=hrs("snowfallAmount"),Q=hrs("quantitativePrecipitation"),G=hrs("windGust"),PP=hrs("probabilityOfPrecipitation"),V=hrs("visibility");
+    const T=hrs("temperature"),K=hrs("skyCover"),W=hrs("windSpeed"),WD=hrs("windDirection"),SN=hrs("snowfallAmount"),Q=hrs("quantitativePrecipitation"),G=hrs("windGust"),PP=hrs("probabilityOfPrecipitation"),V=hrs("visibility"),SL=hrs("snowLevel");
     const mi=.621371,f1=v=>Math.round(v*10)/10;
     // weather type by hour, same rule as update.py: rain-type and above freezing at the summit, or freezing rain
     const RAINY=["rain","rain_showers","drizzle","freezing_rain","freezing_drizzle","thunderstorms"],WX={};
@@ -502,12 +514,12 @@ async function liveLoad(){
       const R=rainIn(t=>t>=start-24*36e5&&t<start);
       const S24=Math.round(Object.keys(SN).map(Number).filter(t=>dayOf(t)===d).reduce((a,t)=>a+SN[t][0]/SN[t][1],0)/25.4),R24=rainIn(t=>dayOf(t)===d);
       const dawn=Math.round(Object.keys(SN).map(Number).filter(t=>dayOf(t)===d&&hourOf(t)<9).reduce((a,t)=>a+SN[t][0]/SN[t][1],0)/2.54)/10;
-      return{type:"Forecast",R,S24,R24,dawn,sn:[9,10,11,12,13,14,15].map(h=>{const t=use.find(x=>hourOf(x)===h);return t&&SN[t]?Math.round(SN[t][0]/SN[t][1]/.254)/100:null}),rain,temp:by(T,v=>f1(F(v))),sky:by(K,Math.round),gust:by(G,v=>Math.round(v*mi)),pop:by(PP,Math.round),vis:by(V,v=>Math.round(v/1000*mi*100)/100),T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
+      return{type:"Forecast",R,S24,R24,dawn,sn:[9,10,11,12,13,14,15].map(h=>{const t=use.find(x=>hourOf(x)===h);return t&&SN[t]?Math.round(SN[t][0]/SN[t][1]/.254)/100:null}),rain,temp:by(T,v=>f1(F(v))),sky:by(K,Math.round),gust:by(G,v=>Math.round(v*mi)),pop:by(PP,Math.round),sl:by(SL,v=>Math.round(v*3.28084)),vis:by(V,v=>Math.round(v/1000*mi*100)/100),T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
         W:win?Math.round(W[win][0]*.621371):5,D:win&&WD[win]?(Math.round(WD[win][0]/45)*45)%360:270,wind:hw.some(Boolean)?hw:undefined}};
     const d0=today,d1=new Date(Date.parse(today+"T12:00Z")+864e5).toISOString().slice(0,10);
     for(const [d,lab] of [[d0,"Today"],[d1,"Tomorrow"]]){const x=build(d),was=MTS[id].days[d];if(x&&d===d0&&was){x.S24=Math.max(x.S24,was.S24||0);x.R24=Math.max(x.R24,was.R24||0);x.dawn=Math.max(x.dawn,was.dawn||0);
       // hours already gone are missing from the live forecast: take them from this morning's file
-      for(const k of ["temp","sky","gust","pop","vis","sn","wind"])if(x[k]&&was[k])x[k]=x[k].map((v,i)=>v??was[k][i]);
+      for(const k of ["temp","sky","gust","pop","vis","sn","sl","wind"])if(x[k]&&was[k])x[k]=x[k].map((v,i)=>v??was[k][i]);
       if(was.temp)x.T=Math.round(Math.max(...x.temp.filter(v=>v!=null)));}if(x)days[d]={...x,note:`${lab} · forecast updated ${new Date().toLocaleTimeString("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"})}`}}
     // the days after tomorrow, for the Snow tab only. Stops at the first day without a full snow forecast (Loon's office gives fewer)
     const ahead={};for(let k=2;k<5;k++){const d=new Date(Date.parse(today+"T12:00Z")+k*864e5).toISOString().slice(0,10);
