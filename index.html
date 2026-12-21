@@ -132,9 +132,15 @@ function surface(z,day,w){
   const dayHi=Math.max(...w.hours.map(x=>x.t));
   if(p&&p.R>=.1&&lapse(dayHi,TOP)>32){crust=true;recent=0;thaw=day;rained=day}
   const rainAt=h=>!!(p&&p.rain&&p.rain[h-9]),wetBy=h=>HOURS.some(k=>k<=h&&rainAt(k)&&lapse(w.hours[k-9].t,TOP)>32);
+  // wind moving loose, dry snow by hour h: 1 piles it up here, -1 strips it off, 0 no real change.
+  // Needs 2" or more of recent snow and 15 mph. Upper half of the mountain only: lower down, trees and terrain block the wind
+  const els=Z.map(x=>x[2]),upper=z[2]>=(Math.min(...els)+Math.max(...els))/2;
+  const drift=h=>upper?Math.sign(HOURS.reduce((t,k)=>{const[s,d]=windAt(k);
+    if(k>h||s<15||recent+since(k)<2||lapse(w.hours[k-9].t,TOP)>32||wetBy(k))return t;
+    const off=diff(z[1],d);return t+(off>=120?1:off<=60?-1:0)},0)):0;
   const at=h=>{
     const o=w.hours[h-9],air=lapse(o.t,TOP),warm=air+boost(day,h,o.c,windAt(h)[0]);
-    const add=since(h),top=fresh+add,loose=recent+add;let n;
+    const add=since(h),moved={"1":1.3,"-1":.6}[drift(h)]||1,top=(fresh+add)*moved,loose=(recent+add)*moved;let n; // rough shares, not measured
     // rain falling now, or earlier today, on this area: wet snow whatever was under it
     if(wetBy(h))n=warm>=44?"Slush":"Heavy, damp";
     else if(crust&&top<4)n=warm>=44?"Slush":warm>=34?"Softened":top>=1?"Dust on crust":"Frozen crust";
@@ -147,9 +153,10 @@ function surface(z,day,w){
   const t={9:at(9),12:at(12),15:at(15)};
   const story=rained?`Rain ${rained===day?"overnight":"on "+md(rained)} froze into an ice crust under or at the surface.`:thaw?`Thawed on ${md(thaw)}, so there's a crust under or at the surface.`:`No melt since the last big snowfall. About ${Math.round(total)}" has fallen here since ${md(HIST[MT][0][0])}.`;
   const past=rained?`Rained ${rained===day?"overnight":md(rained)}`:thaw?`Thawed ${md(thaw)}`:"";
-  return{at,t,story,past};
+  return{at,t,story,past,drift};
 }
 const pill=n=>KIND[n][0];
+const driftTag=(a,h)=>{const d=a.sf.drift(h);return d?`<span class="drift${d<0?" off":""}">${d>0?"Wind-loaded":"Wind-stripped"}</span>`:""};
 const SHORT={"Powder":"Powder","Softened":"Soft","Soft, chopped":"Chop","Packed powder":"Packed","Wind packed":"Wind","Heavy, damp":"Damp","Firm hard pack":"Hard","Slush":"Slush","Frozen crust":"Crust","Dust on crust":"Dust"};
 function sunLine(H){
   const w=H.filter(x=>isSnow(x.k));if(w.length)return `Snowing ${w.length===H.length?"all day":`from ${fmt(w[0].h)} to ${fmt(w[w.length-1].h)}`}`;
@@ -190,7 +197,7 @@ const startDay=(id,fallback)=>{const c=clock(id).date,i=DAYS.indexOf(c);return i
 const closeText=z=>{const[h,m]=closes(z);return `${h%12||12}:${String(m).padStart(2,"0")} pm`};
 function areaCard(a,day,ownLift){
   const z=a.z,H=hoursOf(a,day);
-  return `<details class="side place" ${keep("s"+z[0])}><summary><div><b class="t">${side(z)}</b><div class="runs">${runsOf(z)||z[0]}</div>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}</div><span class="more"></span>${strip(a,day,H)}</summary>${detail(a,day,H,3)}</details>`;
+  return `<details class="side place" ${keep("s"+z[0])}><summary><div><b class="t">${side(z)}${driftTag(a,15)}</b><div class="runs">${runsOf(z)||z[0]}</div>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}</div><span class="more"></span>${strip(a,day,H)}</summary>${detail(a,day,H,3)}</details>`;
 }
 // what each snow word means, in one line
 const TIP="";
@@ -251,11 +258,11 @@ const rated=(day,w)=>Z.map(z=>{const s=score(z,w,day);return{z,s,w,sf:surface(z,
 // how good an area is at one hour: snow first, then sun, height early on, and wind
 function rate(a,h,day){
   const f=a.sf.at(h),hw=hourlyWind(day,a.w),mph=hw?hw[h-9][0]:a.w.wind;
-  return KIND[f.n][1]*10+Math.min(1,sun(day,h,a.z[1],a.z[3]))*6+(h<11?(a.z[2]-8000)/1000*1.5:0)-(a.s[h-9].hit?5:0)-(mph>=20&&a.z[2]>=10000?3:0);
+  return KIND[f.n][1]*10+Math.min(1,sun(day,h,a.z[1],a.z[3]))*6+(h<11?(a.z[2]-8000)/1000*1.5:0)-(a.s[h-9].hit?5:0)+(a.sf.drift(h)>0?4:a.sf.drift(h)<0&&!a.s[h-9].hit?-4:0)-(mph>=20&&a.z[2]>=10000?3:0);
 }
 function why(a,h,day){
   const f=a.sf.at(h);
-  return `<div class="glance">${dirTag(a.z)}${skyIcon(a,day,h,26)}<b class="${pill(f.n)}">${f.n}</b>${f.rain?'<b class="soft">Rain</b>':""}</div>`;
+  return `<div class="glance">${dirTag(a.z)}${skyIcon(a,day,h,26)}<b class="${pill(f.n)}">${f.n}</b>${f.rain?'<b class="soft">Rain</b>':""}${driftTag(a,h)}</div>`;
 }
 const surfIcon=n=>icon({"Powder":"fresh","Softened":"sun","Slush":"slush","Heavy, damp":"heavy","Frozen crust":"crust","Wind packed":"wind"}[n]||"packed");
 let stop={};
@@ -267,7 +274,7 @@ function dayPlan(all,day){
   const card=({a,h})=>`${test}<p class="look">${runsOf(a.z)}</p><p class="m">${liftLine(a.z)}</p>${detail(a,day,hoursOf(a,day),3,true)}`;
   // all closed until you tap one; it stays open until the day or mountain changes
   if(stop.key!==MT+day)stop={key:MT+day,i:-1};
-  $("plan").innerHTML=`<div class="legs">${legs.map(({a,h})=>{const n=a.sf.at(h).n,k=skyLit(a,day,h);return `<div class="place"><button type="button"><i class="${k}"></i><small>${h%12||12}–${(h+2)%12||12}</small><div><strong>${title(a.z)}</strong><em>${dirTag(a.z)}${skyIcon(a,day,h,20)}<b class="${pill(n)}">${SHORT[n]}</b></em></div><span class="more"></span></button></div>`}).join("")}</div>`;
+  $("plan").innerHTML=`<div class="legs">${legs.map(({a,h})=>{const n=a.sf.at(h).n,k=skyLit(a,day,h);return `<div class="place"><button type="button"><i class="${k}"></i><small>${h%12||12}–${(h+2)%12||12}</small><div><strong>${title(a.z)}</strong><em>${dirTag(a.z)}${skyIcon(a,day,h,20)}<b class="${pill(n)}">${SHORT[n]}</b>${driftTag(a,h+1)}</em></div><span class="more"></span></button></div>`}).join("")}</div>`;
   // the open stop's details sit right under it
   const tabs=[...$("plan").querySelectorAll(".place>button")],body=document.createElement("div");body.className="stop";
   const open=i=>{stop.i=i;tabs.forEach((b,k)=>b.setAttribute("aria-expanded",k===i));if(i<0)return body.remove();body.innerHTML=card(legs[i]);tabs[i].after(body)};

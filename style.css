@@ -51,7 +51,7 @@ main{padding:0 18px 40px}#plan{margin-top:14px}section{display:none}section.on{d
 /* the day's three stops */
 .place>button{display:grid;grid-template-columns:6px 50px 1fr auto;gap:0 14px;align-items:center;width:100%;text-align:left;padding:16px 0}
 .place>button>i{align-self:stretch;border-radius:4px;margin:3px 0}.strong{background:var(--sun)}.weak{background:var(--weak)}.none{background:var(--shade)}.snows{background:#c6d6e8}.snowh{background:#5b7894}
-.place>button small{font-size:18px}.place>button strong{display:block;font-size:18px}.place>button em{display:flex;align-items:center;gap:10px;margin-top:7px;font-style:normal;font-size:15px}
+.place>button small{font-size:18px}.place>button strong{display:block;font-size:18px}.place>button em{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:7px;font-style:normal;font-size:15px}
 .stop{padding:14px 0 16px;border-top:1px solid var(--line)}.stop p{margin:0 0 4px}.stop .look{font-weight:600}
 
 /* hour by hour: one strip of sky and one temperature line, with a see-through button per hour on top */
@@ -95,3 +95,5 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td,th{pa
 .chips b,.two b,.two small,.sum b,.wk em,.wk small,.ahead b,.ahead span,.tot b,.ctl output,.pick button,.place>button small{font-family:var(--num);letter-spacing:-.06em}
 .chips b{font-size:29px}.two b{font-size:30px}.two{font-variant-numeric:tabular-nums}.two div{position:relative}.dial{position:absolute;right:12px;top:12px;width:46px;height:46px;color:var(--mute)}.mean dd{font-variant-numeric:tabular-nums}.ahead span{font-size:12.5px}.place>button small{font-size:16px;white-space:nowrap}
 @media(min-width:900px){.chips b{font-size:38px}}
+/* where wind piles snow up or strips it off */
+.drift{display:inline-block;font:700 12px/1 system-ui;color:#0b2c57;background:#d9ecff;border-radius:6px;padding:4px 7px;white-space:nowrap}.drift.off{color:#ffd2ae;background:none;box-shadow:inset 0 0 0 1.5px #ffd2ae}.t .drift{margin-left:10px;vertical-align:3px}
