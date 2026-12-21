@@ -339,7 +339,7 @@ def group(mid, runs, lifts):
                           "elev": round(sum(r["elev"] * x for r, x in zip(rs, w)) / sum(w), -1),
                           "steep": round(median([r["steep"] for r in rs])),
                           "lift": zn.get("ride") or max(allowed, key=allowed.get), "share": total(rs) / whole,
-                          "runs": [named[k] for k in sorted(named, key=lambda k: ("woods" in k or "glade" in k, -size[k]))][:4]})
+                          "runs": [named[k] for k in sorted(named, key=lambda k: ("woods" in k or "glade" in k, -size[k]))][:10]})
     return areas
 
 

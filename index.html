@@ -9,7 +9,7 @@ header{background:linear-gradient(160deg,#0d3a5c,#1c7fb0);color:#fff;padding:18p
 header>div,main{max-width:560px;margin:auto}h1{font-size:24px;margin:0}header p{margin:2px 0 10px;opacity:.85;font-size:13px}
 .days{display:flex;gap:6px;margin:10px 0 6px}.days button{flex:1;border:0;border-radius:10px;padding:7px;background:#ffffff22;color:#fff;font:600 14px system-ui}.days small{display:block;font-weight:400;opacity:.8}.days button.on{background:#fff;color:#0d3a5c}
 .pickrow{display:flex;gap:8px}#mt{flex:1;font:600 16px system-ui;padding:10px 12px;border-radius:12px;border:0;background:#ffffff2e;color:#fff}#mt option{color:#000}#fav{width:46px;border:0;border-radius:12px;background:#ffffff2e;color:#ffd24a;font-size:24px;line-height:1}#favnote{color:#fff;opacity:.85;min-height:16px;font-size:12px;margin-top:2px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-.credit{font-size:11px}.zone{margin:22px 0 0}.zone h3{margin:0;font-size:19px}#zones .t{display:block}.look{font-weight:600;font-size:13px}.now span.look{display:block;margin:2px 0}#warn p{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#ffd24a;color:#3a2a00;font-size:13px;font-weight:600}
+.credit{font-size:11px}details.c>summary{color:var(--ink);font-size:inherit;margin:0;list-style:none}details.c>summary::-webkit-details-marker{display:none}details.c .line{font-size:14px}.more{display:block;color:var(--acc);font-size:13px;font-weight:600;margin-top:8px}.more::after{content:"Hour by hour ▾"}details[open]>summary .more::after{content:"Close ▴"}.det{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.det .m{margin-top:6px}.hrs button{color:var(--ink);display:block;width:100%;border:0;border-radius:6px;padding:0;min-height:34px;margin:2px 0;font:700 11px system-ui;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.hrs button.on{outline:2px solid var(--acc)}.mean{margin:4px 0 8px;font-size:13px}.mean.tip{color:var(--mute)}.zone{margin:22px 0 0}.zone h3{margin:0;font-size:19px}#zones .t{display:block}.look{font-weight:600;font-size:13px}.now span.look{display:block;margin:2px 0}#warn p{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#ffd24a;color:#3a2a00;font-size:13px;font-weight:600}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.chips span{background:#ffffff22;border-radius:10px;padding:6px 2px;font-size:12px}.chips b{display:block;font-size:17px}
 nav{position:sticky;top:0;background:var(--bg);display:flex;gap:6px;max-width:560px;margin:auto;padding:10px 12px;z-index:2}
 nav button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px;font:600 14px system-ui}
@@ -191,16 +191,35 @@ const liftsDone=id=>clock(id).min>=Math.max(...MTS[id].zones.map(z=>closeMin(id,
 const startDay=(id,fallback)=>{const c=clock(id).date,i=DAYS.indexOf(c);return i<0?fallback:liftsDone(id)&&DAYS[i+1]?DAYS[i+1]:c};
 const closeText=z=>{const[h,m]=closes(z);return `${h%12||12}:${String(m).padStart(2,"0")} pm`};
 function areaCard(a,day,ownLift){
-  const z=a.z,f=a.sf,hw=hourlyWind(day,a.w),t=sunTimes(z,day),H=HOURS.map(h=>({h,...f.at(h),s:sun(day,h,z[1],z[3])*(1-.75*a.w.hours[h-9].c)}));
+  const z=a.z,H=hoursOf(a,day);
   const runs=[];for(const x of H){const r=runs[runs.length-1];if(r&&r.n===x.n)r.b=x.h;else runs.push({n:x.n,a:x.h,b:x.h})}
   const line=runs.length===1?`${runs[0].n} all day.`:runs.map((r,i)=>i?`${r.n.toLowerCase()} from ${fmt(r.a)}`:`${r.n} at first`).join(", then ")+".";
-  const peak=Math.round(Math.max(...H.map(x=>x.warm)));
-  return `<div class="c"><div class="h">${sunIcon(t?sun(day,t.peak-.5,z[1],z[3]):0,30)}<div><b class="t">${side(z)}</b><strong>${z[5]&&z[5].length?z[5].join(", "):z[0]}</strong><div class="m">${z[2].toLocaleString()} ft${ownLift?` · ${liftLine(z)}`:""}</div></div></div>
-  <p class="line">${sunLine(H)}.<br>${line}</p>
-  <div class="hrs">${H.map(x=>`<div><span>${x.h%12||12}</span><i class="tile ${x.s>.45?"strong":x.s>.15?"weak":"none"}">${sunIcon(x.s,x.s>.45?30:x.s>.15?18:20)}<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small></i><b class="${pill(x.n)}">${SHORT[x.n]}</b><em>${Math.round(x.air)}°</em>${hw?windCell(...hw[x.h-9]):""}</div>`).join("")}</div>
+  return `<details class="c" ${keep("s"+z[0])}><summary><div class="h">${sunIcon(Math.max(...H.map(x=>x.s)),30)}<div><b class="t">${side(z)}</b><strong>${z[5]&&z[5].length?z[5].slice(0,4).join(", "):z[0]}</strong>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}</div></div>
+  <p class="line">${sunLine(H)}.<br>${line}</p><span class="more"></span></summary>${detail(a,day,H,4)}</details>`;
+}
+// what each snow word means, in one line
+const MEANS={"Powder":"Fresh, light snow that hasn't been packed down.","Soft, chopped":"New snow that's been skied up. Soft, but bumpy in places.","Packed powder":"Smooth, firm-but-grippy snow. Easy to turn on.","Wind packed":"Wind has pressed the snow firm. It can grab or feel uneven.","Softened":"Crust or firm snow that has warmed up enough to be soft on top.","Heavy, damp":"Warm or wet snow. Slow and tiring to turn in.","Slush":"Very wet, sloppy snow. Slow and sticky.","Firm hard pack":"Old snow packed hard. Fast, with less grip.","Frozen crust":"Thawed or rained on, then froze hard. Loud and slick until it softens."};
+const TIP="Tap a snow word to see what it means.";
+// cards stay open when the page redraws
+const opened=new Set(),keep=k=>`data-k="${k.replace(/"/g,"&quot;")}"${opened.has(k)?" open":""}`;
+document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.k&&d.isConnected)opened[d.open?"add":"delete"](d.dataset.k)},true);
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-word]");if(!b)return;
+  const box=b.closest(".det"),m=box.querySelector(".mean"),was=b.classList.contains("on");
+  box.querySelectorAll("[data-word]").forEach(x=>x.classList.toggle("on",!was&&x.dataset.word===b.dataset.word));
+  m.classList.toggle("tip",was);m.textContent=was?TIP:`${b.dataset.word}: ${MEANS[b.dataset.word]}`;
+});
+const hoursOf=(a,day)=>HOURS.map(h=>({h,...a.sf.at(h),s:sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c)}));
+// the part that opens: hour by hour, why the snow is like that, height and the rest of the runs
+function detail(a,day,H,shown){
+  const z=a.z,hw=hourlyWind(day,a.w),peak=Math.round(Math.max(...H.map(x=>x.warm))),rest=(z[5]||[]).slice(shown);
+  return `<div class="det"><div class="hrs">${H.map(x=>`<div><span>${x.h%12||12}</span><i class="tile ${x.s>.45?"strong":x.s>.15?"weak":"none"}">${sunIcon(x.s,x.s>.45?30:x.s>.15?18:20)}<small>${x.s>.45?"Strong":x.s>.15?"Weak":"Shade"}</small></i><button class="${pill(x.n)}" data-word="${x.n}">${SHORT[x.n]}</button><em>${Math.round(x.air)}°</em>${hw?windCell(...hw[x.h-9]):""}</div>`).join("")}</div>
+  <p class="mean tip" aria-live="polite">${TIP}</p>
   ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}
   ${hw?"":`<div class="m">Wind: ${a.w.wind} mph from the ${dirName(a.w.dir)}.</div>`}
-  <div class="m">Snow warms to about ${peak}° at most. ${f.story}</div></div>`;
+  <div class="m">${a.sf.story} Snow warms to about ${peak}° at most.</div>
+  <div class="m">About ${z[2].toLocaleString()} ft, ${z[3]}° steep.</div>
+  ${rest.length?`<div class="m">Also here: ${rest.join(", ")}.</div>`:""}</div>`;
 }
 const PRE_JH={"2026-12-16":{type:"Past day",T:18,C:15,S:11,W:18,D:292,note:"Yesterday · recorded weather and resort snow reports"},
 "2026-12-17":{type:"Forecast + report",T:16,C:50,S:7,W:14,D:292,note:"Today · this morning's forecast and report. Not live"},
@@ -235,7 +254,7 @@ function dayPlan(all,day){
   const ways=legs.map(l=>dirName(l.a.z[1])).filter((d,i,x)=>d!==x[i-1]);
   const head=ways.length>1?`Start on ${ways[0]}-facing snow, then go ${ways.slice(1).join(", then ")}.`:`Stick with ${ways[0]}-facing snow all day.`;
   const test=MTS[MT].days[day]?.test?`<p class="m">The hourly wind in this plan is made-up test numbers.</p>`:"";
-  return `<p class="line">${head}</p>${test}`+legs.map(({a,h})=>`<div class="c"><b class="t">${fmt(h)} – ${fmt(h+2)}</b><div class="h">${surfIcon(a.sf.at(h).n)}<div><strong>${title(a.z)}</strong><div class="look">${side(a.z)}. ${look(a.z)}</div><div class="m">${a.z[2].toLocaleString()} ft. ${why(a,h,day)}</div><div class="m">${a.z[4]?`Take the ${liftName(a.z[4])}. It closes`:"Lift closes"} about ${closeText(a.z)}. <a href="${LIFTS[MT].page}">Check live status</a></div></div></div></div>`).join("");
+  return `<p class="line">${head}</p>${test}`+legs.map(({a,h})=>`<details class="c" ${keep("p"+a.z[0])}><summary><b class="t">${fmt(h)} – ${fmt(h+2)}</b><div class="h">${surfIcon(a.sf.at(h).n)}<div><strong>${title(a.z)}</strong><div class="look">${side(a.z)}. ${look(a.z)}</div><div class="m">${why(a,h,day)}</div><div class="m">${a.z[4]?`Take the ${liftName(a.z[4])}. It closes`:"Lift closes"} about ${closeText(a.z)}. <a href="${LIFTS[MT].page}">Check live status</a></div></div></div><span class="more"></span></summary>${detail(a,day,hoursOf(a,day),3)}</details>`).join("");
 }
 // "right now": follows the clock in mountain time unless an hour is tapped
 let pickHour=null;
