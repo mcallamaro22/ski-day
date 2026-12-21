@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jackson Hole: Where and When</title>
 <link rel="stylesheet" href="style.css"></head><body>
-<header><div><div class="pickrow"><select id="mt" aria-label="Mountain"></select><button id="fav" aria-label="Make this my mountain" title="Make this my mountain">☆</button></div><h1 id="name">Jackson Hole</h1><div id="favnote" class="sr"></div><div class="days"><button data-d="2026-12-16">Yesterday<small>Wed 16</small></button><button data-d="2026-12-17">Today<small>Thu 17</small></button><button data-d="2026-12-18" class="on">Tomorrow<small>Fri 18</small></button></div><div class="chips" id="chips"></div><p id="src"></p><div id="warn"></div></div></header>
+<header><div><div class="pickrow"><button type="button" id="mt" class="drop" aria-haspopup="dialog"></button><button id="fav" aria-label="Make this my mountain" title="Make this my mountain">☆</button></div><h1 id="name">Jackson Hole</h1><div id="favnote" class="sr"></div><div class="days"><button data-d="2026-12-16">Yesterday<small>Wed 16</small></button><button data-d="2026-12-17">Today<small>Thu 17</small></button><button data-d="2026-12-18" class="on">Tomorrow<small>Fri 18</small></button></div><div class="chips" id="chips"></div><p id="src"></p><div id="warn"></div></div></header>
 <nav><button class="on" data-t="p">Plan</button><button data-t="u">Mountain</button><button data-t="n">Snow</button></nav>
 <main>
 <section id="p" class="on"><div id="now"></div><h2>Your day</h2><div id="plan"></div><p class="m">Lifts can close early.</p>
@@ -19,6 +19,7 @@
 <p class="m">Estimates only, not avalanche advice. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">avalanche center</a> and ski patrol.</p>
 <p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
 </main>
+<dialog id="sheet" aria-labelledby="sheetname"></dialog>
 <script src="zones.js" onerror="void 0"></script>
 <script src="data.js" onerror="void 0"></script>
 <script src="scene.js" onerror="void 0"></script>
@@ -411,7 +412,7 @@ function pickDay(d){
   document.querySelectorAll("button[data-d]").forEach(e=>e.classList.toggle("on",e.dataset.d===d));document.querySelectorAll("[data-day]").forEach(e=>e.classList.toggle("on",e.dataset.day===d));draw();if(window.Snow)Snow.pick(d);
 }
 function pickMountain(id){
-  MT=id;const m=MTS[id];Z=m.zones;LAT=m.lat;TOP=m.top;NOON=m.noon||12.45;pickHour=null;$("mt").value=id;showFav();$("name").textContent=m.name;
+  MT=id;const m=MTS[id];Z=m.zones;LAT=m.lat;TOP=m.top;NOON=m.noon||12.45;pickHour=null;$("mt").textContent=m.name;showFav();$("name").textContent=m.name;
     $("avy").href={jh:"https://bridgertetonavalanchecenter.org",lo:"https://www.loonmtn.com/mountain-report"}[id]||"https://utahavalanchecenter.org/forecast/salt-lake";snowTab();pickDay($("date").value in m.days?$("date").value:DAYS[2]);}
 const D=window.DATA;
 // made-up hourly wind (9 am to 3 pm) to try the feature before real data is hooked up
@@ -437,10 +438,17 @@ const getFav=()=>{try{return localStorage.getItem("fav")||favMem}catch(e){return
 const setFav=v=>{favMem=v;try{v?localStorage.setItem("fav",v):localStorage.removeItem("fav")}catch(e){}};
 function showFav(){const f=getFav();
   $("fav").textContent=f===MT?"★":"☆";
-  $("favnote").textContent=f===MT?"Your mountain. It opens here.":f?"":"Tap the star to open here every time.";
-  [...$("mt").options].forEach(o=>o.textContent=MTS[o.value].name+(o.value===f?" ★":""));}
-$("mt").innerHTML=["jh","sb","al","lo"].filter(k=>MTS[k]).map(k=>`<option value="${k}">${MTS[k].name}</option>`).join("");
-$("mt").onchange=()=>pickMountain($("mt").value);
+  $("favnote").textContent=f===MT?"Your mountain. It opens here.":f?"":"Tap the star to open here every time.";}
+// the pick-one panel behind both dropdowns. rows: [value, what to show]
+function openSheet(title,rows,now,pick){
+  const d=$("sheet");
+  d.innerHTML=`<div class="sh"><h2 id="sheetname">${title}</h2><button type="button" class="x" aria-label="Close">✕</button></div><div class="opts">${rows.map(([v,html],i)=>`<button type="button" data-i="${i}"${v===now?' aria-current="true"':""}>${html}</button>`).join("")}</div>`;
+  d.onclick=e=>{const b=e.target.closest("[data-i]");if(b){d.close();pick(rows[b.dataset.i][0])}else if(e.target===d||e.target.closest(".x"))d.close()};
+  d.showModal();(d.querySelector("[aria-current]")||d.querySelector("[data-i]")).focus();
+}
+$("mt").onclick=()=>{const day=$("date").value,f=getFav();
+  openSheet(wd(day)+" "+at(day).getDate(),["jh","sb","al","lo"].filter(k=>MTS[k]).map(k=>{const p=MTS[k].days[day];
+    return[k,`<strong>${MTS[k].name}${k===f?' <i aria-label="your mountain">★</i>':""}</strong>${p?`<span><b>${Math.round(p.T)}°</b>high</span><span><b>${p.S}"</b>snow, 48 h</span>`:""}`]}),MT,pickMountain)};
 $("fav").onclick=()=>{setFav(getFav()===MT?null:MT);showFav()};
 document.querySelectorAll("#manual input,#manual select").forEach(e=>e.oninput=draw);
 {const first=MTS[getFav()]?getFav():"jh";$("date").value=startDay(first,DAYS[2]);pickMountain(first)}

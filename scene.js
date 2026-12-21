@@ -204,6 +204,7 @@ window.Scene=(()=>{
 
   function play(on){st.play=on;if(on&&st.hTo>=14.9)st.hTo=st.h=9;if(on&&still.matches){st.play=false;st.hTo=st.hTo>=15?9:Math.floor(st.hTo)+1;info()}
     el.play.textContent=st.play?"❚❚":"▶";el.play.setAttribute("aria-label",st.play?"Pause":"Play the day");wake()}
+  const names=()=>[...new Set([...all].sort((a,b)=>b.z[2]-a.z[2]).map(a=>title(a.z)))]; // highest first
   const when=h=>`${wd(day)} ${fmt(h)}`;
   function info(){
     const a=cur();if(!a)return;icons();const h=hourIx(),f=a.sf.at(h),s=strength(a,h),[mph,from]=windNow(),off=diff(a.z[1],from);
@@ -215,7 +216,7 @@ window.Scene=(()=>{
     b.innerHTML=(snowing(day,a.w,hourIx())?SNOWS(18,snowing(day,a.w,hourIx())):sunIcon(s,18))+t;b.setAttribute("aria-label",`${t}, ${snowing(day,a.w,hourIx())?["","light snow","heavy snow"][snowing(day,a.w,hourIx())]:s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
   function buttons(){
     el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");icons();
-    el.zones.value=st.zone;
+    el.zones.textContent=st.zone;
   }
   function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;if(st.pick!==a.z[0]){st.run=0;spray=[]}st.pick=a.z[0];st.vTo=rad(o*45);buttons();info();wake()}
   function pickZone(name){st.zone=name;const s=sides();st.pick=s[0].z[0];build();
@@ -226,8 +227,8 @@ window.Scene=(()=>{
     K=Math.min(W*.285,Hh*.3);CX=W/2;CY=Hh*.63;render()}
   function setup(){
     const box=document.getElementById("scene");
-    box.innerHTML=`<label class="zp"><select aria-label="Part of the mountain"></select></label><div class="pic"><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><button type="button" class="ride"></button></div><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f;box-shadow:0 0 0 1px #a9c6e4"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="any" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
-    Object.assign(el,{zones:box.querySelector(".zp select"),cv:box.querySelector("canvas"),play:box.querySelector(".play"),hour:box.querySelector("input"),out:box.querySelector("output"),sides:box.querySelector(".sd"),info:box.querySelector(".info")});
+    box.innerHTML=`<div class="zp"><button type="button" class="drop" aria-haspopup="dialog"></button></div><div class="pic"><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><button type="button" class="ride"></button></div><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f;box-shadow:0 0 0 1px #a9c6e4"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="any" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
+    Object.assign(el,{zones:box.querySelector(".zp .drop"),cv:box.querySelector("canvas"),play:box.querySelector(".play"),hour:box.querySelector("input"),out:box.querySelector("output"),sides:box.querySelector(".sd"),info:box.querySelector(".info")});
     ctx=el.cv.getContext("2d");
     el.play.onclick=()=>{st.touched=true;play(!st.play)};el.hour.oninput=()=>{st.touched=true;play(false);st.hTo=+el.hour.value;wake();if(still.matches)info()};
     el.hour.onpointerdown=()=>{st.grab=true};
@@ -241,7 +242,7 @@ window.Scene=(()=>{
     let saved;try{saved=localStorage.getItem("ride")}catch(e){}ride(saved==="board"?"board":"ski");
     rb.onclick=()=>{ride(st.ride==="board"?"ski":"board");try{localStorage.setItem("ride",st.ride)}catch(_){}};
     el.sides.onclick=e=>{const b=e.target.closest("button");if(b)st.touched=true;if(b)choose(+b.dataset.s)};
-    el.zones.onchange=()=>{st.touched=true;pickZone(el.zones.value)};
+    el.zones.onclick=()=>openSheet(MTS[MT].name,names().map(n=>[n,`<strong>${n}</strong><em>${all.filter(a=>title(a.z)===n).map(a=>dirTag(a.z)).join("")}</em>`]),st.zone,n=>{st.touched=true;pickZone(n)});
     const xy=e=>{const b=el.cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
     el.cv.onpointerdown=e=>{st.touched=true;const[x,y]=xy(e),s=sunPt(st.h);drag={x,y,x0:x,y0:y,sun:Math.hypot(x-s.x,y-s.y)<32};try{el.cv.setPointerCapture(e.pointerId)}catch(_){}};
     el.cv.onpointermove=e=>{if(!drag)return;const[x,y]=xy(e);
@@ -259,10 +260,8 @@ window.Scene=(()=>{
     // f = {key, hour}: the side and hour to open on
     set(list,d,f){
       if(!ctx)setup();all=list;const fresh=mt!==MT||day!==d;day=d;mt=MT;
-      const names=[...new Set([...list].sort((a,b)=>b.z[2]-a.z[2]).map(a=>title(a.z)))];
-      el.zones.innerHTML=names.map(n=>`<option>${n.replace(/&/g,"&amp;")}</option>`).join("");
       if(fresh)st.touched=false;
-      if(fresh||!st.touched||!names.includes(st.zone))this.focus(f);
+      if(fresh||!st.touched||!names().includes(st.zone))this.focus(f);
       else{if(!sides().some(a=>a.z[0]===st.pick))st.pick=sides()[0].z[0];buttons();info();wake()}
     },
     focus(f){
