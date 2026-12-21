@@ -367,13 +367,13 @@ window.Scene=(()=>{
       const m=real();
       if(two&&fingers.size===2&&m){ // two fingers: pinch to zoom, twist to turn, both up or down to tilt
         const n=pair(),g=Terrain.pick(m,view(),two.x,two.y);byHand();st.cam.k=clamp(st.cam.k*n.d/two.d,least(),1400);
-        st.v+=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));st.cam.t=clamp(st.cam.t+(n.y-two.y)*.0045,rad(22),rad(84));hold(g,n.x,two.y);two=n;wake();return}
+        st.v-=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));st.cam.t=clamp(st.cam.t+(n.y-two.y)*.0045,rad(22),rad(84));hold(g,n.x,two.y);two=n;wake();return}
       if(!drag)return;const[x,y]=xy(e);
       if(drag.sun){play(false);let b=9,m=1e9;const v=st.v;for(let h=9;h<=15;h+=.1){st.v=v+follow(st.h,h);const p=sunPt(h),d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=h}}st.v=v;st.hTo=b;if(still.matches){st.h=b;info()}}
       else if(m){if(!drag.on&&Math.hypot(x-drag.x0,y-drag.y0)<6)return;
         if(!drag.on){drag.on=true;drag.g=Terrain.pick(m,view(),W/2,view().y)}
         const dx=x-drag.x,dy=y-drag.y;byHand();
-        if(drag.turn){st.v+=dx*.009;st.cam.t=clamp(st.cam.t+dy*.006,rad(22),rad(84));hold(drag.g,W/2,view().y)}
+        if(drag.turn){st.v-=dx*.009;st.cam.t=clamp(st.cam.t+dy*.006,rad(22),rad(84));hold(drag.g,W/2,view().y)}
         else{slide(dx,dy);const s=Math.max(8,e.timeStamp-drag.at)/1000;drag.v=[drag.v[0]*.6+dx/s*.4,drag.v[1]*.6+dy/s*.4]}
         drag.at=e.timeStamp}
       else if(Math.abs(x-drag.x0)>5){st.free=true;st.vTo=null;st.v+=(x-drag.x)*.011}

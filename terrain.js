@@ -48,7 +48,7 @@ window.Terrain=(()=>{
     for(const s of[...runs,...lifts])for(const p of s.q){const u=Math.round((p[0]+X)/c),v=Math.round((p[1]+Y)/c),w=Math.ceil(.22/c);
       for(let j=Math.max(0,v-w);j<=Math.min(ny-1,v+w);j++)for(let i=Math.max(0,u-w);i<=Math.min(nx-1,u+w);i++){const d=Math.hypot(i*c-X-p[0],j*c-Y-p[1]),k=j*nx+i;if(d<near[k])near[k]=d}}
     // which side each spot belongs to: the one with the most runs around it
-    const most=new Float32Array(nx*ny),side=Array(nx*ny).fill([0,0,1]),own=[],R=Math.max(1,Math.round(.1/c));
+    const most=new Float32Array(nx*ny),flat=[0,0,1],side=Array(nx*ny).fill(flat),own=[],R=Math.max(1,Math.round(.1/c));
     zones.forEach((z,q)=>{const f=z[1]*Math.PI/180,s=z[3]*Math.PI/180,g=own[q]=[Math.sin(f)*Math.sin(s),Math.cos(f)*Math.sin(s),Math.cos(s)],hit=[];
       let x0=nx,x1=0,y0=ny,y1=0;for(const r of runs)if(r.area===q)for(const p of r.q){const i=Math.round((p[0]+X)/c),j=Math.round((p[1]+Y)/c);hit.push(i,j);x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j)}
       if(!hit.length)return;
@@ -59,6 +59,10 @@ window.Terrain=(()=>{
       for(let j=0;j<l;j++)for(let i=0;i<w;i++){const v=a[j*w+i],k=(j+y0)*nx+i+x0;if(v>most[k]){most[k]=v;side[k]=g}}});
     // a side always outvoted by its neighbors still gets the ground its runs are on
     zones.forEach((z,q)=>{if(!side.includes(own[q]))for(const r of runs)if(r.area===q)for(const p of r.q)side[Math.round((p[1]+Y)/c)*nx+Math.round((p[0]+X)/c)]=own[q]});
+    // round off the borders between sides, so sun and shade meet in smooth curves
+    {let f=[0,1,2,3].map(q=>Float32Array.from(side,g=>g===flat?0:q<3?g[q]:1));const r=Math.max(2,Math.round(.075/c)),t=new Float32Array(nx*ny);
+      for(const a of f)for(let pass=0;pass<3;pass++)for(const[n,rows,step,skip,from,to]of[[nx,ny,1,nx,a,t],[ny,nx,nx,1,t,a]])for(let j=0;j<rows;j++){let v=0;for(let i=-r;i<n;i++){if(i+r<n)v+=from[j*skip+(i+r)*step];if(i-r-1>=0)v-=from[j*skip+(i-r-1)*step];if(i>=0)to[j*skip+i*step]=v/(2*r+1)}}
+      for(let k=0;k<nx*ny;k++)if(f[3][k]>.002)side[k]=[f[0][k]/f[3][k],f[1][k]/f[3][k],f[2][k]/f[3][k]]}
     const wideFar=m.far?m.far.nx*m.far.ny:0,V=new Float32Array((nx*ny+wideFar+2*(nx+ny))*11),I=[],ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
     let vn=0;const put=(x,y,z,n,k,g)=>{V[vn]=x;V[vn+1]=y;V[vn+2]=z;V[vn+3]=n[0];V[vn+4]=n[1];V[vn+5]=n[2];V[vn+6]=k;V[vn+7]=g[0];V[vn+8]=g[1];V[vn+9]=g[2];V[vn+10]=1;vn+=11};
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,e=H[j*nx+Math.min(nx-1,i+1)],w=H[j*nx+Math.max(0,i-1)],n=H[Math.min(ny-1,j+1)*nx+i],s=H[Math.max(0,j-1)*nx+i];
