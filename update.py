@@ -72,6 +72,22 @@ def kinds(series, tz):
     return out
 
 
+def night_low(by_hour):
+    """Coldest from midnight to 8 am, or None without at least four of those hours."""
+    t = [v for h, v in by_hour.items() if h < 9]
+    return min(t) if len(t) >= 4 else None
+
+
+def night(new, old):
+    """A run in the early morning has lost the first hours of the night, so keep what the day before's run said."""
+    if new["nsky"] is None:
+        new["nsky"] = old.get("nsky")
+    for n in new["hts"]:
+        if n[4] is None:
+            n[4] = next((o[4] for o in old.get("hts", []) if abs(o[0] - n[0]) < 50 and len(o) > 4), None)
+    return new
+
+
 def by_height(grids, day, tz):
     """The forecast at each height: [[feet, high, low, [9 am .. 3 pm]], ...], lowest first."""
     out = []
@@ -81,8 +97,8 @@ def by_height(grids, day, tz):
         if t:
             at = {h.hour: v for h, v in t.items()}
             out.append([round(p["elevation"]["value"] * 3.28084), max(t.values()), min(t.values()),
-                        [at.get(h) for h in range(9, 16)]])
-    return sorted(out)
+                        [at.get(h) for h in range(9, 16)], night_low(at)])
+    return sorted(out, key=lambda n: n[0])
 
 
 def forecast(grid, day, summit, tz):
@@ -106,6 +122,7 @@ def forecast(grid, day, summit, tz):
     on_day = sum(v / n for t, (v, n) in snow.items() if t.date() == day) / 25.4  # this calendar day
     dawn = sum(v / n for t, (v, n) in snow.items() if t.date() == day and t.hour < 9) / 25.4  # midnight to 9 am
     skies = [sky[h][0] for h in hours if h in sky]
+    dark = [v for t, (v, _) in sky.items() if t.date() == day and t.hour < 9]  # cloud from midnight to 8 am
     # rain: a rain-type forecast in an hour that is above freezing at the summit (freezing rain always counts)
     def rainy(t):
         w = wx.get(t, set())
@@ -118,7 +135,7 @@ def forecast(grid, day, summit, tz):
     by_hour = lambda series, fn: [fn(series[h][0]) if h in series else None for h in hours]
     return {
         "type": "Forecast", "T": round(max(temps)), "lo": round(min(all_day)),
-        "C": round(sum(skies) / len(skies)) if skies else 40,
+        "C": round(sum(skies) / len(skies)) if skies else 40, "nsky": round(sum(dark) / len(dark)) if len(dark) >= 4 else None,
         "S": round(inches), "S24": round(on_day), "R": rain_before, "R24": rain_day, "rain": rain_hours, "W": round(wind[windiest][0] * 0.621371),
         "D": int(round(wdir[windiest][0] / 45) * 45) % 360,
         "wind": [[round(wind[h][0] * 0.621371), round(wdir[h][0])] if h in wind and h in wdir else None for h in hours],
@@ -197,7 +214,8 @@ def heights(groups, got, day):
         mid = lambda xs: round(statistics.median(xs), 1)
         by_hour = [[r["t"][h] for _, r in have if h in r["t"]] for h in range(9, 16)]
         out.append([round(sum(f for f, _ in have) / len(have)), mid([r["hi"] for _, r in have]),
-                    mid([r["lo"] for _, r in have]), [mid(x) if x else None for x in by_hour]])
+                    mid([r["lo"] for _, r in have]), [mid(x) if x else None for x in by_hour],
+                    mid(lows) if (lows := [v for _, r in have if (v := night_low(r["t"])) is not None]) else None])
     return out
 
 
@@ -234,7 +252,7 @@ def build(today, get=get, cache=None):
             print(f"{mid}: no readings by height ({e})")
             got = {}
         for d in dates[1:]:
-            saved[d.isoformat()] = {**forecast(grid, d, summit, tz), "hts": by_height(grids, d, tz)}
+            saved[d.isoformat()] = night({**forecast(grid, d, summit, tz), "hts": by_height(grids, d, tz)}, saved.get(d.isoformat(), {}))
         if sid:
             url = ("https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/daily/"
                    f"{sid}/-8,0/SNWD::value,PREC::value,TMAX::value,TMIN::value")

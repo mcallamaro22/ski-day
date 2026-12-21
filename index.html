@@ -130,6 +130,7 @@ function between(row,el,pick){
   if(up<1){const n=up?p[p.length-1]:p[0];return n[1]+(n[0]-el)*.0035} // past the last station: the usual 3.5 degrees per 1,000 ft
   const [a,b]=[p[up-1],p[up]];return a[1]+(b[1]-a[1])*(el-a[0])/(b[0]-a[0]);
 }
+const at0=d=>new Date(d+"T12:00");
 function surface(z,day,w){
   const hw=hourlyWind(day,w),windAt=h=>hw?hw[h-9]:[w.wind,w.dir];
   const lapse=(t,ref)=>t+(ref-z[2])*.0035,boost=(d,h,c,mph=0)=>14*sun(d,h,z[1],z[3])*atm(d,h)*albedo(age)*(1-.75*c)*(mph>=20?.6:1);
@@ -171,13 +172,17 @@ function surface(z,day,w){
   const drift=h=>upper?Math.sign(HOURS.reduce((t,k)=>{const[s,d]=windAt(k);
     if(k>h||s<15||recent+since(k)<2||airAt(k)>32||wetBy(k))return t;
     const off=diff(z[1],d);return t+(off>=120?1:off<=60?-1:0)},0)):0;
+  // did the snow freeze last night? Under a clear sky it loses heat and gets about 6 degrees colder than the air, under full cloud about the same.
+  // null: no night numbers. Frozen snow then takes time above 32 to melt through (10 degree-hours, a rough share)
+  const low=src?between(src,z[2],n=>n[4]):null,iced=low==null||p.nsky==null?null:low-6*(1-(p.nsky/100)**2.75)<=32;
+  const warmAt=h=>airAt(h)+boost(day,h,w.hours[h-9].c,windAt(h)[0]),thawed=h=>!iced||HOURS.reduce((t,k)=>k>h?t:t+Math.max(0,warmAt(k)-32),0)>=10;
   const at=h=>{
     const o=w.hours[h-9],air=airAt(h),warm=air+boost(day,h,o.c,windAt(h)[0]);
     const add=since(h),moved={"1":1.3,"-1":.6}[drift(h)]||1,loose=(recent+add)*moved;let n; // rough shares, not measured
     // rain falling now, or earlier today, on this area: wet snow whatever was under it
     if(wetBy(h))n=warm>=44?"Slush":"Heavy, damp";
     // loose snow counts from the thaw on, so yesterday's snow still covers an older crust
-    else if(crust&&loose<4)n=warm>=44?"Slush":warm>=34?"Softened":loose>=1?"Dust on crust":"Frozen crust";
+    else if(crust&&loose<4)n=warm>=44&&thawed(h)?"Slush":warm>=34&&thawed(h)||iced===false&&warm>=32&&thaw&&(at0(day)-at0(thaw))/864e5<1.5?"Softened":loose>=1?"Dust on crust":"Frozen crust";
     else if(warm>=34)n="Heavy, damp";
     else n=loose>=6?"Powder":loose>=2.5?"Soft, chopped":age>=3&&add<1?"Firm hard pack":"Packed powder";
     // strong wind hitting the slope packs down loose snow for the rest of the day
@@ -586,15 +591,15 @@ async function liveLoad(){
       const S24=Math.round(Object.keys(SN).map(Number).filter(t=>dayOf(t)===d).reduce((a,t)=>a+SN[t][0]/SN[t][1],0)/25.4),R24=rainIn(t=>dayOf(t)===d);
       const dawn=Math.round(Object.keys(SN).map(Number).filter(t=>dayOf(t)===d&&hourOf(t)<9).reduce((a,t)=>a+SN[t][0]/SN[t][1],0)/2.54)/10;
       // the forecast at both heights: [feet, high, low, [9 am .. 3 pm]], lowest first
-      const hts=[g2&&[g2.elevation.value*3.28084,T2],[ft,T]].filter(Boolean).map(([f,o])=>{const v=Object.keys(o).map(Number).filter(t=>dayOf(t)===d).map(t=>[hourOf(t),f1(o[t][0]*9/5+32)]),at=Object.fromEntries(v),all=v.map(x=>x[1]);
-        return all.length?[Math.round(f),Math.max(...all),Math.min(...all),[9,10,11,12,13,14,15].map(h=>at[h]??null)]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]);
-      return{type:"Forecast",hts,R,S24,R24,dawn,sn:[9,10,11,12,13,14,15].map(h=>{const t=use.find(x=>hourOf(x)===h);return t&&SN[t]?Math.round(SN[t][0]/SN[t][1]/.254)/100:null}),rain,temp:by(T,v=>f1(F(v))),sky:by(K,Math.round),gust:by(G,v=>Math.round(v*mi)),pop:by(PP,Math.round),sl:by(SL,v=>Math.round(v*3.28084)),vis:by(V,v=>Math.round(v/1000*mi*100)/100),T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
+      const nightOf=o=>{const v=Object.keys(o).map(Number).filter(t=>dayOf(t)===d&&hourOf(t)<9).map(t=>o[t][0]);return v.length>=4?v:null},dark=nightOf(K),hts=[g2&&[g2.elevation.value*3.28084,T2],[ft,T]].filter(Boolean).map(([f,o])=>{const v=Object.keys(o).map(Number).filter(t=>dayOf(t)===d).map(t=>[hourOf(t),f1(o[t][0]*9/5+32)]),at=Object.fromEntries(v),all=v.map(x=>x[1]);
+        return all.length?[Math.round(f),Math.max(...all),Math.min(...all),[9,10,11,12,13,14,15].map(h=>at[h]??null),nightOf(o)?f1(Math.min(...nightOf(o))*9/5+32):null]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]);
+      return{type:"Forecast",hts,nsky:dark?Math.round(avg(dark)):null,R,S24,R24,dawn,sn:[9,10,11,12,13,14,15].map(h=>{const t=use.find(x=>hourOf(x)===h);return t&&SN[t]?Math.round(SN[t][0]/SN[t][1]/.254)/100:null}),rain,temp:by(T,v=>f1(F(v))),sky:by(K,Math.round),gust:by(G,v=>Math.round(v*mi)),pop:by(PP,Math.round),sl:by(SL,v=>Math.round(v*3.28084)),vis:by(V,v=>Math.round(v/1000*mi*100)/100),T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
         W:win?Math.round(W[win][0]*.621371):5,D:win&&WD[win]?(Math.round(WD[win][0]/45)*45)%360:270,wind:hw.some(Boolean)?hw:undefined}};
     const d0=today,d1=new Date(Date.parse(today+"T12:00Z")+864e5).toISOString().slice(0,10);
     for(const [d,lab] of [[d0,"Today"],[d1,"Tomorrow"]]){const x=build(d),was=MTS[id].days[d];if(x&&d===d0&&was){x.S24=Math.max(x.S24,was.S24||0);x.R24=Math.max(x.R24,was.R24||0);x.dawn=Math.max(x.dawn,was.dawn||0);
       // hours already gone are missing from the live forecast: take them from this morning's file
       for(const k of ["temp","sky","gust","pop","vis","sn","sl","wind"])if(x[k]&&was[k])x[k]=x[k].map((v,i)=>v??was[k][i]);
-      if(was.hts)x.hts=x.hts.map(n=>{const o=was.hts.find(m=>Math.abs(m[0]-n[0])<50);return o?[n[0],Math.max(n[1],o[1]),Math.min(n[2],o[2]),n[3].map((v,i)=>v??o[3][i])]:n});
+      if(was.hts)x.hts=x.hts.map(n=>{const o=was.hts.find(m=>Math.abs(m[0]-n[0])<50);return o?[n[0],Math.max(n[1],o[1]),Math.min(n[2],o[2]),n[3].map((v,i)=>v??o[3][i]),n[4]??o[4]??null]:n});x.nsky=x.nsky??was.nsky??null;
       if(was.temp)x.T=Math.round(Math.max(...x.temp.filter(v=>v!=null)));}if(x)days[d]={...x,note:`${lab} · forecast updated ${new Date().toLocaleTimeString("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"})}`}}
     // the days after tomorrow, for the Snow tab only. Stops at the first day without a full snow forecast (Loon's office gives fewer)
     const ahead={};for(let k=2;k<5;k++){const d=new Date(Date.parse(today+"T12:00Z")+k*864e5).toISOString().slice(0,10);

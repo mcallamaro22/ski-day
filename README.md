@@ -15,6 +15,7 @@ New snow uses SNOTEL water gain times a temperature-based ratio (8 to 18), never
 Past temperatures are read between stations at different heights (`HEIGHTS` in `update.py`), and only past the last station does the 3.5 degrees per 1,000 ft rule apply.
 Forecast temperatures work the same way, from two forecast points per mountain (`FOOT` is the lower one).
 A station's snow counts as rain in lower areas averaging above 35 that day, and its rain as snow in higher areas averaging 31 or less.
+On a clear night snow counts as about 6 degrees colder than the air, and a refrozen crust needs time above 32 to melt (both estimates).
 Rain is flagged from SNOTEL (water gain, above freezing, no depth rise) and from the NWS hourly weather type;
 the page turns it into an ice crust on later days and wet snow during the day.
 
