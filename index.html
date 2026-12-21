@@ -170,8 +170,14 @@ const title=z=>z[6]||z[0],runsOf=(z,n=3)=>(z[5]||[]).slice(0,n).join(", ");
 const side=z=>{const d=dirName(z[1]);return d[0].toUpperCase()+d.slice(1)};
 const tagOf=deg=>dirName(deg).replace(/north/,"N").replace(/south/,"S").replace(/east/,"E").replace(/west/,"W");
 const dirTag=z=>`<span class="dir" aria-label="${side(z)}-facing">${tagOf(z[1])}</span>`;
-// the day's sun as seven bars, 9 to 3
-const strip=H=>`<div class="strip" role="img" aria-label="${sunLine(H)}"><small>9</small>${H.map(x=>`<i class="${x.k}"></i>`).join("")}<small>3</small></div>`;
+// hours in a row that share something, as one group: k is what they share, i the first, n how many
+const segs=(H,f)=>{const g=[];H.forEach((x,i)=>{const l=g[g.length-1];if(l&&l.k===f(x))l.n++;else g.push({k:f(x),i,n:1})});return g};
+// the sky across the day: each hour's color holds, then melts into the next. Sun to shade passes through dusk pink
+const SKY={strong:"#ffab2e",weak:"#f9dc93",none:"#4c6dc4",snows:"#a9c0dc"};
+const skyFill=H=>{const at100=x=>(x/7*100).toFixed(1)+"%";return H.map((x,i)=>{const k=x.k,n=i<6?H[i+1].k:k,dusk=k!==n&&(k==="none"||n==="none")&&k!=="snows"&&n!=="snows"?`,#e0a79f ${at100(i+1)}`:"";return `${SKY[k]} ${at100(i+.15)},${SKY[k]} ${at100(i+.85)}${dusk}`}).join(",")};
+const snowBar=H=>`<div class="r snowbar">${segs(H,x=>x.n).map(g=>`<div class="seg ${pill(g.k)}" style="grid-column:span ${g.n}">${g.n>2?g.k:SHORT[g.k]}</div>`).join("")}</div>`;
+// a closed card's day at a glance: the open card's strip in small, one icon per stretch of sky
+const strip=(a,day,H)=>`<div class="strip hr7"><div class="r hrs" aria-hidden="true">${H.map(x=>`<small>${x.h%12||12}</small>`).join("")}</div><div class="r mini" role="img" aria-label="${sunLine(H)}" style="background:linear-gradient(90deg,${skyFill(H)})">${segs(H,x=>x.k).map(g=>`<span class="tile ${g.k}" style="grid-column:span ${g.n}">${skyIcon(a,day,H[g.i].h,20)}</span>`).join("")}</div>${snowBar(H)}</div>`;
 const liftLine=z=>`<a href="${LIFTS[MT].page}">${z[4]?liftName(z[4]):"Lift"}</a> until ~${closeText(z)}`;
 const liftName=n=>/lift|chair|quad|double|triple|gondola|tram|express|t-bar|tow|carpet|\d/i.test(n)?n:n+" lift";
 const closeMin=(id,z)=>{const L=LIFTS[id],[h,m]=L.by[z[4]]||L.by[z[0]]||L.def;return h*60+m};
@@ -182,9 +188,7 @@ const startDay=(id,fallback)=>{const c=clock(id).date,i=DAYS.indexOf(c);return i
 const closeText=z=>{const[h,m]=closes(z);return `${h%12||12}:${String(m).padStart(2,"0")} pm`};
 function areaCard(a,day,ownLift){
   const z=a.z,H=hoursOf(a,day);
-  const runs=[];for(const x of H){const r=runs[runs.length-1];if(r&&r.n===x.n)r.b=x.h;else runs.push({n:x.n,a:x.h,b:x.h})}
-  const snow=runs.map(r=>`<span class="${pill(r.n)}">${runs.length>1?SHORT[r.n]:r.n}</span>`).join(" → ");
-  return `<details class="side place" ${keep("s"+z[0])}><summary><div><b class="t">${side(z)}</b><div class="runs">${runsOf(z)||z[0]}</div>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}<div class="line">${strip(H)}<b>${snow}</b></div></div><span class="more"></span></summary>${detail(a,day,H,3)}</details>`;
+  return `<details class="side place" ${keep("s"+z[0])}><summary><div><b class="t">${side(z)}</b><div class="runs">${runsOf(z)||z[0]}</div>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}</div><span class="more"></span>${strip(a,day,H)}</summary>${detail(a,day,H,3)}</details>`;
 }
 // what each snow word means, in one line
 const TIP="";
@@ -216,16 +220,12 @@ const hoursOf=(a,day)=>HOURS.map(h=>({h,...a.sf.at(h),s:light(a,day,h),k:skyLit(
 function detail(a,day,H,count,brief){
   const z=a.z,hw=hourlyWind(day,a.w),rest=(z[5]||[]).slice(count);
   shown.set(day+z[0],{a,day});
-  // runs of the same thing are written once, across the hours they cover
-  const segs=(f,make)=>{const g=[];for(const x of H){const l=g[g.length-1];if(l&&l.k===f(x))l.n++;else g.push({k:f(x),n:1})}return g.map(make).join("")};
-  // the sky: each hour's color holds, then melts into the next. Sun to shade passes through dusk pink
-  const SKY={strong:"#ffab2e",weak:"#f9dc93",none:"#4c6dc4",snows:"#a9c0dc"},at100=x=>(x/7*100).toFixed(1)+"%";
-  const sky=H.map((x,i)=>{const k=x.k,n=i<6?H[i+1].k:k,dusk=k!==n&&(k==="none"||n==="none")&&k!=="snows"&&n!=="snows"?`,#e0a79f ${at100(i+1)}`:"";return `${SKY[k]} ${at100(i+.15)},${SKY[k]} ${at100(i+.85)}${dusk}`}).join(",");
+  const sky=skyFill(H);
   // temperature as one smooth line, with each number riding on it
   const air=H.map(x=>x.air),hi=Math.max(...air),span=Math.max(8,hi-Math.min(...air)),dip=air.map(t=>(hi-t)/span*18),pt=dip.map((y,i)=>[5+i*10,y+28]);
   let line=`M0 ${pt[0][1]} L${pt[0]}`;for(let i=1;i<7;i++){const m=(pt[i-1][0]+pt[i][0])/2;line+=` C${m} ${pt[i-1][1]} ${m} ${pt[i][1]} ${pt[i]}`}line+=` L70 ${pt[6][1]}`;
   return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><p class="tap">Tap an hour</p><div class="hr7"><div class="r cards"><div class="sky" style="background:linear-gradient(90deg,${sky})"></div><svg viewBox="0 0 70 50" preserveAspectRatio="none" aria-hidden="true"><path d="${line}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${H.map((x,i)=>`<button type="button" data-hour="${x.h}" aria-pressed="false" aria-label="${fmt(x.h)}, ${SKYNAME[x.k].toLowerCase()}, ${x.n.toLowerCase()}, ${Math.round(x.air)} degrees${hw?`, wind ${hw[i][0]} miles an hour`:""}"><span class="hh">${x.h%12||12}</span><span class="tile ${x.k}">${skyIcon(a,day,x.h,x.k==="weak"||x.k==="none"?24:30)}${i&&H[i-1].k===x.k?"":`<small>${{strong:"Strong",weak:"Weak",none:"Shade",snows:"Snow"}[x.k]}</small>`}</span><span class="tt" style="padding-top:${(dip[i]+4).toFixed(1)}px">${Math.round(x.air)}°<i class="dot" style="top:${(dip[i]+28).toFixed(1)}px"></i></span>${hw?`<span class="ww${hw[i][0]>=20?" big":""}"><i style="transform:rotate(${hw[i][1]+180}deg)">↑</i>${hw[i][0]}</span>`:""}</button>`).join("")}</div>
-  <div class="r snowbar">${segs(x=>x.n,g=>`<div class="seg ${pill(g.k)}" style="grid-column:span ${g.n}">${g.n>2?g.k:SHORT[g.k]}</div>`)}</div></div>
+  ${snowBar(H)}</div>
   <div class="mean tip" aria-live="polite">${TIP}</div>
   ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}
   ${hw?"":`<div class="m">Wind: ${a.w.wind} mph from the ${dirName(a.w.dir)}.</div>`}
