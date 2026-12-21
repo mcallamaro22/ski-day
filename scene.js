@@ -51,8 +51,10 @@ window.Scene=(()=>{
     mesh={tri,trees};trail=[];
   }
 
-  const KINDC={"Powder":"#ffffff","Soft, chopped":"#f4f9ff","Packed powder":"#e6eff7","Wind packed":"#cfe9e6","Softened":"#ffe19a","Heavy, damp":"#bfe0d6","Slush":"#a3cfc8","Firm hard pack":"#c9d3df","Frozen crust":"#b9c8dc"};
-  function sideLook(){const m={},h=hourIx();for(const a of sides()){const f=a.sf.at(h);m[oct(a.z)]={a,c:hex(KINDC[f.n]||"#ffffff"),s:sun(day,st.h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c)}}return m}
+  // color means one thing only: gold = sun, deep blue = shade. Same cut-offs as the cards (.15 weak, .45 strong)
+  const ease=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+  const strength=(a,h)=>sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[clamp(Math.round(h),9,15)-9].c);
+  function sideLook(){const m={};for(const a of sides()){const s=strength(a,st.h);m[oct(a.z)]={a,s,lit:s>.15,q:ease(s,.12,.18)*.62+ease(s,.38,.52)*.38}}return m}
 
   function sky(cloud){
     const k=[[9,"#1d3f6e","#e9a27c"],[11,"#1f66a6","#9fd0ea"],[13,"#2273b5","#a9d8ee"],[15,"#33407c","#f0976a"]];
@@ -90,8 +92,8 @@ window.Scene=(()=>{
       const[nx]=rot(t.n[0],t.n[1]),tex=(t.j-.5)*.1-nx*.07;
       if(t.kind==="rock")c=mix(mix(hex("#4d5b70"),hex("#8b9ab0"),clamp(.35+t.n[2]*.4-nx*.35+(t.j-.5)*.3,0,1)),hex("#ffb27a"),L*.25);
       else{const k=look[t.o];
-        if(k&&t.kind==="snow"){const q=clamp(k.s*1.8*(.7+.6*L),0,1);c=mix(mix(k.c,hex("#4a70ab"),.52),mix(k.c,hex("#ffd98a"),.3),q)}
-        else c=mix(hex("#54708a"),hex("#b9c9cf"),clamp(L*.9+.12,0,1));
+        if(k&&t.kind==="snow"){const w=mix(hex("#ffdf8e"),hex("#ffc640"),clamp((k.q-.62)/.38,0,1));c=mix(hex("#38568f"),w,clamp(k.q/.62,0,1))}
+        else c=mix(hex("#7d8c99"),hex("#a3afb8"),clamp(L,0,1));
         c=c.map(x=>x*(1+tex))}
       items.push({d:(p[0].d+p[1].d+p[2].d)/3-(t.kind==="rock"?-.4:0),p,c:css(c.map(x=>clamp(x,0,255))),on:look[t.o]&&t.o===sel&&t.kind==="snow"})}
     for(const t of mesh.trees){const p=at3(...t.p);items.push({d:p.d-.05,tree:t,q:p})}
@@ -137,8 +139,11 @@ window.Scene=(()=>{
     const n=at3(...polar(0,1.34,0));ctx.font="600 11px system-ui";ctx.fillStyle="rgba(255,255,255,.9)";ctx.fillText("North",n.x,n.y);
     const sel=cur()&&oct(cur().z);
     for(const o of Object.keys(look).map(Number).sort((a,b)=>(a===sel)-(b===sel))){if(!front(o))continue;const p=pinAt(o),on=o===sel,r=on?17:14;
-      ctx.fillStyle=on?"#ff3d6e":"rgba(13,34,54,.86)";ctx.strokeStyle="#fff";ctx.lineWidth=on?2.5:1.5;ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#fff";ctx.font=`700 ${on?13:11}px system-ui`;ctx.fillText(short(o),p.x,p.y+.5)}
+      const lit=look[o].lit;
+      if(lit){ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.lineCap="round";for(const c of["#fff","#f08c00"]){ctx.strokeStyle=c;ctx.lineWidth=c==="#fff"?5:2.6;for(let i=0;i<8;i++){const g=i*TAU/8;ctx.beginPath();ctx.moveTo(p.x+Math.cos(g)*(r+3),p.y+Math.sin(g)*(r+3));ctx.lineTo(p.x+Math.cos(g)*(r+6.5),p.y+Math.sin(g)*(r+6.5));ctx.stroke()}}}
+      ctx.fillStyle=lit?"#ffb01f":"#14264d";ctx.strokeStyle=on?"#ff3d6e":"#fff";ctx.lineWidth=on?4:1.5;ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.fill();ctx.stroke();
+      if(!lit){const x=p.x+r*.8,y=p.y-r*.85;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,7.5,0,TAU);ctx.fill();ctx.fillStyle="#38568f";ctx.beginPath();ctx.arc(x,y,5,-.9,2.5);ctx.arc(x-2.1,y-2.1,4.3,2,-.4,true);ctx.fill()}
+      ctx.fillStyle=lit?"#3a2400":"#fff";ctx.font=`700 ${on?13:11}px system-ui`;ctx.fillText(short(o),p.x,p.y+.5)}
   }
   function windNow(){const a=cur(),hw=hourlyWind(day,a.w);return hw?hw[hourIx()-9]:[a.w.wind,a.w.dir]}
   function render(dt=0){
@@ -160,13 +165,15 @@ window.Scene=(()=>{
   function play(on){st.play=on;if(on&&st.hTo>=14.9)st.hTo=st.h=9;if(on&&still.matches){st.play=false;st.hTo=st.hTo>=15?9:Math.floor(st.hTo)+1;info()}
     el.play.textContent=st.play?"❚❚":"▶";el.play.setAttribute("aria-label",st.play?"Pause":"Play the day");wake()}
   function info(){
-    const a=cur();if(!a)return;const h=hourIx(),f=a.sf.at(h),s=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c),[mph,from]=windNow(),off=diff(a.z[1],from);
+    const a=cur();if(!a)return;icons();const h=hourIx(),f=a.sf.at(h),s=strength(a,h),[mph,from]=windNow(),off=diff(a.z[1],from);
     el.hour.value=h;el.out.textContent=fmt(h);el.hour.setAttribute("aria-valuetext",fmt(h));
     el.info.innerHTML=`<div><strong>${side(a.z)}</strong><span class="m">${(a.z[5]||[]).slice(0,3).join(", ")}</span></div><div class="facts"><span>${sunIcon(s,20)}${s>.45?"Strong sun":s>.15?"Weak sun":"Shade"}</span><span><b>${Math.round(f.air)}°</b> air</span><span><b>${mph} mph</b> ${mph<8?"light wind":off<=60?"hits this side":off>=120?"sheltered here":"across it"}</span><span class="${pill(f.n)}"><b>${f.n}</b></span></div><button type="button" class="go">Hour by hour for this side</button>`;
     el.info.querySelector(".go").onclick=()=>{const d=[...document.querySelectorAll("#zones details")].find(x=>x.dataset.k==="s"+a.z[0]);if(d){d.open=true;d.scrollIntoView({behavior:still.matches?"auto":"smooth",block:"center"})}};
   }
+  function icons(){el.sides.querySelectorAll("button").forEach(b=>{const a=sides().find(x=>oct(x.z)==b.dataset.s),s=strength(a,hourIx()),t=b.textContent;
+    b.innerHTML=sunIcon(s,18)+t;b.setAttribute("aria-label",`${t}, ${s>.45?"strong sun":s>.15?"weak sun":"shade"}`)})}
   function buttons(){
-    el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");
+    el.sides.innerHTML=[...sides()].sort((a,b)=>a.z[1]-b.z[1]).map(a=>`<button type="button" data-s="${oct(a.z)}" aria-pressed="${a===cur()}" class="${a===cur()?"on":""}">${dirName(a.z[1])[0].toUpperCase()+dirName(a.z[1]).slice(1)}</button>`).join("");icons();
     el.zones.querySelectorAll("button").forEach(b=>{const on=b.textContent===st.zone;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
   }
   function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;st.pick=a.z[0];st.vTo=rad(o*45);buttons();info();wake()}
@@ -178,7 +185,7 @@ window.Scene=(()=>{
     K=Math.min(W*.285,Hh*.36);CX=W/2;CY=Hh*.59;render()}
   function setup(){
     const box=document.getElementById("scene");
-    box.innerHTML=`<div class="zp"></div><canvas role="img" aria-label="Spinning model of the zone. The buttons and slider below do the same things."></canvas><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
+    box.innerHTML=`<div class="zp"></div><canvas role="img" aria-label="Spinning model of the zone. Gold sides are in sun, blue sides in shade. The buttons and slider below do the same things."></canvas><div class="key"><span><i style="background:#ffc640"></i>Sun</span><span><i style="background:#ffdf8e"></i>Weak sun</span><span><i style="background:#38568f"></i>Shade</span></div><div class="ctl"><button type="button" class="play" aria-label="Play the day">▶</button><input type="range" min="9" max="15" step="1" aria-label="Hour"><output></output></div><div class="sd"></div><div class="info" aria-live="polite"></div>`;
     Object.assign(el,{zones:box.querySelector(".zp"),cv:box.querySelector("canvas"),play:box.querySelector(".play"),hour:box.querySelector("input"),out:box.querySelector("output"),sides:box.querySelector(".sd"),info:box.querySelector(".info")});
     ctx=el.cv.getContext("2d");
     el.play.onclick=()=>play(!st.play);el.hour.oninput=()=>{play(false);st.hTo=+el.hour.value;el.out.textContent=fmt(st.hTo);wake();if(still.matches)info()};
@@ -204,5 +211,5 @@ window.Scene=(()=>{
       const names=[...new Set([...list].sort((a,b)=>b.z[2]-a.z[2]).map(a=>title(a.z)))];
       el.zones.innerHTML=names.map(n=>`<button type="button">${n.replace(/&/g,"&amp;")}</button>`).join("");
       if(names.includes(st.zone)&&mesh){if(!sides().some(a=>a.z[0]===st.pick))st.pick=sides()[0].z[0];buttons();info();wake()}else pickZone(names[0]);
-    },st,sunPt,sunAt};
+    },st,sunPt,sunAt,sideLook};
 })();
