@@ -14,7 +14,7 @@
 <label><span>Wind <b id="vW"></b></span><input type="range" id="W" min="0" max="60" value="6"></label>
 <label>Wind from <select id="D"><option value="0">North</option><option value="45">NE</option><option value="90">East</option><option value="135">SE</option><option value="180">South</option><option value="225">SW</option><option value="247" selected>WSW</option><option value="292">WNW</option><option value="202">SSW</option><option value="270">West</option><option value="315">NW</option></select></label>
 </div></details></section>
-<section id="u"><div id="scene"></div><div id="zones"></div></section>
+<section id="u"><div id="scene" class="panel"></div><div id="zones"></div></section>
 <section id="n"><div id="snow"></div></section>
 <p class="m">Estimates only, not avalanche advice. Check the <a id="avy" href="https://bridgertetonavalanchecenter.org">avalanche center</a> and ski patrol.</p>
 <p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
@@ -149,7 +149,8 @@ const closes=z=>{const L=LIFTS[MT],c=L.by[z[4]]||L.by[z[0]]||L.def;return c};
 const title=z=>z[6]||z[0],runsOf=(z,n=3)=>(z[5]||[]).slice(0,n).join(", ");
 // which way it faces, as a word and as compass letters
 const side=z=>{const d=dirName(z[1]);return d[0].toUpperCase()+d.slice(1)};
-const dirTag=z=>`<span class="dir" aria-label="${side(z)}-facing">${side(z).replace(/north/i,"N").replace(/south/i,"S").replace(/east/i,"E").replace(/west/i,"W")}</span>`;
+const tagOf=deg=>dirName(deg).replace(/north/,"N").replace(/south/,"S").replace(/east/,"E").replace(/west/,"W");
+const dirTag=z=>`<span class="dir" aria-label="${side(z)}-facing">${tagOf(z[1])}</span>`;
 // the day's sun as seven bars, 9 to 3
 const strip=H=>`<div class="strip" role="img" aria-label="${sunLine(H)}"><small>9</small>${H.map(x=>`<i class="${lit(x.s)}"></i>`).join("")}<small>3</small></div>`;
 const liftLine=z=>`<a href="${LIFTS[MT].page}">${z[4]?liftName(z[4]):"Lift"}</a> until ~${closeText(z)}`;
@@ -225,8 +226,8 @@ function rate(a,h,day){
   return KIND[f.n][1]*10+Math.min(1,sun(day,h,a.z[1],a.z[3]))*6+(h<11?(a.z[2]-8000)/1000*1.5:0)-(a.s[h-9].hit?5:0)-(mph>=20&&a.z[2]>=10000?3:0);
 }
 function why(a,h,day){
-  const f=a.sf.at(h),v=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c),hw=hourlyWind(day,a.w),mph=hw?hw[h-9][0]:a.w.wind;
-  return `<div class="glance">${dirTag(a.z)}${sunIcon(v,26)}<b class="${pill(f.n)}">${f.n}</b>${f.rain?'<b class="soft">Rain</b>':""}${mph>=20?`<b>${mph} mph</b>`:""}</div>`;
+  const f=a.sf.at(h),v=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c);
+  return `<div class="glance">${dirTag(a.z)}${sunIcon(v,26)}<b class="${pill(f.n)}">${f.n}</b>${f.rain?'<b class="soft">Rain</b>':""}</div>`;
 }
 const surfIcon=n=>icon({"Powder":"fresh","Softened":"sun","Slush":"slush","Heavy, damp":"heavy","Frozen crust":"crust","Wind packed":"wind"}[n]||"packed");
 let stop={};
@@ -262,8 +263,11 @@ function rightNow(){
   if(live){const open=all.filter(x=>closeMin(MT,x.z)>=c.min+15);if(open.length)all=open}
   const a=[...all].sort((p,q)=>rate(q,hour,day)-rate(p,hour,day))[0];
   nowPick={day,key:a.z[0],hour};
-  $("now").innerHTML=`<div class="now"><h2>Best spot ${live?"right now":`at ${fmt(hour)}`}</h2><div class="pick" role="group" aria-label="Pick an hour">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-pressed="${h===hour}">${h%12||12}<small>${h<12?"am":"pm"}</small></button>`).join("")}</div>
-  <strong>${title(a.z)}</strong>${why(a,hour,day)}<p>${runsOf(a.z)}</p>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}</div>`;
+  const hw=hourlyWind(day,a.w),[mph,from]=hw?hw[hour-9]:[a.w.wind,a.w.dir];
+  $("now").innerHTML=`<div class="now"><h2>Best spot ${live?"right now":`at ${fmt(hour)}`}</h2><div class="panel"><div class="pick" role="group" aria-label="Pick an hour">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-pressed="${h===hour}">${h%12||12}<small>${h<12?"am":"pm"}</small></button>`).join("")}</div>
+  <div class="spot"><strong>${title(a.z)}</strong>${why(a,hour,day)}</div>
+  <div class="two"><div><b>${Math.round(a.sf.at(hour).air)}°</b> air</div><div><i style="transform:rotate(${from+180}deg)" aria-hidden="true">↑</i><b>${mph}</b> mph ${tagOf(from)}</div></div>
+  <p>${runsOf(a.z)}</p></div>${note?`<p>${note}</p>`:""}${m.days[day].test?"<p>Wind by hour is made-up test numbers.</p>":""}</div>`;
   $("now").querySelectorAll("button").forEach(b=>b.onclick=()=>{pickHour=+b.dataset.h;rightNow();if(window.Scene&&nowPick.day===$("date").value)Scene.focus(nowPick)});
 }
 function draw(){
@@ -338,18 +342,18 @@ if(window.ZONES)for(const id in window.ZONES)if(MTS[id])MTS[id].zones=window.ZON
 // snow that fell on one day: measured if we have it, otherwise that day's forecast
 const snowOn=(d,p)=>{const r=HIST[MT].find(x=>x[0]===d);return r?r[4]:p.S24};
 function snowTab(){
-  const m=MTS[MT],cloud='<path d="M8 19a5 5 0 0 1 .6-9.9A7 7 0 0 1 22 10a4.6 4.6 0 0 1 0 9z" fill="none"/>',icon=(x,n)=>`<svg viewBox="0 0 30 30" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.R24>=.1&&x.T>32?cloud+'<path d="M10 23l-1.5 4M16 23l-1.5 4M22 23l-1.5 4" stroke="var(--soft)"/>':n>=1?cloud+'<path d="M9 25h.01M15 27h.01M21 25h.01" stroke="var(--soft)" stroke-width="3.6"/>':x.C>70?cloud:x.C>30?'<circle cx="20" cy="9" r="5" fill="var(--sun)" stroke="none"/>'+cloud.replace('fill="none"','fill="var(--bg)"'):'<circle cx="15" cy="15" r="6.5" fill="var(--sun)" stroke="none"/><path d="M15 2v3M15 25v3M2 15h3M25 15h3M5.8 5.8l2.1 2.1M22.1 22.1l2.1 2.1M5.8 24.2l2.1-2.1M22.1 7.9l2.1-2.1" stroke="var(--sun)"/>'}</svg>`;
+  const m=MTS[MT],cloud='<path d="M8 19a5 5 0 0 1 .6-9.9A7 7 0 0 1 22 10a4.6 4.6 0 0 1 0 9z" fill="none"/>',icon=(x,n)=>`<svg viewBox="0 0 30 30" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.R24>=.1&&x.T>32?cloud+'<path d="M10 23l-1.5 4M16 23l-1.5 4M22 23l-1.5 4" stroke="var(--soft)"/>':n>=1?cloud+'<path d="M9 25h.01M15 27h.01M21 25h.01" stroke="var(--soft)" stroke-width="3.6"/>':x.C>70?cloud:x.C>30?'<circle cx="20" cy="9" r="5" fill="var(--sun)" stroke="none"/>'+cloud.replace('fill="none"','fill="var(--panel)"'):'<circle cx="15" cy="15" r="6.5" fill="var(--sun)" stroke="none"/><path d="M15 2v3M15 25v3M2 15h3M25 15h3M5.8 5.8l2.1 2.1M22.1 22.1l2.1 2.1M5.8 24.2l2.1-2.1M22.1 7.9l2.1-2.1" stroke="var(--sun)"/>'}</svg>`;
   // today onward: the two main days, then any further ones the live forecast covers
   const next=[...DAYS.slice(1).map(k=>[k,m.days[k]]),...Object.entries(m.ahead||{})];
-  const cards=next.map(([k,x])=>{const n=snowOn(k,x),rain=x.R24||0;return `<div><small>${wd(k)} ${at(k).getDate()}</small>${icon(x,n)}<b class="${n?"":"zero"}">${n==null?"–":n+'"'}</b><span>${x.T}°</span><span>${x.W} mph</span>${rain>=.1?`<span>${rain.toFixed(1)}" rain</span>`:x.rain&&x.rain.some(Boolean)?"<span>Rain</span>":""}</div>`}).join("");
+  const cards=next.map(([k,x])=>{const n=snowOn(k,x),rain=x.R24||0;return `<div data-day="${k}"><small>${wd(k)} ${at(k).getDate()}</small>${icon(x,n)}<b class="${n?"":"zero"}">${n==null?"–":n+'"'}</b><span>${x.T}°</span><span>${x.W} mph</span>${rain>=.1?`<span>${rain.toFixed(1)}" rain</span>`:x.rain&&x.rain.some(Boolean)?"<span>Rain</span>":""}</div>`}).join("");
   const week=HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°</td><td>${n}"</td></tr>`).join("");
-  $("snow").innerHTML=`<div id="pack"></div><h2>Next ${next.length} days</h2><div class="ahead">${cards}</div>${m.extra}
+  $("snow").innerHTML=`<h2>Snowpack</h2><div id="pack" class="panel"></div><h2 class="tot">Next ${next.length} days<b>${next.reduce((t,[k,x])=>t+(snowOn(k,x)||0),0)}"</b></h2><div class="ahead panel">${cards}</div>${m.extra}
   <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${MT==="lo"?`<div class="m">Loon's past days are estimates.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p>`;
   if(window.Snow)Snow.set($("pack"));
 }
 function pickDay(d){
   const p=MTS[MT].days[d];$("date").value=d;for(const k of ["T","C","S","W","D"])$(k).value=p[k];$("M").value=7;
-  document.querySelectorAll("button[data-d]").forEach(e=>e.classList.toggle("on",e.dataset.d===d));draw();if(window.Snow)Snow.pick(d);
+  document.querySelectorAll("button[data-d]").forEach(e=>e.classList.toggle("on",e.dataset.d===d));document.querySelectorAll("[data-day]").forEach(e=>e.classList.toggle("on",e.dataset.day===d));draw();if(window.Snow)Snow.pick(d);
 }
 function pickMountain(id){
   MT=id;const m=MTS[id];Z=m.zones;LAT=m.lat;TOP=m.top;NOON=m.noon||12.45;pickHour=null;$("mt").value=id;showFav();$("name").textContent=m.name;
