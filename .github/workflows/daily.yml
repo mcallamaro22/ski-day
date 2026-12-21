@@ -1,8 +1,13 @@
 name: Morning weather update
 on:
   schedule:
-    - cron: "30 12 * * *"   # 5:30 am Mountain in winter
+    # GitHub has been starting these about 5 hours late, so ask early and more than once.
+    # In winter: 12:37, 2:37 and 4:37 am Mountain. A try before the stations report changes nothing.
+    - cron: "37 7 * * *"
+    - cron: "37 9 * * *"
+    - cron: "37 11 * * *"
   workflow_dispatch:
+concurrency: morning-update   # never two at once
 permissions:
   contents: write
 jobs:

@@ -96,6 +96,10 @@ def forecast(grid, day, summit, tz):
     }
 
 
+class NotReady(Exception):
+    """A station hasn't reported yesterday yet."""
+
+
 def ratio(mean_f):
     """Inches of snow per inch of water. Cold snow is fluffier: about 8 near freezing, up to 18 when very cold."""
     return min(18.0, max(8.0, 10 + (28 - mean_f) * 0.5))
@@ -148,7 +152,7 @@ def build(today, get=get, cache=None):
                        for d, hi, lo, snow, rain in past]
             yday = next((h for h in history if h[0] == keys[0]), None)
             if yday is None:
-                raise ValueError(f"{mid}: station has no reading yet for {keys[0]}")
+                raise NotReady(f"{mid}: station has no reading yet for {keys[0]}")
             old = saved.get(keys[0], {"C": 40, "W": 10, "D": 270})
             days = {keys[0]: {**old, "type": "Measured", "T": round(yday[1] - (summit - selev) * LAPSE),
                               "S": sum(h[4] for h in history[-2:]), "R": yday[6], "rain": [0] * 7,
@@ -176,7 +180,14 @@ if __name__ == "__main__":
         cache = json.load(open("history.json"))
     except FileNotFoundError:
         cache = {}
-    data, cache = build(dt.datetime.now(TZ).date(), cache=cache)  # any failure keeps yesterday's files
+    now = dt.datetime.now(TZ)
+    try:
+        data, cache = build(now.date(), cache=cache)  # any failure keeps yesterday's files
+    except NotReady as e:
+        if now.hour >= 8:
+            raise  # stations are normally in by now, so let the run fail and be noticed
+        print("too early,", e, "- a later run will try again")
+        sys.exit(0)
     open("data.js", "w").write("window.DATA=" + json.dumps(data) + ";\n")
     json.dump(cache, open("history.json", "w"))
     print("updated for", data["dates"][1])
