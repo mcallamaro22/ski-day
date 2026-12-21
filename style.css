@@ -1,7 +1,7 @@
 /* Look: blue sky on snow. Round friendly type, a snowdrift curve under the sky, thin rules instead of boxes.
    Gold always means sun and blue always means shade. */
-:root{--bg:#f5f9fd;--ink:#12263a;--mute:#53677a;--line:#12263a22;--tint:#1f74c917;--acc:#1766b3;--pick:#1766b3;--onpick:#fff;
-  --sun:#ffb91f;--weak:#f3d58a;--shade:#5b78bd;--soft:#0d69ad;--mid:#0a7566;--hard:#5d6377;--wet:#b04a0c;
+:root{--bg:#c4e0f6;--ink:#0d2134;--mute:#37506a;--line:#0d213430;--tint:#ffffff70;--acc:#0c5196;--pick:#0f5aa6;--onpick:#fff;
+  --sun:#ffb91f;--weak:#f3d58a;--shade:#5b78bd;--soft:#0b549a;--mid:#075a4e;--hard:#434a5e;--wet:#8f3806;
   --big:ui-rounded,"SF Pro Rounded","Google Sans","Nunito",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1c2b;--ink:#f3f9ff;--mute:#a1b6c9;--line:#ffffff20;--tint:#8ccbff1f;--acc:#8ccbff;--pick:#8ccbff;--onpick:#0c2136;
   --shade:#6f8fd8;--soft:#93d2ff;--mid:#7be0c8;--hard:#bcc0d4;--wet:#ffa577}}
@@ -15,7 +15,7 @@ h2{font-size:25px;margin:34px 0 10px}h3{font-size:25px;margin:0}
 .soft{color:var(--soft)}.mid{color:var(--mid)}.hard{color:var(--hard)}.wet{color:var(--wet)}
 
 /* top: blue sky with a snowdrift along the bottom */
-header{position:relative;color:#fff;background:linear-gradient(180deg,#154a8c 0%,#1f66ad 45%,#3a87c8 68%,#8cc6ea 88%,#cfeaf8 100%);padding:14px 18px 84px}
+header{position:relative;color:#fff;background:linear-gradient(180deg,#154a8c 0%,#1f66ad 45%,#3a87c8 68%,#62a9dc 88%,#8cc4ea 100%);padding:14px 18px 84px}
 header::after{content:"";position:absolute;inset:auto 0 -1px;height:58px;background:var(--bg);-webkit-mask:var(--drift) center/100% 100% no-repeat;mask:var(--drift) center/100% 100% no-repeat;
   --drift:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 58' preserveAspectRatio='none'%3E%3Cpath d='M0 34C50 8 96 6 150 26S250 52 300 34 372 8 400 16V58H0Z'/%3E%3C/svg%3E")}
 header>div,main,nav{max-width:620px;margin:auto}
@@ -49,14 +49,14 @@ main{padding:0 18px 40px}section{display:none}section.on{display:block}
 .hr7{position:relative;margin:14px 0 6px;text-align:center;font-variant-numeric:tabular-nums}.hr7 .r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .hr7 .hh{color:var(--mute);font-size:14px}.seg{position:relative;font-size:12px;font-weight:700;letter-spacing:-.03em;padding:9px 0 0;margin:0 1px;white-space:nowrap}.seg::before{content:"";position:absolute;inset:0 0 auto;border-radius:3px;height:5px;background:currentColor}
 .sunw{gap:4px;margin:4px 0 10px}.tile{display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:64px;border-radius:12px;padding:8px 0 6px}.tile svg{margin:auto}.tile small{font-weight:700;letter-spacing:-.02em;font-size:11.5px;line-height:1.2}
-.tile.strong{background:#ffa51f;color:#3d2200}.tile.strong svg circle{fill:#fff3b0}.tile.strong svg g{stroke:#fff}.tile.weak{background:#f7dc98;color:#3d2200}.tile.weak svg{filter:brightness(.78) saturate(1.3)}.tile.none{background:#7893d92e}
+.tile.strong{background:#ffa51f;color:#3d2200}.tile.strong svg circle{fill:#fff3b0}.tile.strong svg g{stroke:#fff}.tile.weak{background:#f7dc98;color:#3d2200}.tile.weak svg{filter:brightness(.78) saturate(1.3)}.tile.none{background:#5b78bd4d}
 .hr7 .tt{font:700 17px var(--big);margin-top:12px}.hr7 .wl{text-align:left;font-size:12px;color:var(--mute);margin-top:8px}.hr7 .ww{font-size:14px;color:var(--mute);margin-top:2px}.hr7 .ww b{color:var(--ink)}.hr7 .ww span{display:inline-block;margin-right:2px}
 .cols{position:absolute;inset:-4px 0}.cols button{height:100%;border-radius:12px}.cols button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--pick)}.tap{margin:14px 0 -6px;font-size:14px;color:var(--mute)}.mean.tip{display:none}
 .mean{margin:10px 0;font-size:15px}.mean.tip{color:var(--mute);font-size:14px}.mean strong{display:block;font:700 18px/1.1 var(--big);margin-bottom:6px}.mean dl{margin:0;display:grid;gap:4px}.mean dl>div{display:grid;grid-template-columns:56px 1fr}.mean dt{color:var(--mute)}.mean dd{margin:0}
 
 /* surface: zones and their sides */
 #scene{margin:0 -18px}#scene canvas{display:block;width:100%;height:360px;touch-action:pan-y;cursor:grab}#scene canvas:active{cursor:grabbing}
-.zp{display:block;padding:14px 18px 10px}.zp select{width:100%;font-size:clamp(17px,4.9vw,25px);color:var(--ink)}
+.zp{display:block;padding:14px 18px 10px}.zp select{width:100%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%232f80cf' stroke-width='2.4'/%3E%3C/svg%3E");font-size:clamp(17px,4.9vw,25px);color:var(--ink)}
 .pic{position:relative}.ride{position:absolute;right:6px;bottom:6px;width:36px;height:36px;font-size:17px;line-height:1;opacity:.55}.ride:hover,.ride:focus-visible{opacity:1}
 .key{display:flex;gap:18px;padding:10px 18px 0;font-size:13px;color:var(--mute)}.key i{display:inline-block;width:18px;height:5px;margin-right:6px;vertical-align:3px}
 .ctl{display:flex;align-items:center;gap:12px;padding:6px 18px}.ctl input{flex:1;min-width:0;height:36px;accent-color:var(--sun)}.ctl output{min-width:92px;text-align:right;font:700 17px var(--big)}.play{width:44px;height:44px;font-size:22px;text-align:left}
