@@ -164,7 +164,7 @@ function areaCard(a,day,ownLift){
   const z=a.z,H=hoursOf(a,day);
   const runs=[];for(const x of H){const r=runs[runs.length-1];if(r&&r.n===x.n)r.b=x.h;else runs.push({n:x.n,a:x.h,b:x.h})}
   const snow=runs.map(r=>`<span class="${pill(r.n)}">${runs.length>1?SHORT[r.n]:r.n}</span>`).join(" → ");
-  return `<details class="side" ${keep("s"+z[0])}><summary><div><b class="t">${side(z)}</b><div class="runs">${runsOf(z)||z[0]}</div>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}<div class="line">${strip(H)}<b>${snow}</b></div></div><span class="more"></span></summary>${detail(a,day,H,3)}</details>`;
+  return `<details class="side place" ${keep("s"+z[0])}><summary><div><b class="t">${side(z)}</b><div class="runs">${runsOf(z)||z[0]}</div>${ownLift?`<div class="m">${liftLine(z)}</div>`:""}<div class="line">${strip(H)}<b>${snow}</b></div></div><span class="more"></span></summary>${detail(a,day,H,3)}</details>`;
 }
 // what each snow word means, in one line
 const TIP="";
@@ -238,9 +238,9 @@ function dayPlan(all,day){
   const card=({a,h})=>`${test}<p class="look">${runsOf(a.z)}</p><p class="m">${liftLine(a.z)}</p>${detail(a,day,hoursOf(a,day),3,true)}`;
   // all closed until you tap one; it stays open until the day or mountain changes
   if(stop.key!==MT+day)stop={key:MT+day,i:-1};
-  $("plan").innerHTML=`<div class="legs">${legs.map(({a,h})=>{const n=a.sf.at(h).n,s=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c);return `<button type="button"><i class="${lit(s)}"></i><small>${h%12||12}–${(h+2)%12||12}</small><div><strong>${title(a.z)}</strong><em>${dirTag(a.z)}${sunIcon(s,20)}<b class="${pill(n)}">${SHORT[n]}</b></em></div><span class="more"></span></button>`}).join("")}</div>`;
+  $("plan").innerHTML=`<div class="legs">${legs.map(({a,h})=>{const n=a.sf.at(h).n,s=sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c);return `<div class="place"><button type="button"><i class="${lit(s)}"></i><small>${h%12||12}–${(h+2)%12||12}</small><div><strong>${title(a.z)}</strong><em>${dirTag(a.z)}${sunIcon(s,20)}<b class="${pill(n)}">${SHORT[n]}</b></em></div><span class="more"></span></button></div>`}).join("")}</div>`;
   // the open stop's details sit right under it
-  const tabs=[...$("plan").querySelectorAll(".legs button")],body=document.createElement("div");body.className="stop";
+  const tabs=[...$("plan").querySelectorAll(".place>button")],body=document.createElement("div");body.className="stop";
   const open=i=>{stop.i=i;tabs.forEach((b,k)=>b.setAttribute("aria-expanded",k===i));if(i<0)return body.remove();body.innerHTML=card(legs[i]);tabs[i].after(body)};
   tabs.forEach((b,i)=>b.onclick=()=>open(stop.i===i?-1:i));open(stop.i);
 }

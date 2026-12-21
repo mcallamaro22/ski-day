@@ -1,4 +1,4 @@
-/* Look: one deep blue fade down the whole page, a snowdrift curve under the sky, round type, few words.
+/* Look: one deep blue fade down the whole page, a snowdrift curve under the sky, one outlined card per location, few words.
    Gold always means sun and blue always means shade. */
 :root{color-scheme:dark;--bg:#0b3160;--ink:#fff;--mute:#a9c6e4;--line:#ffffff24;--tint:#ffffff17;--acc:#93d0ff;--pick:#fff;--onpick:#0b3160;
   --sun:#ffb91f;--weak:#f3d58a;--shade:#6d8fe0;--soft:#93d0ff;--mid:#7fe3cb;--hard:#c5d2e2;--wet:#ffad82;
@@ -31,7 +31,7 @@ main,nav{max-width:620px;margin:auto}header>div{max-width:584px;margin:auto}
 /* tabs */
 nav{position:sticky;top:0;z-index:3;display:flex;gap:26px;padding:6px 18px 0;background:var(--bg);box-shadow:0 1px var(--line)}
 nav button{padding:10px 0 11px;font-size:18px;color:var(--mute)}nav button.on{color:var(--ink);box-shadow:inset 0 -3px var(--pick)}
-main{padding:0 18px 40px}section{display:none}section.on{display:block}
+main{padding:0 18px 40px}#plan{margin-top:14px}section{display:none}section.on{display:block}
 
 /* top pick: choose an hour, the spot below it changes */
 .now h2{margin:22px 0 10px}.now strong{display:block;font-size:clamp(30px,8.6vw,42px);line-height:1.08;margin:18px 0 8px;text-wrap:balance}
@@ -39,19 +39,23 @@ main{padding:0 18px 40px}section{display:none}section.on{display:block}
 .glance{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:18px}.dir{font:700 13px/1 var(--big);letter-spacing:.02em;border:1.5px solid currentColor;border-radius:99px;padding:4px 8px}
 .pick{display:grid;grid-template-columns:repeat(7,1fr);background:var(--tint);border-radius:14px}.pick button{padding:9px 0 8px;font:700 18px/1.1 var(--big);border-radius:14px}.pick small{display:block;font:500 12px system-ui;opacity:.75}.pick .on{background:var(--pick);color:var(--onpick)}
 
+/* one card per location; the open one is brighter */
+.place{margin:0 -6px 12px;padding:0 14px;border-radius:18px;background:#ffffff12;box-shadow:inset 0 0 0 1.5px #ffffff4d}
+.place[open],.place:has(>.stop){background:#ffffff1f;box-shadow:inset 0 0 0 2px #ffffffa6}
+
 /* the day's three stops */
-.legs>button{display:grid;grid-template-columns:6px 50px 1fr auto;gap:0 14px;align-items:center;width:100%;text-align:left;padding:16px 0;border-top:1px solid var(--line)}
-.legs>button>i{align-self:stretch;border-radius:4px;margin:3px 0}.strong{background:var(--sun)}.weak{background:var(--weak)}.none{background:var(--shade)}
-.legs>button small{font-size:18px}.legs>button strong{display:block;font-size:18px}.legs>button em{display:flex;align-items:center;gap:10px;margin-top:7px;font-style:normal;font-size:15px}
-.stop{padding:0 0 20px}.stop p{margin:0 0 4px}.stop .look{font-weight:600}
+.place>button{display:grid;grid-template-columns:6px 50px 1fr auto;gap:0 14px;align-items:center;width:100%;text-align:left;padding:16px 0}
+.place>button>i{align-self:stretch;border-radius:4px;margin:3px 0}.strong{background:var(--sun)}.weak{background:var(--weak)}.none{background:var(--shade)}
+.place>button small{font-size:18px}.place>button strong{display:block;font-size:18px}.place>button em{display:flex;align-items:center;gap:10px;margin-top:7px;font-style:normal;font-size:15px}
+.stop{padding:14px 0 16px;border-top:1px solid var(--line)}.stop p{margin:0 0 4px}.stop .look{font-weight:600}
 
 /* hour by hour: one card per hour, then the snow across the hours it covers */
 .hr7{margin:14px 0 6px;text-align:center;font-variant-numeric:tabular-nums}.hr7 .r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.cards{margin-bottom:10px}.cards button{display:block;overflow:hidden;border-radius:12px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff59}.cards span{display:block}
+.cards{margin-bottom:10px}.cards button{display:block;overflow:hidden;border-radius:12px;background:#0a2447;box-shadow:inset 0 0 0 1.5px #ffffff59}.cards span{display:block}
 .cards .hh{font:700 15px/1 var(--big);padding:9px 0 8px}.cards .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:56px;margin:0 1.5px}.tile small{font-weight:700;letter-spacing:-.03em;font-size:11px;line-height:1}
 .tile.strong{background:#ffa51f;color:#3d2200}.tile.strong svg circle{fill:#fff3b0}.tile.strong svg g{stroke:#fff}.tile.weak{background:#f7dc98;color:#3d2200}.tile.weak svg{filter:brightness(.78) saturate(1.3)}.tile.none{background:#4a68b8}.tile.none svg path{fill:#dbe5ff}
 .cards .tt{font:700 17px/1 var(--big);padding:10px 0 7px}.cards .ww{font-size:13px;line-height:1;color:var(--mute);padding-bottom:10px}.cards .big{color:var(--ink);font-weight:700}.ww i{display:inline-block;font-style:normal;margin-right:2px}
-.cards [aria-pressed=true]{background:#ffffff38;box-shadow:inset 0 0 0 2.5px #fff}.cards [aria-pressed=true] .tile{margin:0 2.5px}
+.cards [aria-pressed=true]{background:#2b5c98;box-shadow:inset 0 0 0 2.5px #fff}.cards [aria-pressed=true] .tile{margin:0 2.5px}
 .seg{position:relative;font-size:12px;font-weight:700;letter-spacing:-.03em;padding:9px 0 0;white-space:nowrap}.seg::before{content:"";position:absolute;inset:0 0 auto;border-radius:3px;height:5px;background:currentColor}
 .tap{margin:14px 0 -6px;font-size:14px;color:var(--mute)}.mean.tip{display:none}
 .mean{margin:10px 0;font-size:15px}.mean.tip{color:var(--mute);font-size:14px}.mean strong{display:block;font:700 18px/1.1 var(--big);margin-bottom:6px}.mean dl{margin:0;display:grid;gap:4px}.mean dl>div{display:grid;grid-template-columns:56px 1fr}.mean dt{color:var(--mute)}.mean dd{margin:0}
@@ -65,11 +69,11 @@ main{padding:0 18px 40px}section{display:none}section.on{display:block}
 .sd{display:flex;flex-wrap:wrap;gap:4px 8px;padding:4px 18px}.sd{gap:4px 20px!important}.sd button{display:flex;align-items:center;gap:6px;padding:10px 0 9px;font:600 16px var(--big);color:var(--mute)}.sd .on{color:var(--ink);box-shadow:inset 0 -3px var(--pick)}
 .info{padding:12px 18px}.info strong,.info .m{display:block}.info strong{font-size:20px;margin-bottom:3px}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 0 6px;font-size:18px}.go{color:var(--acc);font-weight:600;font-size:15px;padding:8px 0}
-.zone{margin:44px 0 6px}.zone+.side{border-top:2px solid var(--line)}
+.zone{margin:40px 0 14px}
 details summary{cursor:pointer;color:var(--acc);font-size:15px}summary::-webkit-details-marker{display:none}summary{list-style:none}
-.side{border-top:1px solid var(--line)}.side>summary{color:var(--ink);padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:0 14px}.strip{display:flex;align-items:center;gap:3px;width:150px}.strip i{flex:1;height:8px;border-radius:3px}.strip small{color:var(--mute);font-size:12px;margin:0 2px}
+.side>summary{color:var(--ink);padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:0 14px}.strip{display:flex;align-items:center;gap:3px;width:150px}.strip i{flex:1;height:8px;border-radius:3px}.strip small{color:var(--mute);font-size:12px;margin:0 2px}
 .side b.t{display:block;font:700 19px/1.15 var(--big)}.side .runs{color:var(--mute);font-size:15px;margin-top:2px}.side .line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:15px;margin-top:9px}.side .m a{position:relative}
-.more::after{content:"+";font:400 30px/1 var(--big);color:var(--acc)}details[open]>summary .more::after,[aria-expanded=true]>.more::after{content:"–"}.side .det{padding:0 0 20px}
+.more::after{content:"+";font:400 30px/1 var(--big);color:var(--acc)}details[open]>summary .more::after,[aria-expanded=true]>.more::after{content:"–"}.side .det{padding:0 0 16px;border-top:1px solid var(--line)}
 
 /* snow */
 #pack{margin:0 -18px}#pack canvas{display:block;width:100%;height:290px;cursor:pointer;touch-action:manipulation}.sum{margin:14px 18px 6px;font-size:16px}.sum b{font-size:42px;margin-right:4px}
