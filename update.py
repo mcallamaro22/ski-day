@@ -19,6 +19,9 @@ MOUNTAINS = {
     "bs": (45.2783, -111.4506, 11166, "590:MT:SNTL", 8820, "America/Denver"),
     "va": (39.6046, -106.3566, 11570, "842:CO:SNTL", 10290, "America/Denver"),
     "br": (39.4727, -106.1013, 12998, "415:CO:SNTL", 10500, "America/Denver"),
+    "ab": (39.6245, -105.8744, 12450, "505:CO:SNTL", 11110, "America/Denver"),
+    "cm": (39.4718, -106.1569, 12313, "415:CO:SNTL", 10500, "America/Denver"),
+    "wp": (39.8443, -105.7819, 11980, "335:CO:SNTL", 11300, "America/Denver"),
     # Niseko, Japan: no Weather Service there, so its forecast and past days come from Open-Meteo's weather models
     "ni": (42.8708, 140.6624, 3937, None, None, "Asia/Tokyo"),
 }
@@ -26,7 +29,8 @@ OPEN_METEO = {"ni"}
 # a second forecast point, near the bottom of each mountain
 FOOT = {"jh": "43.5875,-110.8279", "sb": "40.573,-111.7", "al": "40.573,-111.7", "lo": "44.0563,-71.633", "pc": "40.6513,-111.508",
         "ki": "43.6146,-72.7568", "sr": "44.4692,-70.8469", "jp": "44.9360,-72.5008", "mm": "37.6500,-118.9853", "pt": "39.1965,-120.2290",
-        "bs": "45.2798,-111.3675", "va": "39.6381,-106.4017", "br": "39.4854,-106.0476", "ni": "42.8583,140.7020"}
+        "bs": "45.2798,-111.3675", "va": "39.6381,-106.4017", "br": "39.4854,-106.0476",
+        "ab": "39.6300,-105.9200", "cm": "39.4996,-106.1558", "wp": "39.8880,-105.7650", "ni": "42.8583,140.7020"}
 # Stations at different heights, so each area's past temperature comes from readings near its own height.
 # Stations at about the same height are grouped and the middle reading is used, since any one sensor can run warm.
 HEIGHTS = {
@@ -43,6 +47,9 @@ HEIGHTS = {
     "bs": [["590:MT:SNTL"]],
     "va": [["1041:CO:SNTL"], ["842:CO:SNTL"]],
     "br": [["415:CO:SNTL", "937:CO:SNTL"], ["531:CO:SNTL", "485:CO:SNTL", "938:CO:SNTL"]],
+    "ab": [["505:CO:SNTL", "602:CO:SNTL", "935:CO:SNTL"]],
+    "cm": [["415:CO:SNTL"], ["485:CO:SNTL", "531:CO:SNTL"]],
+    "wp": [["970:CO:SNTL", "1187:CO:SNTL"], ["335:CO:SNTL", "1186:CO:SNTL"]],
     "ni": [],
 }
 HEIGHTS["al"] = HEIGHTS["sb"]
@@ -51,7 +58,8 @@ FEET = {"695:ID:SNTL": 6710, "689:WY:SNTL": 8170, "1082:WY:SNTL": 9260, "1321:UT
         "684:UT:SNTL": 7590, "856:UT:SNTL": 8330, "2042:VT:SCAN": 2440, "2041:VT:SCAN": 2310, "2191:CA:SCAN": 7340,
         "846:CA:SNTL": 9400, "848:CA:SNTL": 6750, "809:CA:SNTL": 6760, "784:CA:SNTL": 8010, "590:MT:SNTL": 8820,
         "1041:CO:SNTL": 8530, "842:CO:SNTL": 10290, "415:CO:SNTL": 10500, "937:CO:SNTL": 10700, "531:CO:SNTL": 11600,
-        "485:CO:SNTL": 11310, "938:CO:SNTL": 11160}
+        "485:CO:SNTL": 11310, "938:CO:SNTL": 11160, "505:CO:SNTL": 11110, "602:CO:SNTL": 11410, "935:CO:SNTL": 11030,
+        "970:CO:SNTL": 10430, "1187:CO:SNTL": 10630, "335:CO:SNTL": 11300, "1186:CO:SNTL": 11130}
 TZ = ZoneInfo("America/Denver")  # sets which date the run is "for"
 # where one station often misses what the mountain gets, each day's new snow is the middle of these stations' totals
 SNOW = {"pc": ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL", "856:UT:SNTL", "684:UT:SNTL"]}

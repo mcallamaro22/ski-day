@@ -33,6 +33,13 @@ MOUNTAINS = {
     "bs": {"bbox": (45.23, -111.49, 45.32, -111.36), "resort": "Big Sky Resort", "summit": (45.2783, -111.4506, 11166)},
     "va": {"bbox": (39.55, -106.42, 39.65, -106.29), "resort": "Vail", "summit": (39.6046, -106.3566, 11570)},
     "br": {"bbox": (39.44, -106.13, 39.51, -106.03), "resort": "Breckenridge Resort", "summit": (39.4727, -106.1013, 12840)},
+    "ab": {"bbox": (39.59, -105.91, 39.66, -105.84), "resort": "Arapahoe Basin", "summit": (39.6245, -105.8744, 12440),
+           # the East Wall and Steep Gullies: a hike or a long traverse, and often closed. On the map, but never suggested
+           "leave_out": r"notch|tree chute|north pole|snorkel nose|corner chute|humbugs|hidden chute|vertical|jet chute|sex favors|booger|east wall|steep gully|gauthier|janitors only"},
+    "cm": {"bbox": (39.44, -106.20, 39.52, -106.11), "resort": "Copper Mountain", "summit": (39.4718, -106.1569, 12300)},
+    "wp": {"bbox": (39.82, -105.83, 39.91, -105.72), "resort": "Winter Park Resort", "summit": (39.8443, -105.7819, 11980),
+           # the Vasquez Cirque: hike-to
+           "leave_out": r"headwall|south basin|belle fourche|\b[a-g] chute|alphabet"},
     # Japan: USGS doesn't cover it, so the tiles aren't checked against it
     "ni": {"bbox": (42.83, 140.62, 42.90, 140.73), "resort": "Niseko United", "summit": (42.8744, 140.6564, 4291), "usgs": False},
 }
@@ -173,6 +180,35 @@ ZONES = {
         {"name": "Peak 9", "lifts": ["Beaver Run SuperChair", "Mercury SuperChair", "C-Chair", "A-Chair", "E-Chair", "QuickSilver SuperChair",
             "El Dorado Platter", "Camelback Platter", "Peak 8 SuperConnect Lower"], "links": ["Peak 8 SuperConnect Lower"]},
         {"name": "Peak 10", "lifts": ["Falcon SuperChair"]},
+    ],
+    "ab": [
+        {"name": "Montezuma Bowl", "ends": (39.605, -105.895, 39.6225, -105.865), "lifts": ["Zuma Lift", "Lazy J Tow"], "ride": "Zuma Lift"},
+        {"name": "Pallavicini", "lifts": ["Pallavicini Lift"]},
+        {"name": "The Beavers", "lifts": ["Beavers"]},
+        {"name": "Lenawee Mountain", "lifts": ["Lenawee Express"]},
+        {"name": "Black Mountain & lower front side", "lifts": ["Black Mountain Express", "Molly Hogan Lift", "Pika Place", "Molly's Magic Carpet"],
+            "ride": "Black Mountain Express"},
+    ],
+    "cm": [
+        {"name": "Copper Bowl", "runs": r"matchless|bradley|iron mask|lallarook|schaefer", "lifts": ["Mountain Chief", "Blackjack"], "ride": "Mountain Chief"},
+        {"name": "Resolution Bowl", "runs": r"triple zero|atlantic cornice|pacific cornice", "lifts": ["Resolution"], "ride": "Resolution"},
+        {"name": "Tucker Mountain", "lifts": ["Three Bears"]},
+        {"name": "Spaulding Bowl", "lifts": ["Storm King"]},
+        {"name": "Union Peak", "lifts": ["Sierra", "Rendezvous", "Celebrity Ridge"], "ride": "Sierra"},
+        {"name": "Super Bee & Alpine", "lifts": ["Super Bee", "Alpine", "Stinger"], "ride": "Super Bee"},
+        {"name": "American Eagle & Excelerator", "lifts": ["American Eagle", "Excelerator", "Pitchfork", "Gem", "Easy Rider"]},
+        {"name": "American Flyer & Timberline", "lifts": ["American Flyer", "Timberline Express", "Woodward Express", "Rug Rat", "Slingshot"],
+            "ride": "American Flyer"},
+        {"name": "West Village", "lifts": ["Lumberjack", "Kokomo Express"]},
+    ],
+    "wp": [
+        {"name": "Mary Jane", "runs": r"^outhouse$|drunken frenchman|gandy dancer", "lifts": ["Super Gauge Express", "Iron Horse", "Challenger",
+            "Sunnyside Express", "Pony Express", "Galloping Goose", "High Lonesome Express"], "ride": "Super Gauge Express"},
+        {"name": "Parsenn Bowl", "lifts": ["Panoramic Express"]},
+        {"name": "Eagle Wind", "lifts": ["Eagle Wind"]},
+        {"name": "Vasquez Ridge", "lifts": ["Wild Spur Express"]},
+        {"name": "Winter Park side", "lifts": ["The Gondola", "Explorer Express", "Olympia Express", "Gemini Express", "Prospector Express",
+            "Looking Glass", "Arrow", "Discovery", "Endeavor", "Lariat", "Village Cabriolet", "Spirit", "Meteor", "Comet"], "ride": "The Gondola"},
     ],
     "ni": [
         {"name": "Hanazono", "lifts": ["Hanazono Hooded Lift #1", "Hanazono Quad #2", "Hanazono Quad #3", "Hanazono Symphony Gondola"]},
@@ -417,7 +453,7 @@ def measure(mid, terrain):
             if abs((math.degrees(math.atan2(dx, dy)) - face + 540) % 360 - 180) > 55:
                 rest.append(way)
                 continue
-        if NOT_A_SLOPE.search(nm(t)):
+        if NOT_A_SLOPE.search(nm(t)) or ("leave_out" in m and re.search(m["leave_out"], nm(t), re.I)):
             rest.append(way)
             continue
         runs.append({**way, "face": face, "hi_pt": hi_pt, "lo_pt": lo_pt, "spread": spread, "steep": median(steep),

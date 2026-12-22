@@ -18,6 +18,9 @@ VIEW = {
     "bs": (45.262, -111.310, 279, 60, 25),   # Lone Mountain from Meadow Village
     "va": (39.605, -106.355, 40, 30, 25),    # Gore Range from the top of Vail Mountain
     "br": (39.500, -106.000, 255, 80, 20),   # Tenmile Range from across the valley
+    "ab": (39.643, -105.873, 165, 90, 12),   # the East Wall and Lenawee from the base
+    "cm": (39.512, -106.135, 205, 80, 20),   # Copper and the Tenmile peaks from the valley
+    "wp": (39.955, -105.820, 165, 70, 25),   # the Divide above Winter Park from the Fraser valley
     "ki": (43.620, -72.960, 88, 60, 25),     # Pico and Killington from Rutland
     "jp": (44.915, -72.400, 272, 60, 25),    # Jay Peak from the east
     "sr": (44.400, -70.780, 305, 70, 25),    # Mahoosucs from Bethel

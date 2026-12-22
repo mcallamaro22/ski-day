@@ -35,13 +35,13 @@ setTimeout(()=>{const i=document.getElementById("intro");if(i)i.classList.add("i
 <p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
 </main>
 <dialog id="sheet" aria-labelledby="sheetname"></dialog>
-<script src="zones.js?v=f109ea1a" onerror="void 0"></script>
-<script src="skylines.js?v=ffe27436" onerror="void 0"></script>
+<script src="zones.js?v=dbbfb5f3" onerror="void 0"></script>
+<script src="skylines.js?v=d1a3602d" onerror="void 0"></script>
 <script src="data.js" onerror="void 0"></script>
 <script>// counts visits, with no sign-in and no names (Vercel Web Analytics). Only on the Vercel copy, the one place it runs
 if(location.hostname==="snowsol.vercel.app"){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};const s=document.createElement("script");s.defer=true;s.src="/_vercel/insights/script.js";document.head.append(s)}</script>
 <script>document.addEventListener("gesturestart",e=>e.preventDefault());</script>
-<script>window.MAPV="6a8605ce"</script>
+<script>window.MAPV="49da4f5e"</script>
 <script src="terrain.js?v=68ce1174" onerror="void 0"></script>
 <script src="scene.js?v=ddb6f62e" onerror="void 0"></script>
 <script src="snow.js?v=001dec61" onerror="void 0"></script><script src="radar.js?v=d625aea2" onerror="void 0"></script>
@@ -51,7 +51,7 @@ let Z=[["Rendezvous Bowl",135,10100,35],["Cheyenne Bowl",90,9300,33],["Headwall"
 const $=id=>document.getElementById(id),R=Math.PI/180,HOURS=[9,10,11,12,13,14,15];
 let LAT=43.6,TOP=10450,MT="jh";
 // when the sun is due south on the local clock: from the mountain's longitude, the time of year and daylight saving time
-const LON={jh:-110.87,sb:-111.656,al:-111.638,lo:-71.621,pc:-111.54,ki:-72.82,sr:-70.88,jp:-72.526,mm:-119.033,pt:-120.25,bs:-111.43,va:-106.36,br:-106.08,ni:140.67},NOONS={};
+const LON={jh:-110.87,sb:-111.656,al:-111.638,lo:-71.621,pc:-111.54,ki:-72.82,sr:-70.88,jp:-72.526,mm:-119.033,pt:-120.25,bs:-111.43,va:-106.36,br:-106.08,ab:-105.874,cm:-106.157,wp:-105.775,ni:140.67},NOONS={};
 function noonOn(date){
   const k=MT+date;if(NOONS[k])return NOONS[k];
   const d=new Date(date+"T18:00Z"),n=Math.round((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),b=R*360/365*(n-81);
@@ -265,6 +265,9 @@ const LIFTS={
  bs:{page:"https://www.bigskyresort.com/",def:[16,0],by:{},name:"Tram or lift"},
  va:{page:"https://www.vail.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",def:[16,0],by:{},name:"Lift"},
  br:{page:"https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",def:[16,0],by:{},name:"Lift"},
+ ab:{page:"https://www.arapahoebasin.com/snow-report/",def:[16,0],by:{},name:"Lift"},
+ cm:{page:"https://www.coppercolorado.com/the-mountain/conditions-weather/snow-report/",def:[16,0],by:{},name:"Lift"},
+ wp:{page:"https://www.winterparkresort.com/the-mountain/mountain-report",def:[16,0],by:{},name:"Lift"},
  ni:{page:"https://www.niseko.ne.jp/en/",def:[16,30],by:{},name:"Lift"}};
 // an area's closing time: by the lift that serves it (zones.js gives it), else by area name, else the usual time
 const closes=z=>{const L=LIFTS[MT],c=L.by[z[4]]||L.by[z[0]]||L.def;return c};
@@ -539,7 +542,7 @@ function alerts(day){
 }
 // things worth knowing before you go: rain, strong wind, a morning crust, deep cold
 // lowest point you ski to, in feet
-const BASE={jh:6311,sb:7760,al:8530,lo:950,pc:6800,ki:1165,sr:800,jp:1815,mm:7953,pt:6200,bs:6800,va:8120,br:9600,ni:860};
+const BASE={jh:6311,sb:7760,al:8530,lo:950,pc:6800,ki:1165,sr:800,jp:1815,mm:7953,pt:6200,bs:6800,va:8120,br:9600,ab:10780,cm:9712,wp:9080,ni:860};
 // where snow turns to rain, by hour, in hours when something is likely to fall and rain reaches the ski area. Uses the
 // Weather Service snow level; without one (Loon), the height where the hour's
 // temperature passes 34, and only in hours the forecast itself says rain
@@ -612,12 +615,15 @@ pt:{name:"Palisades Tahoe",tz:"America/Los_Angeles",lat:39.19,lon:-120.25,el:275
 bs:{name:"Big Sky",lat:45.278,lon:-111.43,el:3403,top:11166,zones:[],extra:"",note:"",links:[src("https://www.bigskyresort.com/","Big Sky")]},
 va:{name:"Vail",lat:39.6,lon:-106.36,el:3527,top:11570,zones:[],extra:"",note:"",links:[src("https://www.vail.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx","Vail lift status")]},
 br:{name:"Breckenridge",lat:39.47,lon:-106.08,el:3962,top:12998,zones:[],extra:"",note:"",links:[src("https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx","Breckenridge lift status")]},
+ab:{name:"Arapahoe Basin",lat:39.6245,lon:-105.874,el:3795,top:12450,zones:[],extra:"",note:"",links:[src("https://www.arapahoebasin.com/snow-report/","A-Basin snow report")]},
+cm:{name:"Copper",lat:39.472,lon:-106.157,el:3753,top:12313,zones:[],extra:"",note:"",links:[src("https://www.coppercolorado.com/the-mountain/conditions-weather/snow-report/","Copper snow report")]},
+wp:{name:"Winter Park",lat:39.844,lon:-105.775,el:3652,top:11980,zones:[],extra:"",note:"",links:[src("https://www.winterparkresort.com/the-mountain/mountain-report","Winter Park report")]},
 ni:{name:"Niseko",tz:"Asia/Tokyo",lat:42.87,lon:140.67,el:1200,top:3937,zones:[],extra:"",note:"",links:[src("https://www.niseko.ne.jp/en/","Niseko United")]}};
 // the order in the mountain list: west to east, Japan last
-const ORDER=["mm","pt","sb","al","pc","jh","bs","va","br","ki","jp","sr","lo","ni"];
+const ORDER=["mm","pt","sb","al","pc","jh","bs","va","cm","br","ab","wp","ki","jp","sr","lo","ni"];
 // avalanche centers; the East has none for these resorts, so its link is the resort's report
 const AVY={jh:"https://bridgertetonavalanchecenter.org",mm:"https://www.esavalanche.org",pt:"https://www.sierraavalanchecenter.org",bs:"https://www.mtavalanche.com",
- va:"https://avalanche.state.co.us",br:"https://avalanche.state.co.us",ni:"https://niseko.nadare.info/"};
+ va:"https://avalanche.state.co.us",br:"https://avalanche.state.co.us",ab:"https://avalanche.state.co.us",cm:"https://avalanche.state.co.us",wp:"https://avalanche.state.co.us",ni:"https://niseko.nadare.info/"};
 // areas measured by zones.py from OpenStreetMap runs and USGS terrain replace the hand-typed ones
 if(window.ZONES)for(const id in window.ZONES)if(MTS[id])MTS[id].zones=window.ZONES[id];
 // snow that fell on one day: measured if we have it, otherwise that day's forecast
@@ -625,7 +631,8 @@ if(window.ZONES)for(const id in window.ZONES)if(MTS[id])MTS[id].zones=window.ZON
 const LIVE={jh:[43.5975,-110.8697,10450,"43.5875,-110.8279"],sb:[40.581,-111.656,11000,"40.573,-111.7"],al:[40.5884,-111.638,10550,"40.573,-111.7"],pc:[40.601,-111.556,10026,"40.6513,-111.508"],lo:[44.036,-71.621,3050,"44.0563,-71.633"],
  ki:[43.6047,-72.8187,4241,"43.6146,-72.7568"],sr:[44.4604,-70.9055,3140,"44.4692,-70.8469"],jp:[44.9244,-72.5259,3968,"44.9360,-72.5008"],
  mm:[37.6306,-119.0332,11053,"37.6500,-118.9853"],pt:[39.1924,-120.2761,9050,"39.1965,-120.2290"],bs:[45.2783,-111.4506,11166,"45.2798,-111.3675"],
- va:[39.6046,-106.3566,11570,"39.6381,-106.4017"],br:[39.4727,-106.1013,12998,"39.4854,-106.0476"],ni:[42.8708,140.6624,3937,"42.8583,140.7020"]};
+ va:[39.6046,-106.3566,11570,"39.6381,-106.4017"],br:[39.4727,-106.1013,12998,"39.4854,-106.0476"],
+ ab:[39.6245,-105.8744,12450,"39.6300,-105.9200"],cm:[39.4718,-106.1569,12313,"39.4996,-106.1558"],wp:[39.8443,-105.7819,11980,"39.8880,-105.7650"],ni:[42.8708,140.6624,3937,"42.8583,140.7020"]};
 const OPEN_METEO=new Set(["ni"]);
 // how high up rain reaches in one hour, in feet: the forecast's own snow level, or else where the temperature between base and summit passes 34. -1 when it's all snow
 const rainTop=(o,low)=>o.sl??(o.r?TOP+(o.t-34)/.0035:low==null||low<=34||o.t==null?-1:o.t>=34?TOP:BASE[MT]+(low-34)/(low-o.t)*(TOP-BASE[MT]));
@@ -650,7 +657,8 @@ function snowTab(){
 }
 // snow on the ground, measured each morning by the USDA's stations near the mountain: height, station. The one marked 1 speaks for how the winter compares
 const DEPTH={jh:[[6710,"695:ID"],[8170,"689:WY",1],[9260,"1082:WY"]],sb:[[6960,"1321:UT"],[8750,"1308:UT"],[9170,"766:UT",1]],al:[[6960,"1321:UT"],[8750,"1308:UT"],[9170,"766:UT",1]],pc:[[7590,"684:UT"],[8330,"856:UT"],[9260,"814:UT",1]],
- mm:[[9400,"846:CA",1]],pt:[[6750,"848:CA"],[8010,"784:CA",1]],bs:[[8820,"590:MT",1]],va:[[8530,"1041:CO"],[10290,"842:CO",1]],br:[[10500,"415:CO",1],[11310,"485:CO"],[11600,"531:CO"]]};
+ mm:[[9400,"846:CA",1]],pt:[[6750,"848:CA"],[8010,"784:CA",1]],bs:[[8820,"590:MT",1]],va:[[8530,"1041:CO"],[10290,"842:CO",1]],br:[[10500,"415:CO",1],[11310,"485:CO"],[11600,"531:CO"]],
+ ab:[[11110,"505:CO",1],[11410,"602:CO"]],cm:[[10500,"415:CO",1],[11310,"485:CO"]],wp:[[11130,"1186:CO"],[11300,"335:CO",1]]};
 let depths=null;
 async function depthLoad(){
   const day=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10),ids=[...new Set(Object.values(DEPTH).flat().map(r=>r[1]+":SNTL"))];
@@ -814,7 +822,7 @@ function openSheet(title,rows,now,pick,find){
 }
 // where each mountain is, so it can be found by state or country too
 const PLACE={jh:"Wyoming WY",sb:"Utah UT",al:"Utah UT",pc:"Utah UT",lo:"New Hampshire NH",ki:"Vermont VT",sr:"Maine ME",jp:"Vermont VT",
- mm:"California CA",pt:"California CA Lake Tahoe Squaw Alpine Meadows",bs:"Montana MT",va:"Colorado CO",br:"Colorado CO",ni:"Japan Hokkaido Hirafu Hanazono"};
+ mm:"California CA",pt:"California CA Lake Tahoe Squaw Alpine Meadows",bs:"Montana MT",va:"Colorado CO",br:"Colorado CO",ab:"Colorado CO A-Basin ABasin",cm:"Colorado CO Copper Mountain",wp:"Colorado CO Mary Jane",ni:"Japan Hokkaido Hirafu Hanazono"};
 // the list's sections: each starts at this mountain
 const REGION={mm:"West Coast",sb:"Utah",jh:"Rockies",ki:"East",ni:"Japan"};
 // each mountain's skyline: the range as seen from one well-known spot, left to right, 0 to 100 (skylines.py)
