@@ -437,14 +437,25 @@ function weatherWhy(a,h,day,all){
   if(other)return `No thaw ${name(other)}${up(other)}`;
   return f.snowed?`${Math.round(f.snowed[1])}" ${name(f.snowed[0])}${up(f.snowed[0])}`:"No new snow this week";
 }
+const twoHours=(a,h,day)=>(rate(a,h,day)+rate(a,h+1,day))/2;
+const openAt=(all,h)=>all.filter(x=>closes(x.z)[0]*60+closes(x.z)[1]>=(h+2)*60-30);
+// three two-hour stops. A new area wins unless it's 8 points worse (a full grade of snow is 10), then a new side of it unless that's 6 worse
+function planStops(all,day){
+  const areas=new Set(),sides=new Set(),top=(l,v)=>l.reduce((b,x)=>v(x)>v(b)?x:b);
+  return [9,11,13].map(h=>{
+    const can=openAt(all,h),at=title(top(can,x=>twoHours(x,h,day)-(areas.has(title(x.z))?8:0)).z);
+    const a=top(can.filter(x=>title(x.z)===at),x=>twoHours(x,h,day)-(sides.has(x.z[0])?6:0));
+    areas.add(at);sides.add(a.z[0]);return{a,h};
+  });
+}
+// the best spot at one hour: the plan's stop, unless its lift has closed or somewhere else is 8 points better just then
+function spotAt(all,open,hour,day){
+  const best=open.reduce((b,x)=>rate(x,hour,day)>rate(b,hour,day)?x:b),stop=planStops(all,day)[Math.min(2,Math.floor((hour-9)/2))].a;
+  return open.includes(stop)&&rate(best,hour,day)-rate(stop,hour,day)<8?stop:best;
+}
 function dayPlan(all,day){
-  // three two-hour stops. A new area wins unless it's 8 points worse (a full grade of snow is 10), then a new side of it unless that's 6 worse
-  const areas=new Set(),sides=new Set(),used=new Set(),two=(a,h)=>(rate(a,h,day)+rate(a,h+1,day))/2;
-  const open=h=>all.filter(x=>closes(x.z)[0]*60+closes(x.z)[1]>=(h+2)*60-30),groups=[];
-  for(const h of [9,11,13]){
-    const can=open(h),top=(l,v)=>l.reduce((b,x)=>v(x)>v(b)?x:b);
-    const at=title(top(can,x=>two(x,h)-(areas.has(title(x.z))?8:0)).z),a=top(can.filter(x=>title(x.z)===at),x=>two(x,h)-(sides.has(x.z[0])?6:0));
-    areas.add(title(a.z));sides.add(a.z[0]);
+  const used=new Set(),two=(a,h)=>twoHours(a,h,day),open=h=>openAt(all,h),groups=[];
+  for(const{a,h}of planStops(all,day)){
     const g=groups[groups.length-1],last=g&&g[g.length-1];
     if(last&&last.a===a)last.end=h+2;else if(last&&title(last.a.z)===title(a.z))g.push({a,h,end:h+2});else groups.push([{a,h,end:h+2}]);
   }
@@ -483,10 +494,10 @@ function rightNow(){
   let hour=9,live=false,note=i<0?"Out of date, example only.":"";
   if(day===c.date){if(liftsDone(MT))note="Lifts are closed.";else{hour=Math.min(15,Math.max(9,c.hour));live=c.hour>=9}}
   if(pickHour){hour=pickHour;live=false}
-  let all=rated(day,manual(m.days[day],day));
+  const all=rated(day,manual(m.days[day],day));let can=all;
   // right now: only areas whose lift runs at least 15 more minutes
-  if(live){const open=all.filter(x=>closeMin(MT,x.z)>=c.min+15);if(open.length)all=open}
-  const a=[...all].sort((p,q)=>rate(q,hour,day)-rate(p,hour,day))[0];
+  if(live){const open=all.filter(x=>closeMin(MT,x.z)>=c.min+15);if(open.length)can=open}
+  const a=spotAt(all,can,hour,day);
   nowPick={day,key:a.z[0],hour};
   const hw=hourlyWind(day,a.w),[mph,from]=hw?hw[hour-9]:[a.w.wind,a.w.dir],air=a.sf.at(hour).air,gust=extras(day,a.w).gust?.[hour-9];
   $("now").innerHTML=`<div class="now"><h2>Best spot ${live?"right now":`at ${fmt(hour)}`}</h2><div class="panel"><div class="pick" role="group" aria-label="Pick an hour">${HOURS.map(h=>`<button data-h="${h}" class="${h===hour?"on":""}" aria-pressed="${h===hour}">${h%12||12}<small>${h<12?"am":"pm"}</small></button>`).join("")}</div>
