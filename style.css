@@ -13,10 +13,10 @@ h2{font-size:22px;margin:30px 0 10px}h3{font-size:25px;margin:0}
 .m{color:var(--mute);font-size:14px}.credit{font-size:12px}
 .soft{color:var(--soft)}.mid{color:var(--mid)}.hard{color:var(--hard)}.wet{color:var(--wet)}
 
-/* top: blue sky with a snowdrift along the bottom */
-header{color:#fff;padding:8px 18px 46px;background:linear-gradient(180deg,#041a37 0%,#0c3f7c 55%,#2f80c8 100%);
+/* top: blue sky down to the mountain's own skyline (horizon() in index.html); a plain drift until that's drawn */
+header{color:#fff;--hz:80px;padding:8px 18px calc(var(--hz) + 12px);background:var(--cap,none) bottom 9px left 0/100% var(--hz) no-repeat,linear-gradient(180deg,#041a37 0%,#0c3f7c 55%,#2f80c8 100%);
   --cut:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 58' preserveAspectRatio='none'%3E%3Cpath d='M0 34C50 8 96 6 150 26S250 52 300 34 372 8 400 16V0H0Z'/%3E%3C/svg%3E");
-  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 43px) no-repeat,var(--cut) bottom/100% 44px no-repeat;mask:linear-gradient(#000,#000) top/100% calc(100% - 43px) no-repeat,var(--cut) bottom/100% 44px no-repeat}
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - var(--hz) + 1px) no-repeat,var(--cut) bottom/100% var(--hz) no-repeat;mask:linear-gradient(#000,#000) top/100% calc(100% - var(--hz) + 1px) no-repeat,var(--cut) bottom/100% var(--hz) no-repeat}
 main,nav{max-width:620px;margin:auto}header>div{max-width:584px;margin:auto}
 .brand{display:block;height:23px;width:auto;margin:6px 0 8px}
 header>div{position:relative}#help{position:absolute;right:0;top:-7px;width:44px;height:44px;font:700 15px/1 var(--big);color:#fff}#help::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#ffffff24}#help:hover::before{background:#ffffff3d}
@@ -113,7 +113,7 @@ details summary{cursor:pointer;color:var(--acc);font-size:15px}summary::-webkit-
 .ahead small{display:block;font-weight:600;font-size:13px;color:var(--mute)}.ahead svg{display:block;width:30px;height:30px;margin:9px auto 5px}.ahead b{display:block;font-size:26px;color:var(--soft)}.ahead b.zero{color:var(--mute);opacity:.6}.ahead span{display:block;font-size:14px;color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td,th{padding:8px 4px 8px 0;border-bottom:1px solid var(--line);text-align:left}
 #snow details,#p details{margin-top:24px}#manual label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}#manual input[type=range],#manual select{width:45%}
-@media(min-width:900px){main,nav{max-width:860px}header>div{max-width:824px}header{padding-bottom:70px}#mt{font-size:40px}#scene canvas{height:440px}}
+@media(min-width:900px){main,nav{max-width:860px}header>div{max-width:824px}header{--hz:150px}#mt{font-size:40px}#scene canvas{height:440px}}
 /* readouts: evenly spaced digits */
 .chips b,.two b,.two small,.sum b,.wk em,.wk small,.ahead b,.ahead span,.tot b,.ctl output,.pick button,.place>button small{font-family:var(--num);letter-spacing:-.06em}
 .chips b{font-size:27px}.two b{font-size:30px}.two{font-variant-numeric:tabular-nums}.two div{position:relative}.dial{position:absolute;right:12px;top:12px;width:46px;height:46px;color:var(--mute)}.mean dd{font-variant-numeric:tabular-nums}.ahead span{font-size:12.5px}.place>button small{font-size:16px;white-space:nowrap}
