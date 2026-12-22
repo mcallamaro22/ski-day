@@ -48,10 +48,10 @@ window.Scene=(()=>{
     const h=hourIx(),c=cur(),z=st.zone,key=[MT,day,h,c.z[0],z].join();if(st.waysKey===key&&st.waysAll===all)return st.ways;
     const back=[],mid=[],top=[];
     for(const r of m.runs){const a=areaOf(r);if(!a){back.push([r,[.8,.87,.95,.28],1]);continue}
-      if(a===c){const p=PAL(snowOf(a,r,h));top.push([r,[.04,.13,.27,1],6.5],[r,[...p,1],3.4])}
+      if(a===c){const p=PAL(snowOf(a,r,h));top.push([r,[.02,.07,.16,.45],16,1],[r,[.03,.1,.22,.95],7.5],[r,[...p,1],5])}
       else if(title(a.z)===z)mid.push([r,[.04,.13,.27,.8],3],[r,[1,1,1,.95],1.5]);else back.push([r,[.05,.16,.32,.6],1.5])}
     const L=c.z[4];for(const l of m.lifts)(l.name===L?top:back).push(...(l.name===L?[[l,[1,1,1,1],5],[l,[.85,.12,.25,1],2.4]]:[[l,[.12,.16,.24,.75],1.3]]));
-    st.waysKey=key;st.waysAll=all;return st.ways=[...back,...mid,...top.filter(x=>x[2]>4),...top.filter(x=>x[2]<=4)];
+    st.waysKey=key;st.waysAll=all;return st.ways=[...back,...mid,...top.filter(x=>x[3]),...top.filter(x=>!x[3]&&x[2]>4.5),...top.filter(x=>x[2]<=4.5)];
   }
   // the ground sits on its own layer between the sky and everything else, and is only drawn again when the view, the light or the runs change
   let drawnKey="",drawnWays=null,skyWas="",skyAt=0;

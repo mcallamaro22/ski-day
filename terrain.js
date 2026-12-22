@@ -26,10 +26,10 @@ window.Terrain=(()=>{
           vec3 land=mix(vec3(.2,.31,.4),vec3(.66,.75,.85),smoothstep(.1,.85,T+(n.z-.85)*.5))*(.3+.95*e);
           c=mix(land,c*(.62+.5*e),k);
           float A=max(O*(1.-smoothstep(haze.x,haze.y,D)),smoothstep(0.,.7,M));if(A<.01)discard;gl_FragColor=vec4(c*A,A);}`);
-      ribbon=program(`attribute vec3 a;attribute vec3 b;attribute vec2 k;uniform float wide;${LOOK}
+      ribbon=program(`attribute vec3 a;attribute vec3 b;attribute vec2 k;uniform float wide;varying float V;${LOOK}
         void main(){vec3 A=see(a),B=see(b);vec2 d=B.xy-A.xy;float L=length(d);d=L>.001?d/L:vec2(1.,0.);vec3 s=k.x>.5?B:A;
-          s.xy+=(vec2(-d.y,d.x)*k.y+d*(k.x*2.-1.)*.8)*wide*.5;s.z-=.0016;gl_Position=clip(s);}`,
-        `precision mediump float;uniform vec4 color;void main(){gl_FragColor=vec4(color.rgb*color.a,color.a);}`);
+          V=k.y;s.xy+=(vec2(-d.y,d.x)*k.y+d*(k.x*2.-1.)*.8)*wide*.5;s.z-=.0016;gl_Position=clip(s);}`,
+        `precision mediump float;uniform vec4 color;uniform float px,soft;varying float V;void main(){float v=abs(V),a=soft>.5?pow(1.-v,1.6):smoothstep(1.,1.-2.4/max(px,1.),v);a*=color.a;gl_FragColor=vec4(color.rgb*a,a);}`);
     }catch(e){dead=true;gl=null;return false}
     return true;
   }
@@ -109,7 +109,7 @@ window.Terrain=(()=>{
     gl.uniform3f(ground.u.eye,s*CP*.6-c*.5,-c*CP*.6-s*.5,SP*.95); // light from over your left shoulder, so the shape reads in shade too
     attr(ground,m.vb,11,[["p",3,0],["n",3,3],["m",1,6],["g",3,7],["o",1,10]]);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);
     use(ribbon);attr(ribbon,m.lb,8,[["a",3,0],["b",3,3],["k",2,6]]);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-    for(const[l,col,wide]of o.lines){gl.uniform4f(ribbon.u.color,...col);gl.uniform1f(ribbon.u.wide,wide);gl.drawArrays(gl.TRIANGLES,l.from,l.count)}
+    for(const[l,col,wide,soft]of o.lines){gl.uniform4f(ribbon.u.color,...col);gl.uniform1f(ribbon.u.wide,wide);gl.uniform1f(ribbon.u.soft,soft?1:0);gl.uniform1f(ribbon.u.px,wide*ratio);gl.drawArrays(gl.TRIANGLES,l.from,l.count)}
     gl.depthMask(true);return cv;
   }
   return{load,get,point,seen,pick,draw};
