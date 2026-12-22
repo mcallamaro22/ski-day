@@ -161,7 +161,7 @@ main{padding-bottom:env(safe-area-inset-bottom)}#sheet{padding-bottom:env(safe-a
 /* the opening: the two halves meet as the sun comes up, a skier carves the line between them, then we glide through into the app.
    Only transform and opacity move, so the phone's graphics chip runs it and page loading can't make it stutter */
 #intro{position:fixed;inset:0;z-index:20;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:22px;background:linear-gradient(#041a37,#0c3f7c);will-change:opacity;animation:introout .7s 2.5s ease-in-out forwards}
-#intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
+#intro:not(.intro-play),#intro:not(.intro-play) *{animation-play-state:paused!important}
 #intro .mk{position:relative;width:170px;height:136px;transform-origin:52% 52%;will-change:transform;animation:through .9s 2.35s cubic-bezier(.6,0,.6,1) forwards}#intro .mk svg{position:absolute;inset:0;width:100%;height:100%}
 #intro .sky{position:absolute;left:-90px;right:-90px;top:-160px;bottom:3px;overflow:hidden}#intro .sky i{position:absolute;left:50%;top:104px;width:116px;height:116px;margin-left:-58px;border-radius:50%;background:#f7941d;box-shadow:0 0 60px 14px #f7941d59;will-change:transform;animation:sunup 1.9s .1s cubic-bezier(.22,.8,.3,1) both}
 #intro .g{will-change:transform,opacity;animation:fromleft 1.1s cubic-bezier(.22,.8,.3,1) both}#intro .b{will-change:transform,opacity;animation:fromright 1.1s cubic-bezier(.22,.8,.3,1) both}
