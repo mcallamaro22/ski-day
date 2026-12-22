@@ -28,7 +28,7 @@ window.Scene=(()=>{
   // where the camera should go to fit these runs
   function fit(runs){let a=9,b=-9,c=9,d=-9,u=0,n=0;for(const r of runs)for(const p of r.q){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1]);u+=p[2];n++}
     return n?{p:[(a+b)/2,(c+d)/2,u/n],k:Math.min(W*.9,Hh*1.15)/Math.max(.5,Math.hypot(b-a,d-c))}:{p:[0,0,1],k:60}}
-  function frame(whole){const m=real();if(!m||!W)return;st.fling=null;st.whole=whole;const to=fit(runsIn(m,whole?null:z=>title(z)===st.zone));to.t=TILT;st.camTo=to;if(!st.cam||st.cam.mt!==MT||still.matches){st.cam={...to,mt:MT}}zoomed()}
+  function frame(whole){const m=real();if(!m||!W)return;st.fling=null;st.whole=whole;const one=st.found&&!whole?m.runs.filter(r=>r.name&&r.name.toLowerCase()===st.found):[],to=fit(one.length?one:runsIn(m,whole?null:z=>title(z)===st.zone));if(one.length)to.k=Math.min(to.k*.55,fit(runsIn(m,z=>title(z)===st.zone)).k*2.2);to.t=TILT;st.camTo=to;if(!st.cam||st.cam.mt!==MT||still.matches){st.cam={...to,mt:MT}}zoomed()}
   const all0=()=>fit(runsIn(real())).k;
   function zoom(by){const m=real();if(!m)return;const t=st.camTo||st.cam;st.camTo={p:t.p,t:t.t,k:clamp(t.k*by,least(),1400)};zoomed();wake()}
   const least=()=>all0()*.9;
@@ -45,9 +45,11 @@ window.Scene=(()=>{
   const PAL=n=>SNOW[pill(n)]||SNOW.mid;
   const snowOf=(a,r,h)=>runSurf(a,day,r.name).at(h).n;
   function ways(m){
-    const h=hourIx(),c=cur(),z=st.zone,key=[MT,day,h,c.z[0],z].join();if(st.waysKey===key&&st.waysAll===all)return st.ways;
+    const h=hourIx(),c=cur(),z=st.zone,key=[MT,day,h,c.z[0],z,st.found].join();if(st.waysKey===key&&st.waysAll===all)return st.ways;
     const back=[],mid=[],top=[];
-    for(const r of m.runs){const a=areaOf(r);if(!a){back.push([r,[.8,.87,.95,.28],1]);continue}
+    for(const r of m.runs){const a=areaOf(r);
+      if(st.found&&r.name&&r.name.toLowerCase()===st.found){const p=a?PAL(snowOf(a,r,h)):[.75,.85,.95];top.push([r,[.02,.07,.16,.6],24,1],[r,[.03,.1,.22,1],12.5],[r,[1,1,1,1],9],[r,[...p,1],5]);continue}
+      if(!a){back.push([r,[.8,.87,.95,.28],1]);continue}
       if(a===c){const p=PAL(snowOf(a,r,h));top.push([r,[.02,.07,.16,.45],16,1],[r,[.03,.1,.22,.95],7.5],[r,[...p,1],5])}
       else if(title(a.z)===z)mid.push([r,[.04,.13,.27,.8],3],[r,[1,1,1,.95],1.5]);else back.push([r,[.05,.16,.32,.6],1.5])}
     const L=c.z[4];for(const l of m.lifts)(l.name===L?top:back).push(...(l.name===L?[[l,[1,1,1,1],5],[l,[.85,.12,.25,1],2.4]]:[[l,[.12,.16,.24,.75],1.3]]));
@@ -345,7 +347,7 @@ window.Scene=(()=>{
     el.zones.textContent=st.zone;
   }
   function choose(o){const a=sides().find(x=>oct(x.z)===o);if(!a)return;if(st.pick!==a.z[0]){st.run=0;spray=[]}st.pick=a.z[0];st.free=false;st.vTo=rad(o*45);if(real()&&st.whole)frame(false);buttons();info();wake()}
-  function pickZone(name,side){st.zone=name;const s=sides();st.pick=side||s[0].z[0];build();frame(false);
+  function pickZone(name,side){st.zone=name;st.found=null;const s=sides();st.pick=side||s[0].z[0];build();frame(false);
     // start by looking at the middle of the sides this zone has
     showArea(name);
     let x=0,y=0;s.forEach(a=>{x+=Math.sin(rad(a.z[1]));y+=Math.cos(rad(a.z[1]))});st.free=false;st.vTo=Math.atan2(x,y);buttons();info();wake()}
@@ -410,6 +412,8 @@ window.Scene=(()=>{
   }
   let mt=null;
   return{
+    // a trail picked in search: drawn brighter until another area is picked
+    find(name){st.found=name?name.toLowerCase():null;st.waysKey=null;drawnKey="";if(real())frame(false);wake()},
     // f = {key, hour}: the side and hour to open on
     set(list,d,f){
       if(!ctx)setup();all=list;const fresh=mt!==MT||day!==d;day=d;mt=MT;
