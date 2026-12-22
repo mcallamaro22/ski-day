@@ -5,7 +5,7 @@ every morning on its own and browsers keep it for 10 minutes at most."""
 import glob, hashlib, re
 
 page = open("index.html", encoding="utf-8").read()
-for name in ("style.css", "zones.js", "skylines.js", "terrain.js", "scene.js", "snow.js"):
+for name in ("style.css", "zones.js", "skylines.js", "terrain.js", "scene.js", "snow.js", "radar.js"):
     version = hashlib.sha256(open(name, "rb").read()).hexdigest()[:8]
     page, n = re.subn(r'((?:src|href)=")' + re.escape(name) + r'(?:\?v=\w+)?"', rf'\g<1>{name}?v={version}"', page)
     if n != 1:
