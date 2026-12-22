@@ -462,7 +462,7 @@ function dayPlan(all,day){
   const legs=groups.flat();$("plan").querySelectorAll(".place>button").forEach((b,i)=>b.onclick=()=>{const{a,h}=legs[i];if(window.Scene&&Scene.show)Scene.show({key:a.z[0],hour:h});openSide(a.z[0])});
 }
 // "right now": follows the clock in mountain time unless an hour is tapped
-let pickHour=null,nowPick=null;
+let pickHour=null,nowPick=null,dayPicked=false;
 const CLOCKS={};
 function clock(id=MT){
   const sec=Math.floor(Date.now()/1e3),was=CLOCKS[id];if(was&&was.sec===sec)return was.v; // asked thousands of times per draw
@@ -632,13 +632,16 @@ function pickDay(d){
   const p=MTS[MT].days[d];$("date").value=d;for(const k of ["T","C","S","W","D"])$(k).value=p[k];$("M").value=7;
   document.querySelectorAll("button[data-d]").forEach(e=>e.classList.toggle("on",e.dataset.d===d));document.querySelectorAll("[data-day]").forEach(e=>e.classList.toggle("on",e.dataset.day===d));draw();if(window.Snow)Snow.pick(d);
 }
-function pickMountain(id){
-  MT=id;const m=MTS[id];Z=m.zones;LAT=m.lat;TOP=m.top;pickHour=null;$("mt").textContent=m.name;showFav();$("name").textContent=m.name;
+let wantLive=null; // set once the live forecast is loading: asks for one mountain right away
+function pickMountain(id,same){
+  const hour=pickHour;if(wantLive)wantLive(id);
+  MT=id;const m=MTS[id];Z=m.zones;LAT=m.lat;TOP=m.top;pickHour=same?hour:null;$("mt").textContent=m.name;showFav();$("name").textContent=m.name;
     const avy=AVY[id]||(["sb","al","pc"].includes(id)?"https://utahavalanchecenter.org/forecast/salt-lake":LIFTS[id].page);document.querySelectorAll(".avy").forEach(e=>e.href=avy);
     document.querySelector(".avyl .avy").textContent=AVY[id]||["sb","al","pc"].includes(id)?"Avalanche center":"Resort report";
   // a mountain in another time zone can be a day ahead: show its own yesterday, today and tomorrow
   const c=clock(id).date,y=new Date(Date.parse(c+"T12:00Z")-864e5).toISOString().slice(0,10),n=new Date(Date.parse(c+"T12:00Z")+864e5).toISOString().slice(0,10);
   if(DAYS[1]!==c&&[y,c,n].every(d=>m.days[d])){DAYS=[y,c,n];labelDays()}
+  else if(!DAYS.every(d=>m.days[d])){DAYS=Object.keys(m.days).sort().slice(-3);labelDays()} // still on the saved forecast, which can be a day behind
   horizon();snowTab();
   pickDay($("date").value in m.days&&DAYS.includes($("date").value)?$("date").value:startDay(id,DAYS[1]));}
 const D=window.DATA;
@@ -658,7 +661,7 @@ function labelDays(){const c=clock().date,rel={"-1":"Yesterday","0":"Today","1":
  document.querySelectorAll("button[data-d]").forEach((b,i)=>{b.dataset.d=DAYS[i];const k=Math.round((at(DAYS[i])-at(c))/864e5);
   b.firstChild.textContent=rel[k]||wd(DAYS[i]);b.querySelector("small").textContent=wd(DAYS[i])+" "+at(DAYS[i]).getDate()});}
 labelDays();
-document.querySelectorAll("button[data-d]").forEach(b=>b.onclick=()=>pickDay(b.dataset.d));
+document.querySelectorAll("button[data-d]").forEach(b=>b.onclick=()=>{dayPicked=true;pickDay(b.dataset.d)});
 // favorite mountain, kept on this device only (no account)
 let favMem=null;
 const getFav=()=>{try{return localStorage.getItem("fav")||favMem}catch(e){return favMem}};
@@ -744,10 +747,10 @@ const OPEN_METEO=new Set(["ni"]),WMO={51:"drizzle",53:"drizzle",55:"drizzle",56:
 let line=Promise.resolve();const myTurn=()=>line=line.then(()=>new Promise(r=>setTimeout(r,16)));
 let calmed;const calm=$("intro")?new Promise(r=>calmed=r):null;
 async function liveLoad(){
-  const ok={},todayOf=id=>new Intl.DateTimeFormat("en-CA",{timeZone:MTS[id].tz||"America/Denver"}).format(new Date());
+  const todayOf=id=>new Intl.DateTimeFormat("en-CA",{timeZone:MTS[id].tz||"America/Denver"}).format(new Date());
   const jf=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal,headers:{Accept:"application/geo+json"}});if(!r.ok)throw 0;const x=await r.text();if(u.includes("/gridpoints/")){await calm;await myTurn()}return JSON.parse(x)}finally{clearTimeout(t)}};
-  await Promise.all(Object.keys(LIVE).filter(id=>MTS[id]).map(async id=>{try{
-    const [la,lo,top,foot]=LIVE[id],tz=MTS[id].tz||"America/Denver",om=OPEN_METEO.has(id),grid=async at=>(await jf((await jf(`https://api.weather.gov/points/${at}`)).properties.forecastGridData)).properties;
+  const get=async id=>{let done=null;try{
+    const [la,lo,top,foot]=LIVE[id],tz=MTS[id].tz||"America/Denver",om=OPEN_METEO.has(id),warned=om?null:jf(`https://api.weather.gov/alerts/active?point=${la},${lo}`).catch(()=>null),grid=async at=>(await jf((await jf(`https://api.weather.gov/points/${at}`)).properties.forecastGridData)).properties;
     const model=async(at,ft)=>{const [a,b]=at.split(","),d=await jf(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${b}${ft?`&elevation=${Math.round(ft/3.28084)}`:""}&timezone=GMT&past_days=2&forecast_days=6&hourly=temperature_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,snowfall,precipitation,precipitation_probability,visibility,freezing_level_height,weather_code`),h=d.hourly,tt=h.time.map(t=>t+"+00:00");
       const s=(k,f=v=>v)=>({values:tt.map((t,i)=>({validTime:t+"/PT1H",value:h[k][i]==null?null:f(h[k][i])}))});
       return{elevation:{value:d.elevation},temperature:s("temperature_2m"),skyCover:s("cloud_cover"),windSpeed:s("wind_speed_10m"),windDirection:s("wind_direction_10m"),windGust:s("wind_gusts_10m"),
@@ -795,18 +798,22 @@ async function liveLoad(){
     const ahead={};for(let k=2;k<5;k++){const d=new Date(Date.parse(today+"T12:00Z")+k*864e5).toISOString().slice(0,10);
       if(Object.keys(SN).filter(t=>dayOf(+t)===d).length<23)break;const x=build(d);if(!x)break;ahead[d]=x}
     MTS[id].ahead=ahead;
-    if(!om)try{MTS[id].alerts=(await jf(`https://api.weather.gov/alerts/active?point=${la},${lo}`)).features.map(f=>f.properties).filter(a=>a.status==="Actual"&&a.messageType!=="Cancel")
+    if(!om)try{MTS[id].alerts=(await warned).features.map(f=>f.properties).filter(a=>a.status==="Actual"&&a.messageType!=="Cancel")
       .map(a=>({event:String(a.event),from:Date.parse(a.onset||a.effective),to:Date.parse(a.ends||a.expires)})).filter(a=>a.to>Date.now())}catch(e){}
-    if(days[d0]||days[d1])ok[id]=days}catch(e){}}));
-  const ids=Object.keys(ok);if(!ids.length)return false;
-  const t=todayOf(MT),y=new Date(Date.parse(t+"T12:00Z")-864e5).toISOString().slice(0,10),n=new Date(Date.parse(t+"T12:00Z")+864e5).toISOString().slice(0,10);
-  DAYS=[y,t,n];
-  for(const id of ids){const m=MTS[id],old=m.days,nd=ok[id],t=todayOf(id),y=new Date(Date.parse(t+"T12:00Z")-864e5).toISOString().slice(0,10),n=new Date(Date.parse(t+"T12:00Z")+864e5).toISOString().slice(0,10),td=nd[t]||nd[n]||{};
+    if(days[d0]||days[d1])done=days}catch(e){}
+    if(!done)return false;
+    const m=MTS[id],old=m.days,nd=done,t=todayOf(id),y=new Date(Date.parse(t+"T12:00Z")-864e5).toISOString().slice(0,10),n=new Date(Date.parse(t+"T12:00Z")+864e5).toISOString().slice(0,10),td=nd[t]||nd[n]||{};
     const prev=nd[y]||old[y]||{...td,type:"Estimate",S:0,note:"Yesterday · not measured. Live station readings need the daily update. This copies today's forecast."};
     m.days={[y]:prev,[t]:nd[t]||{...td,note:"Today · live forecast not available"},[n]:nd[n]||{...td,note:"Tomorrow · live forecast not available"}};
-    m.live=true;}
-  labelDays();
-  pickMountain(MT);pickDay(startDay(MT,DAYS[1]));return true}
+    m.live=true;
+    // only the mountain on screen is redrawn, on the day and hour already chosen
+    if(id===MT){DAYS=[y,t,n];labelDays();if(!dayPicked||!DAYS.includes($("date").value))$("date").value=startDay(id,t);pickMountain(id,true)}
+    return true};
+  // the mountain on screen first, then the rest four at a time. Picking another one moves it to the front
+  const got=new Map(),load=id=>{if(!LIVE[id]||!MTS[id])return Promise.resolve(false);if(!got.has(id))got.set(id,get(id).then(k=>{if(!k)got.delete(id);return k}));return got.get(id)};
+  wantLive=load;const rest=Object.keys(LIVE).filter(id=>MTS[id]&&id!==MT);
+  await Promise.race([load(MT),new Promise(r=>setTimeout(r,4000))]);
+  let any=false;await Promise.all([0,1,2,3].map(async()=>{while(rest.length)if(await load(rest.shift()))any=true}));return any}
 // first visit: what the screens are. Remembered on this device only (no account)
 // already opened from the home screen: no need to explain how to put it there
 const asApp=()=>navigator.standalone===true||matchMedia("(display-mode:standalone)").matches;
