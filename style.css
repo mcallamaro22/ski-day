@@ -156,3 +156,16 @@ input,select,textarea{font-size:16px}
 header{padding-top:calc(8px + env(safe-area-inset-top))}nav{top:env(safe-area-inset-top)}
 body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#041a37;z-index:4}
 main{padding-bottom:env(safe-area-inset-bottom)}#sheet{padding-bottom:env(safe-area-inset-bottom)}
+/* the opening: the sun comes up as the sunny and shady halves meet. Only moves and fades, so it stays smooth while the page loads */
+#intro{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:22px;background:linear-gradient(#041a37,#0c3f7c);animation:introout .4s 1.9s ease-in forwards}
+#intro .mk{position:relative;width:170px;height:136px}#intro .mk svg{position:absolute;inset:0;width:100%;height:100%}
+#intro .sky{position:absolute;left:-90px;right:-90px;top:-160px;bottom:3px;overflow:hidden}#intro .sky i{position:absolute;left:50%;top:104px;width:116px;height:116px;margin-left:-58px;border-radius:50%;background:#f7941d;box-shadow:0 0 60px 14px #f7941d59;animation:sunup 1.2s .15s cubic-bezier(.2,.7,.2,1) both}
+#intro .g{animation:fromleft .75s cubic-bezier(.2,.8,.2,1) both}#intro .b{animation:fromright .75s .1s cubic-bezier(.2,.8,.2,1) both}
+#intro .wd{width:210px;animation:wordin .5s .85s ease-out both}
+@keyframes sunup{from{transform:translateY(190px)}}@keyframes fromleft{from{transform:translate(-70px,40px);opacity:0}}@keyframes fromright{from{transform:translate(70px,40px);opacity:0}}
+@keyframes wordin{from{transform:translateY(14px);opacity:0}}@keyframes introout{to{opacity:0;visibility:hidden}}
+/* how it works */
+.how{list-style:none;margin:0;padding:6px 20px 0;display:grid;gap:18px}.how li{display:flex;align-items:center;gap:16px;font-size:15px;color:var(--mute)}.how b{display:block;font:700 18px/1.25 var(--big);color:var(--ink)}
+.how svg,.gb{flex:none;width:44px;height:44px;border-radius:13px;background:var(--tint);color:var(--acc)}.how svg{padding:10px}.gb{display:flex;overflow:hidden}.gb i{flex:1;background:#ffab2e}.gb i+i{background:#4c6dc4}
+.howm{margin:18px 20px 0;font-size:14px;color:var(--mute)}.howgo{display:block;width:calc(100% - 32px);min-height:52px;margin:14px 16px 20px;border-radius:26px;background:var(--pick);color:var(--onpick);font:700 17px var(--big)}
+#how{min-height:44px;margin-top:6px;color:var(--acc);font:700 15px var(--big)}
