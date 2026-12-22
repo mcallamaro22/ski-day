@@ -29,13 +29,17 @@ setTimeout(()=>{const i=document.getElementById("intro");if(i)i.classList.add("i
 <div class="about"><h2>About Snowsol</h2>
 <p>Snowsol shows where the sun hits the mountain, hour by hour, and what that likely means for the snow, so you can plan which side to ski and when.</p>
 <p>It combines the National Weather Service forecast, the shape of each slope and the path of the sun. It's math, not a guarantee: conditions on the mountain can be different, so use it as a guide.</p>
-<p>Not avalanche advice. Check the <a class="avy" href="https://bridgertetonavalanchecenter.org">avalanche center</a>, the resort report and ski patrol.</p><button type="button" id="how">How it works</button></div>
+<p>Not avalanche advice. Check the <a class="avy" href="https://bridgertetonavalanchecenter.org">avalanche center</a>, the resort report and ski patrol.</p>
+<p>Skiing has risks. Use Snowsol at your own risk.</p>
+<p>Visits are counted anonymously.</p><button type="button" id="how">How it works</button></div>
 <p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
 </main>
 <dialog id="sheet" aria-labelledby="sheetname"></dialog>
 <script src="zones.js?v=f109ea1a" onerror="void 0"></script>
 <script src="skylines.js?v=ffe27436" onerror="void 0"></script>
 <script src="data.js" onerror="void 0"></script>
+<script>// counts visits, with no sign-in and no names (Vercel Web Analytics). Only on the Vercel copy, the one place it runs
+if(location.hostname==="snowsol.vercel.app"){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};const s=document.createElement("script");s.defer=true;s.src="/_vercel/insights/script.js";document.head.append(s)}</script>
 <script>document.addEventListener("gesturestart",e=>e.preventDefault());</script>
 <script>window.MAPV="6a8605ce"</script>
 <script src="terrain.js?v=68ce1174" onerror="void 0"></script>
