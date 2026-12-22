@@ -1,7 +1,10 @@
 # Snowsol
 
 Code only, no AI. `update.py` pulls National Weather Service forecasts and SNOTEL station
-readings (Loon has no SNOTEL station, so its past days come from the USDA Hubbard Brook station, 1,480 ft and 8 miles away, or the saved morning forecasts when it is down) and writes `data.js`, which `index.html` loads. Without `data.js` the page shows
+readings and writes `data.js`, which `index.html` loads. Loon, Killington, Jay Peak and Sunday River have no SNOTEL
+station, so their past days come from the nearest USDA soil-climate station or the saved morning forecasts. Niseko is
+outside the Weather Service's area: its forecast and past days come from Open-Meteo's weather models (free, no key).
+If one mountain's feeds fail, the others still update and that mountain keeps its last data. Without `data.js` the page shows
 the saved Dec 16-18 snapshot.
 
 1. Put these files in a new GitHub repository (keep the `.github` folder).

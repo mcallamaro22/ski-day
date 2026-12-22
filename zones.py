@@ -25,6 +25,16 @@ MOUNTAINS = {
     "al": {"bbox": (40.55, -111.69, 40.60, -111.61), "resort": "Alta", "summit": (40.5786, -111.6330, 10550)},
     "lo": {"bbox": (44.02, -71.67, 44.06, -71.60), "resort": "Loon", "summit": (44.0360, -71.6210, 3050)},
     "pc": {"bbox": (40.59, -111.61, 40.72, -111.48), "resort": "Park City Mountain", "summit": (40.6010, -111.5560, 10026)},
+    "ki": {"bbox": (43.57, -72.87, 43.645, -72.76), "resort": "Killington Resort", "summit": (43.6045, -72.8201, 4241)},
+    "sr": {"bbox": (44.44, -70.93, 44.50, -70.82), "resort": "Sunday River", "summit": (44.4736, -70.8806, 3140)},
+    "jp": {"bbox": (44.90, -72.56, 44.95, -72.48), "resort": "Jay Peak Resort", "summit": (44.9240, -72.5260, 3968)},
+    "mm": {"bbox": (37.60, -119.08, 37.67, -118.98), "resort": "Mammoth Mountain", "summit": (37.6311, -119.0326, 11053)},
+    "pt": {"bbox": (39.14, -120.31, 39.22, -120.20), "resort": "Palisades Tahoe", "summit": (39.1969, -120.2828, 9050)},
+    "bs": {"bbox": (45.23, -111.49, 45.32, -111.36), "resort": "Big Sky Resort", "summit": (45.2783, -111.4506, 11166)},
+    "va": {"bbox": (39.55, -106.42, 39.65, -106.29), "resort": "Vail", "summit": (39.6046, -106.3566, 11570)},
+    "br": {"bbox": (39.44, -106.13, 39.51, -106.03), "resort": "Breckenridge Resort", "summit": (39.4727, -106.1013, 12840)},
+    # Japan: USGS doesn't cover it, so the tiles aren't checked against it
+    "ni": {"bbox": (42.83, 140.62, 42.90, 140.73), "resort": "Niseko United", "summit": (42.8744, 140.6564, 4291), "usgs": False},
 }
 Z = 14                      # tile zoom: about 7 m per pixel at these latitudes
 STEP = 40                   # metres between samples along a run
@@ -81,6 +91,97 @@ ZONES = {
         {"name": "Red Pine, Saddleback & Sun Peak", "lifts": ["Red Pine Gondola", "Saddleback Express", "High Meadow Express", "Sun Peak Express", "Short Cut", "Sunrise Gondola"],
             "links": ["Short Cut"]},
         {"name": "Canyons base", "lifts": ["Orange Bubble Express", "Over and Out", "Cabriolet", "Frostwood Gondola"], "ride": "Orange Bubble Express"},
+    ],
+    "ki": [
+        {"name": "Killington Peak", "lifts": ["K-1 Express Gondola", "North Ridge Quad", "Canyon Quad"], "ride": "K-1 Express Gondola"},
+        {"name": "South Ridge", "lifts": ["South Ridge Quad"]},
+        {"name": "Snowdon", "lifts": ["Snowdon Six", "Snowdon Triple"], "ride": "Snowdon Six"},
+        {"name": "Superstar", "lifts": ["Superstar Express Six"]},
+        {"name": "Ramshead", "lifts": ["Ramshead Express Quad", "Alpine Training Venue Poma", "Snowplay Carpet I", "Snowplay Carpet II"], "ride": "Ramshead Express Quad"},
+        {"name": "Snowshed", "lifts": ["Snowshed Express Quad", "Snowshed Double", "Learn To Snowboard Carpet"], "ride": "Snowshed Express Quad"},
+        {"name": "Skye Peak & Needle's Eye", "lifts": ["Skye Peak Express Quad", "Skyeship Express Gondola Stage 1", "Skyeship Express Gondola Stage 2",
+            "Needle's Eye Express Quad", "Northbrook Quad"], "ride": "Skye Peak Express Quad"},
+        {"name": "Bear Mountain & Sunrise", "lifts": ["Bear Mountain Quad", "Devil's Fiddle", "Sunrise Village Triple"], "ride": "Bear Mountain Quad"},
+    ],
+    "sr": [
+        {"name": "South Ridge & Locke", "lifts": ["South Ridge Express", "Chondola", "Locke Mountain Triple", "Lower Sundance Surface Lift",
+            "Middle Sundance Surface Lift", "Upper Sundance Surface Lift", "Gould Acadmey Surface Lift", "Merrill Hill Triple", "Merrill Hill II"]},
+        {"name": "Barker", "lifts": ["Barker 6"]},
+        {"name": "Spruce Peak", "lifts": ["Spruce Peak Triple"]},
+        {"name": "North Peak", "lifts": ["North Peak Express"]},
+        {"name": "White Cap", "lifts": ["White Cap Quad", "Little White Cap Quad", "White Heat Quad"], "ride": "White Cap Quad"},
+        {"name": "Aurora", "lifts": ["Aurora Peak Quad"]},
+        {"name": "Oz", "lifts": ["Oz Quad"]},
+        {"name": "Jordan", "lifts": ["Jordan 8", "Jordan Mountain Double", "Quantum Leap Triple"], "ride": "Jordan 8"},
+    ],
+    "jp": [
+        {"name": "Jay Peak summit", "lifts": ["Aerial Tram"]},
+        {"name": "Jet", "lifts": ["Jet Triple Chair"]},
+        {"name": "Bonaventure & Stateside", "lifts": ["Bonaventure Quad", "Metro Quad", "Stateside Moving Carpet"], "ride": "Bonaventure Quad"},
+        {"name": "Flyer & Tramside", "lifts": ["Flyer Express Quad", "Taxi Quad", "Village Double Chair", "Tramside Moving Carpet"], "ride": "Flyer Express Quad"},
+    ],
+    "mm": [
+        {"name": "Summit", "lifts": ["Panorama Gondola Upper", "Chair 23"], "ride": "Panorama Gondola Upper"},
+        {"name": "Face Lift & High Five", "lifts": ["Face Lift Express", "High Five Express"]},
+        {"name": "Main Lodge", "lifts": ["Broadway Express", "Stump Alley Express", "Unbound Express", "Discovery Express",
+            "Panorama Gondola Lower", "Gold Rush Express", "Chair 21"], "ride": "Broadway Express"},
+        {"name": "West side (Chairs 12-14)", "lifts": ["Chair 12", "Chair 13", "Chair 14"]},
+        {"name": "Canyon Lodge & Lincoln Mountain", "lifts": ["Canyon Express", "Roller Coaster Express", "Chair 20", "Chair 22", "Chair 7", "Chair 8",
+            "Schoolyard Express", "Festival Poma", "Village Gondola"], "ride": "Canyon Express"},
+        {"name": "Back side & Eagle", "lifts": ["Cloud Nine Express", "Chair 25", "Eagle Express"]},
+    ],
+    "pt": [
+        {"name": "KT-22", "lifts": ["KT22 Express", "Olympic Lady", "Exhibition"], "ride": "KT22 Express"},
+        {"name": "Red Dog & Far East", "lifts": ["Red Dog Express", "Resort Chair", "Far East Express", "First Venture"], "ride": "Red Dog Express"},
+        {"name": "Headwall & Siberia", "lifts": ["Headwall Express", "Siberia Express", "Wa She Shu"]},
+        {"name": "High Camp & Gold Coast", "lifts": ["Aerial Tram", "Gold Coast Funitel", "Gold Coast Express", "Big Blue Express", "Emigrant",
+            "Broken Arrow", "Belmont", "Bailey's Beach", "Mountain Meadow", "High Camp Carpet"], "ride": "Gold Coast Funitel"},
+        {"name": "Shirley Lake & Granite Chief", "lifts": ["Shirley Lake Express", "Granite Chief", "Solitude", "Silverado"]},
+        {"name": "Alpine Meadows summit", "lifts": ["Summit Six", "Alpine Bowl", "Roundhouse"], "ride": "Summit Six"},
+        {"name": "Alpine Meadows lower", "lifts": ["Treeline Cirque", "Kangaroo", "Yellow", "Subway", "Meadow", "Base to Base Gondola", "Sun Kid", "Sun Daddy"],
+            "links": ["Base to Base Gondola"]},
+        {"name": "Alpine Meadows, Sherwood side", "lifts": ["Scott", "Lakeview", "Sherwood Express"]},
+    ],
+    "bs": [
+        {"name": "Lone Peak", "lifts": ["Lone Peak Tram", "Powder Seeker 6", "Headwaters 2"], "ride": "Lone Peak Tram"},
+        {"name": "Challenger", "lifts": ["Challenger 3"]},
+        {"name": "Shedhorn & Dakota", "lifts": ["Shedhorn 4 - High Speed", "Dakota 3"]},
+        {"name": "Mountain Village", "lifts": ["Ramcharger 8 - High Speed", "Swift Current 6", "Explorer Gondola Lower", "Explorer Gondola Upper",
+            "White Otter 2", "Cascade 3", "Little Thunder 2", "Bear Back Poma"], "ride": "Ramcharger 8 - High Speed"},
+        {"name": "Andesite Mountain", "lifts": ["Thunder Wolf", "Southern Comfort", "Lone Moose Triple", "Highlands"], "ride": "Thunder Wolf"},
+        {"name": "Moonlight Basin", "lifts": ["Iron Horse 4", "Pony Express 3", "Lone Tree 4", "Derringer 4", "Jayhawk", "Stagecoach", "Madison 8"],
+            "ride": "Madison 8"},
+    ],
+    "va": [
+        {"name": "Lionshead", "lifts": ["Eagle Bahn Gondola", "Pride Express Lift", "Born Free Express Lift", "Little Eagle", "Cascade Village Lift"],
+            "ride": "Eagle Bahn Gondola"},
+        {"name": "Game Creek Bowl", "lifts": ["Game Creek Express Lift"]},
+        {"name": "Vail Village front side", "lifts": ["Gondola One", "Avanti Express Lift", "Mountain Top Express Lift", "Wildwood Express Lift",
+            "Black Forest", "Gopher Hill Lift"], "ride": "Gondola One"},
+        {"name": "Golden Peak & Riva", "lifts": ["Riva Bahn Express Lift", "Golden Peak"]},
+        {"name": "Northwoods & Highline", "lifts": ["Northwoods Express Lift", "Highline Express Lift", "Sourdough Express Lift"]},
+        {"name": "Back Bowls", "lifts": ["Sun Down Express", "High Noon Express Lift", "Sun Up Express Lift", "Tea Cup Express Lift"]},
+        {"name": "China Bowl & Mongolia", "lifts": ["Orient Express Lift", "Mongolia", "Wapiti"], "ride": "Orient Express Lift"},
+        {"name": "Blue Sky Basin", "lifts": ["Skyline Express Lift", "Pete's Express Lift", "Earl's Express Lift"]},
+    ],
+    "br": [
+        {"name": "Imperial & Peak 8 bowls", "lifts": ["Imperial SuperChair", "Horseshoe Bowl T-Bar", "6-Chair"], "ride": "Imperial SuperChair"},
+        {"name": "Peak 6", "lifts": ["Kensho SuperChair", "Zendo Chair"], "ride": "Kensho SuperChair"},
+        {"name": "Peak 7", "lifts": ["Independence SuperChair", "Freedom Superchair"]},
+        {"name": "Peak 8", "lifts": ["Colorado SuperChair", "Rocky Mountain SuperChair", "FIVE SuperChair", "Rip's Ride", "Trygve's Platter",
+            "BreckConnect Gondola", "Peak 8 SuperConnect Upper", "Snowflake"], "ride": "Colorado SuperChair"},
+        {"name": "Peak 9", "lifts": ["Beaver Run SuperChair", "Mercury SuperChair", "C-Chair", "A-Chair", "E-Chair", "QuickSilver SuperChair",
+            "El Dorado Platter", "Camelback Platter", "Peak 8 SuperConnect Lower"], "links": ["Peak 8 SuperConnect Lower"]},
+        {"name": "Peak 10", "lifts": ["Falcon SuperChair"]},
+    ],
+    "ni": [
+        {"name": "Hanazono", "lifts": ["Hanazono Hooded Lift #1", "Hanazono Quad #2", "Hanazono Quad #3", "Hanazono Symphony Gondola"]},
+        {"name": "Grand Hirafu, upper", "lifts": ["Ace Pair #3", "Ace Pair #4", "King Lift #4", "King Hooded Lift #3", "Swinging Monkey"]},
+        {"name": "Grand Hirafu, lower", "lifts": ["Ace Gondola", "King Gondola", "Ace Family Quad #1", "King Holiday Pair #1"], "ride": "Ace Gondola"},
+        {"name": "Niseko Village", "lifts": ["Niseko Gondola", "Banzai Chair", "Community Chair", "Mori-no Chair", "Village Express",
+            "Upper Village Gondola", "Country Road Chair", "Wonderland Chair A", "Wonderland Chair B"], "ride": "Niseko Gondola"},
+        {"name": "Annupuri", "lifts": ["Niseko Annupuri Gondola", "Jumbo Quad Lift #1", "Jumbo Pair Lift #2", "Jumbo Pair #3", "Jumbo Pair #4",
+            "Dream Quad Lift #1"], "ride": "Niseko Annupuri Gondola"},
     ],
 }
 # cat tracks, roads and traverses cross the slope, so they say nothing about which way the snow faces
@@ -193,8 +294,34 @@ def overpass(bbox):
 def _overpass(bbox):
     b = ",".join(map(str, bbox))
     q = (f'[out:json][timeout:120];way["landuse"="winter_sports"]({b});out geom tags;'
+         f'relation["landuse"="winter_sports"]({b});out geom;'
          f'way["piste:type"="downhill"]({b});out geom tags;way["aerialway"]({b});out geom tags;')
     return json.loads(fetch("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": q}).encode()))["elements"]
+
+
+def nm(t):
+    """English name first: Niseko's are in Japanese otherwise."""
+    return t.get("name:en") or t.get("name", "")
+
+
+def rings(parts):
+    """A boundary drawn as a relation comes in pieces: join them end to end into closed outlines."""
+    parts, out = [p[:] for p in parts], []
+    while parts:
+        ring = parts.pop(0)
+        while ring[0] != ring[-1]:
+            for i, p in enumerate(parts):
+                if p[0] == ring[-1]:
+                    ring += p[1:]
+                    break
+                if p[-1] == ring[-1]:
+                    ring += p[::-1][1:]
+                    break
+            else:
+                break
+            parts.pop(i)
+        out.append(ring)
+    return out
 
 
 def inside(pt, poly):
@@ -250,8 +377,12 @@ DIRS = ["north", "northeast", "east", "southeast", "south", "southwest", "west",
 def measure(mid, terrain):
     m = MOUNTAINS[mid]
     els = overpass(m["bbox"])
-    bounds = [[(p["lat"], p["lon"]) for p in e["geometry"]] for e in els
-              if e.get("tags", {}).get("landuse") == "winter_sports" and m["resort"].lower() in e["tags"].get("name", "").lower()]
+    ours = [e for e in els if e.get("tags", {}).get("landuse") == "winter_sports"
+            and m["resort"].lower() in (e["tags"].get("name", "") + " " + e["tags"].get("name:en", "")).lower()]
+    bounds = [[(p["lat"], p["lon"]) for p in e["geometry"]] for e in ours if e["type"] == "way"]
+    for e in ours:
+        if e["type"] == "relation":
+            bounds += rings([[(p["lat"], p["lon"]) for p in mb["geometry"]] for mb in e["members"] if mb.get("role") == "outer" and "geometry" in mb])
     if not bounds:
         raise SystemExit(f"{mid}: no resort boundary named {m['resort']!r} in OpenStreetMap")
     inres = lambda pts: any(inside(pts[len(pts) // 2], b) for b in bounds)
@@ -262,7 +393,7 @@ def measure(mid, terrain):
             ends = [(e["geometry"][0]["lat"], e["geometry"][0]["lon"]), (e["geometry"][-1]["lat"], e["geometry"][-1]["lon"])]
             if inres(ends) and ends[0] != ends[1]:      # a closed outline is a station building
                 top = max(ends, key=lambda p: terrain.metres(*p))
-                lifts.append((t.get("name") or t["aerialway"].replace("_", " "), top, terrain.metres(*top) * FT, min(ends, key=lambda p: terrain.metres(*p))))
+                lifts.append((nm(t) or t["aerialway"].replace("_", " "), top, terrain.metres(*top) * FT, min(ends, key=lambda p: terrain.metres(*p))))
     runs, rest = [], []      # rest: cat tracks, traverses and flats, drawn on the map only
     for e in els:
         t = e.get("tags", {})
@@ -271,7 +402,7 @@ def measure(mid, terrain):
         line = [(p["lat"], p["lon"]) for p in e["geometry"]]
         if not inres(line):
             continue
-        way = {"name": t.get("name", ""), "line": line, "closed": line[0] == line[-1], "level": t.get("piste:difficulty", "")}
+        way = {"name": nm(t), "line": line, "closed": line[0] == line[-1], "level": t.get("piste:difficulty", "")}
         pts = within(line) if line[0] == line[-1] and len(line) > 3 else along(line)
         s = [terrain.slope(*p) for p in pts]
         steep = [x[1] for x in s]
@@ -286,7 +417,7 @@ def measure(mid, terrain):
             if abs((math.degrees(math.atan2(dx, dy)) - face + 540) % 360 - 180) > 55:
                 rest.append(way)
                 continue
-        if NOT_A_SLOPE.search(t.get("name", "")):
+        if NOT_A_SLOPE.search(nm(t)):
             rest.append(way)
             continue
         runs.append({**way, "face": face, "hi_pt": hi_pt, "lo_pt": lo_pt, "spread": spread, "steep": median(steep),
@@ -426,6 +557,9 @@ def write_map(mid, terrain, runs, lifts, rest):
 def check(mid, terrain):
     """The tiles must match USGS's own elevation service at a point on the mountain."""
     lat, lon, _ = MOUNTAINS[mid]["summit"]
+    if not MOUNTAINS[mid].get("usgs", True):
+        print(f"  terrain: {terrain.metres(lat, lon) * FT:,.0f} ft at the summit (not checked, outside the US)")
+        return
     tile, usgs = terrain.metres(lat, lon) * FT, usgs_feet(lat, lon)
     print(f"  terrain check: tiles {tile:,.0f} ft, USGS service {usgs:,.0f} ft")
     if abs(tile - usgs) > 30:

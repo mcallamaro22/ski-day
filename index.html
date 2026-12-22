@@ -26,9 +26,9 @@
 <p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
 </main>
 <dialog id="sheet" aria-labelledby="sheetname"></dialog>
-<script src="zones.js?v=ec80fe85" onerror="void 0"></script>
+<script src="zones.js?v=f109ea1a" onerror="void 0"></script>
 <script src="data.js" onerror="void 0"></script>
-<script>window.MAPV="0e64c034"</script>
+<script>window.MAPV="6a8605ce"</script>
 <script src="terrain.js?v=68ce1174" onerror="void 0"></script>
 <script src="scene.js?v=ddb6f62e" onerror="void 0"></script>
 <script src="snow.js?v=428f82f0" onerror="void 0"></script>
@@ -38,7 +38,7 @@ let Z=[["Rendezvous Bowl",135,10100,35],["Cheyenne Bowl",90,9300,33],["Headwall"
 const $=id=>document.getElementById(id),R=Math.PI/180,HOURS=[9,10,11,12,13,14,15];
 let LAT=43.6,TOP=10450,MT="jh";
 // when the sun is due south on the local clock: from the mountain's longitude, the time of year and daylight saving time
-const LON={jh:-110.87,sb:-111.656,al:-111.638,lo:-71.621,pc:-111.54},NOONS={};
+const LON={jh:-110.87,sb:-111.656,al:-111.638,lo:-71.621,pc:-111.54,ki:-72.82,sr:-70.88,jp:-72.526,mm:-119.033,pt:-120.25,bs:-111.43,va:-106.36,br:-106.08,ni:140.67},NOONS={};
 function noonOn(date){
   const k=MT+date;if(NOONS[k])return NOONS[k];
   const d=new Date(date+"T18:00Z"),n=Math.round((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),b=R*360/365*(n-81);
@@ -237,7 +237,16 @@ const LIFTS={
  sb:{page:"https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/",def:[16,0],by:{},name:"Tram or lift"},
  lo:{page:"https://www.loonmtn.com/mountain-report",def:[15,55],by:{"North Peak Express Quad":[15,40],"Upper Flume and Walking Boss":[15,40],"Seven Brothers and Sunset":[15,55],"North Peak (Crosscut, Haulback)":[15,40]},name:"Lift"},
  pc:{page:"https://www.parkcitymountain.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",def:[16,0],by:{},name:"Lift"},
- al:{page:"https://www.alta.com/weather",def:[16,30],by:{"Sugarloaf":[16,0],"Supreme":[15,30]},name:"Lift"}};
+ al:{page:"https://www.alta.com/weather",def:[16,30],by:{"Sugarloaf":[16,0],"Supreme":[15,30]},name:"Lift"},
+ ki:{page:"https://killington.com/mountain-report",def:[16,0],by:{},name:"Lift"},
+ sr:{page:"https://www.sundayriver.com/mountain-report",def:[16,0],by:{},name:"Lift"},
+ jp:{page:"https://jaypeakresort.com/",def:[16,0],by:{},name:"Tram or lift"},
+ mm:{page:"https://www.mammothmountain.com/",def:[16,0],by:{},name:"Lift"},
+ pt:{page:"https://www.palisadestahoe.com/",def:[16,0],by:{},name:"Lift"},
+ bs:{page:"https://www.bigskyresort.com/",def:[16,0],by:{},name:"Tram or lift"},
+ va:{page:"https://www.vail.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",def:[16,0],by:{},name:"Lift"},
+ br:{page:"https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",def:[16,0],by:{},name:"Lift"},
+ ni:{page:"https://www.niseko.ne.jp/en/",def:[16,30],by:{},name:"Lift"}};
 // an area's closing time: by the lift that serves it (zones.js gives it), else by area name, else the usual time
 const closes=z=>{const L=LIFTS[MT],c=L.by[z[4]]||L.by[z[0]]||L.def;return c};
 // what to call an area: the zone people know, then a few runs in it to look for
@@ -508,7 +517,7 @@ function alerts(day){
 }
 // things worth knowing before you go: rain, strong wind, a morning crust, deep cold
 // lowest point you ski to, in feet
-const BASE={jh:6311,sb:7760,al:8530,lo:950,pc:6800};
+const BASE={jh:6311,sb:7760,al:8530,lo:950,pc:6800,ki:1165,sr:800,jp:1815,mm:7953,pt:6200,bs:6800,va:8120,br:9600,ni:860};
 // where snow turns to rain, by hour, in hours when something is likely to fall and rain reaches the ski area. Uses the
 // Weather Service snow level; without one (Loon), the height where the hour's
 // temperature passes 34, and only in hours the forecast itself says rain
@@ -572,7 +581,21 @@ pc:{name:"Park City",lat:40.64,lon:-111.54,el:3056,top:10026,days:utDays(0),note
 al:{name:"Alta",lat:40.58,lon:-111.638,el:3216,top:10550,days:utDays(5),note:utNote+" Alta's 48-hour snow isn't in what I read, so 5\" is an estimate.",
  zones:[["High Rustler",0,10000,38],["Greeley Bowl",30,10500,35],["Devil's Castle",15,10500,37],["Ballroom",315,10200,28],["Sugarloaf",45,10500,28],["Supreme",60,10300,30],["East Castle",290,10300,32],["Catherine's area",100,10200,30]],
  extra:`<h2>Resort report, Dec 17, 5 pm</h2>${stats([['0"',"past 24 hours"],['57"',"base depth"],['136"',"season total"],['59.5"',"December so far"]])}`,
- links:[src("https://www.alta.com/weather","Alta snow report"),src("https://utahavalanchecenter.org/forecast/salt-lake","Utah Avalanche Center")]}};
+ links:[src("https://www.alta.com/weather","Alta snow report"),src("https://utahavalanchecenter.org/forecast/salt-lake","Utah Avalanche Center")]},
+ki:{name:"Killington",tz:"America/New_York",lat:43.605,lon:-72.82,el:1293,top:4241,zones:[],extra:"",note:"",links:[src("https://killington.com/mountain-report","Killington report")]},
+sr:{name:"Sunday River",tz:"America/New_York",lat:44.46,lon:-70.9,el:957,top:3140,zones:[],extra:"",note:"",links:[src("https://www.sundayriver.com/mountain-report","Sunday River report")]},
+jp:{name:"Jay Peak",tz:"America/New_York",lat:44.924,lon:-72.526,el:1209,top:3968,zones:[],extra:"",note:"",links:[src("https://jaypeakresort.com/","Jay Peak")]},
+mm:{name:"Mammoth",tz:"America/Los_Angeles",lat:37.631,lon:-119.033,el:3369,top:11053,zones:[],extra:"",note:"",links:[src("https://www.mammothmountain.com/","Mammoth")]},
+pt:{name:"Palisades Tahoe",tz:"America/Los_Angeles",lat:39.19,lon:-120.25,el:2758,top:9050,zones:[],extra:"",note:"",links:[src("https://www.palisadestahoe.com/","Palisades Tahoe")]},
+bs:{name:"Big Sky",lat:45.278,lon:-111.43,el:3403,top:11166,zones:[],extra:"",note:"",links:[src("https://www.bigskyresort.com/","Big Sky")]},
+va:{name:"Vail",lat:39.6,lon:-106.36,el:3527,top:11570,zones:[],extra:"",note:"",links:[src("https://www.vail.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx","Vail lift status")]},
+br:{name:"Breckenridge",lat:39.47,lon:-106.08,el:3962,top:12998,zones:[],extra:"",note:"",links:[src("https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx","Breckenridge lift status")]},
+ni:{name:"Niseko",tz:"Asia/Tokyo",lat:42.87,lon:140.67,el:1200,top:3937,zones:[],extra:"",note:"",links:[src("https://www.niseko.ne.jp/en/","Niseko United")]}};
+// the order in the mountain list: west to east, Japan last
+const ORDER=["mm","pt","sb","al","pc","jh","bs","va","br","ki","jp","sr","lo","ni"];
+// avalanche centers; the East has none for these resorts, so its link is the resort's report
+const AVY={jh:"https://bridgertetonavalanchecenter.org",mm:"https://www.esavalanche.org",pt:"https://www.sierraavalanchecenter.org",bs:"https://www.mtavalanche.com",
+ va:"https://avalanche.state.co.us",br:"https://avalanche.state.co.us",ni:"https://niseko.nadare.info/"};
 // areas measured by zones.py from OpenStreetMap runs and USGS terrain replace the hand-typed ones
 if(window.ZONES)for(const id in window.ZONES)if(MTS[id])MTS[id].zones=window.ZONES[id];
 // snow that fell on one day: measured if we have it, otherwise that day's forecast
@@ -584,7 +607,7 @@ function snowTab(){
   const cards=next.map(([k,x])=>{const n=snowOn(k,x),rain=x.R24||0;return `<div data-day="${k}"><small>${wd(k)} ${at(k).getDate()}</small>${icon(x,n)}<b class="${n?"":"zero"}">${n==null?"–":n+'"'}</b><span>${x.T}°</span><span>${x.W} mph</span>${rain>=.1?`<span>${rain.toFixed(1)}" rain</span>`:x.rain&&x.rain.some(Boolean)?"<span>Rain</span>":""}</div>`}).join("");
   const week=HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°</td><td>${n}"</td></tr>`).join("");
   $("snow").innerHTML=`<div class="col"><h2>Snowpack</h2><div id="pack" class="panel"></div></div><div class="col"><h2 class="tot">Next ${next.length} days<b>${next.reduce((t,[k,x])=>t+(snowOn(k,x)||0),0)}"</b></h2><div class="ahead panel">${cards}</div>${m.extra}
-  <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${MT==="lo"?`<div class="m">Loon's past days are estimates.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p></div>`;
+  <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${["lo","ki","sr","jp"].includes(MT)?`<div class="m">Past days are estimates.</div>`:MT==="ni"?`<div class="m">Past days are from a weather model, not measured.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p></div>`;
   if(window.Snow)Snow.set($("pack"));
 }
 function pickDay(d){
@@ -593,10 +616,16 @@ function pickDay(d){
 }
 function pickMountain(id){
   MT=id;const m=MTS[id];Z=m.zones;LAT=m.lat;TOP=m.top;pickHour=null;$("mt").textContent=m.name;showFav();$("name").textContent=m.name;
-    $("avy").href={jh:"https://bridgertetonavalanchecenter.org",lo:"https://www.loonmtn.com/mountain-report"}[id]||"https://utahavalanchecenter.org/forecast/salt-lake";snowTab();pickDay($("date").value in m.days?$("date").value:DAYS[2]);}
+    $("avy").href=AVY[id]||(["sb","al","pc"].includes(id)?"https://utahavalanchecenter.org/forecast/salt-lake":LIFTS[id].page);
+  // a mountain in another time zone can be a day ahead: show its own yesterday, today and tomorrow
+  const c=clock(id).date,y=new Date(Date.parse(c+"T12:00Z")-864e5).toISOString().slice(0,10),n=new Date(Date.parse(c+"T12:00Z")+864e5).toISOString().slice(0,10);
+  if(DAYS[1]!==c&&[y,c,n].every(d=>m.days[d])){DAYS=[y,c,n];labelDays()}
+  snowTab();
+  pickDay($("date").value in m.days&&DAYS.includes($("date").value)?$("date").value:startDay(id,DAYS[1]));}
 const D=window.DATA;
 // made-up hourly wind (9 am to 3 pm) to try the feature before real data is hooked up
 const TEST_WIND=[[8,225],[10,200],[14,180],[20,160],[26,145],[30,135],[24,135]];
+if(!D)for(const id in MTS)if(!MTS[id].days)delete MTS[id];
 if(!D)for(const id in MTS){if(id==="lo")continue;const d=MTS[id].days["2026-12-18"];d.wind=TEST_WIND;d.test=true}
 let DAYS=["2026-12-16","2026-12-17","2026-12-18"];
 const at=d=>new Date(d+"T12:00"),wd=d=>at(d).toLocaleDateString("en-US",{weekday:"short"}),md=d=>at(d).toLocaleDateString("en-US",{month:"short",day:"numeric"});
@@ -606,9 +635,10 @@ if(D){
     HIST[id]=x.history;
     MTS[id].links=[MTS[id].links[0]]}
 }
-{const c=clock().date,rel={"-1":"Yesterday","0":"Today","1":"Tomorrow"};
+function labelDays(){const c=clock().date,rel={"-1":"Yesterday","0":"Today","1":"Tomorrow"};
  document.querySelectorAll("button[data-d]").forEach((b,i)=>{b.dataset.d=DAYS[i];const k=Math.round((at(DAYS[i])-at(c))/864e5);
   b.firstChild.textContent=rel[k]||wd(DAYS[i]);b.querySelector("small").textContent=wd(DAYS[i])+" "+at(DAYS[i]).getDate()});}
+labelDays();
 document.querySelectorAll("button[data-d]").forEach(b=>b.onclick=()=>pickDay(b.dataset.d));
 // favorite mountain, kept on this device only (no account)
 let favMem=null;
@@ -647,21 +677,33 @@ function openSheet(title,rows,now,pick){
   d.showModal();(d.querySelector("[aria-current]")||d.querySelector("[data-i]")).focus();
 }
 $("mt").onclick=()=>{const day=$("date").value,f=getFav();
-  openSheet(wd(day)+" "+at(day).getDate(),["jh","sb","al","pc","lo"].filter(k=>MTS[k]).map(k=>{const p=MTS[k].days[day];
-    return[k,`<strong>${MTS[k].name}${k===f?' <i aria-label="your mountain">★</i>':""}</strong>${p?`<span><b>${Math.round(p.T)}°</b>high</span><span><b>${Math.round(snowOn(day,p,k)??p.S)}"</b>new snow</span>`:""}`]}),MT,pickMountain)};
+  openSheet(wd(day)+" "+at(day).getDate(),ORDER.filter(k=>MTS[k]).map(k=>{
+    // the same day for each mountain by its own clock: Niseko's "today" is a day ahead of the US
+    const c=clock(k).date,dk=DAYS.includes(day)?new Date(Date.parse(c+"T12:00Z")+(DAYS.indexOf(day)-1)*864e5).toISOString().slice(0,10):day,p=MTS[k].days[dk];
+    return[k,`<strong>${MTS[k].name}${k===f?' <i aria-label="your mountain">★</i>':""}</strong>${p?`<span><b>${Math.round(p.T)}°</b>high</span><span><b>${Math.round(snowOn(dk,p,k)??p.S)}"</b>new snow</span>`:""}`]}),MT,pickMountain)};
 $("fav").onclick=()=>{setFav(getFav()===MT?null:MT);showFav()};
 document.querySelectorAll("#manual input,#manual select").forEach(e=>e.oninput=draw);
 {const first=MTS[getFav()]?getFav():"jh";$("date").value=startDay(first,DAYS[2]);pickMountain(first)}
 
 // ---- live forecast: the phone asks the National Weather Service directly (no server, no account) ----
 // each mountain: forecast point and height of the summit, then a second forecast point near the bottom
-const LIVE={jh:[43.5975,-110.8697,10450,"43.5875,-110.8279"],sb:[40.581,-111.656,11000,"40.573,-111.7"],al:[40.5884,-111.638,10550,"40.573,-111.7"],pc:[40.601,-111.556,10026,"40.6513,-111.508"],lo:[44.036,-71.621,3050,"44.0563,-71.633"]};
+const LIVE={jh:[43.5975,-110.8697,10450,"43.5875,-110.8279"],sb:[40.581,-111.656,11000,"40.573,-111.7"],al:[40.5884,-111.638,10550,"40.573,-111.7"],pc:[40.601,-111.556,10026,"40.6513,-111.508"],lo:[44.036,-71.621,3050,"44.0563,-71.633"],
+ ki:[43.6047,-72.8187,4241,"43.6146,-72.7568"],sr:[44.4604,-70.9055,3140,"44.4692,-70.8469"],jp:[44.9244,-72.5259,3968,"44.9360,-72.5008"],
+ mm:[37.6306,-119.0332,11053,"37.6500,-118.9853"],pt:[39.1924,-120.2761,9050,"39.1965,-120.2290"],bs:[45.2783,-111.4506,11166,"45.2798,-111.3675"],
+ va:[39.6046,-106.3566,11570,"39.6381,-106.4017"],br:[39.4727,-106.1013,12998,"39.4854,-106.0476"],ni:[42.8708,140.6624,3937,"42.8583,140.7020"]};
+// outside the US there's no Weather Service: these use Open-Meteo's weather models (free, no account), reshaped to look like its grid
+const OPEN_METEO=new Set(["ni"]),WMO={51:"drizzle",53:"drizzle",55:"drizzle",56:"freezing_drizzle",57:"freezing_drizzle",61:"rain",63:"rain",65:"rain",66:"freezing_rain",67:"freezing_rain",80:"rain_showers",81:"rain_showers",82:"rain_showers",95:"thunderstorms",96:"thunderstorms",99:"thunderstorms"};
 async function liveLoad(){
   const ok={},todayOf=id=>new Intl.DateTimeFormat("en-CA",{timeZone:MTS[id].tz||"America/Denver"}).format(new Date());
   const jf=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal,headers:{Accept:"application/geo+json"}});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
   await Promise.all(Object.keys(LIVE).filter(id=>MTS[id]).map(async id=>{try{
-    const [la,lo,top,foot]=LIVE[id],tz=MTS[id].tz||"America/Denver",grid=async at=>(await jf((await jf(`https://api.weather.gov/points/${at}`)).properties.forecastGridData)).properties;
-    const [g,g2]=await Promise.all([grid(`${la},${lo}`),grid(foot).catch(()=>null)]);
+    const [la,lo,top,foot]=LIVE[id],tz=MTS[id].tz||"America/Denver",om=OPEN_METEO.has(id),grid=async at=>(await jf((await jf(`https://api.weather.gov/points/${at}`)).properties.forecastGridData)).properties;
+    const model=async(at,ft)=>{const [a,b]=at.split(","),d=await jf(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${b}${ft?`&elevation=${Math.round(ft/3.28084)}`:""}&timezone=GMT&past_days=2&forecast_days=6&hourly=temperature_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,snowfall,precipitation,precipitation_probability,visibility,freezing_level_height,weather_code`),h=d.hourly,tt=h.time.map(t=>t+"+00:00");
+      const s=(k,f=v=>v)=>({values:tt.map((t,i)=>({validTime:t+"/PT1H",value:h[k][i]==null?null:f(h[k][i])}))});
+      return{elevation:{value:d.elevation},temperature:s("temperature_2m"),skyCover:s("cloud_cover"),windSpeed:s("wind_speed_10m"),windDirection:s("wind_direction_10m"),windGust:s("wind_gusts_10m"),
+        snowfallAmount:s("snowfall",v=>v*10),quantitativePrecipitation:s("precipitation"),probabilityOfPrecipitation:s("precipitation_probability"),visibility:s("visibility"),
+        snowLevel:s("freezing_level_height",v=>Math.max(0,v-300)),weather:{values:tt.map((t,i)=>({validTime:t+"/PT1H",value:WMO[h.weather_code[i]]?[{weather:WMO[h.weather_code[i]],coverage:"likely"}]:[]}))}}};
+    const [g,g2]=om?await Promise.all([model(`${la},${lo}`,top),model(foot).catch(()=>null)]):await Promise.all([grid(`${la},${lo}`),grid(foot).catch(()=>null)]);
     const ft=g.elevation.value*3.28084,F=c=>c*9/5+32-(top-ft)*0.0035;
     const hrs=(k,from=g)=>{const o={};for(const it of from[k]?.values||[]){const [st,du]=it.validTime.split("/"),m=du.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/),n=(+m[1]||0)*24+(+m[2]||0),t0=Date.parse(st);
       if(it.value!=null)for(let i=0;i<n;i++)o[t0+i*36e5]=[it.value,n]}return o};
@@ -692,27 +734,27 @@ async function liveLoad(){
         return all.length?[Math.round(f),Math.max(...all),Math.min(...all),[9,10,11,12,13,14,15].map(h=>at[h]??null),nightOf(o)?f1(Math.min(...nightOf(o))*9/5+32):null,(s=>s[0].map((v,i)=>[v,s[1][i]]))([ws,gs].map(q=>by(q,v=>Math.round(v*mi))))]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]);
       return{type:"Forecast",hts,nsky:dark?Math.round(avg(dark)):null,R,S24,R24,dawn,sn:[9,10,11,12,13,14,15].map(h=>{const t=use.find(x=>hourOf(x)===h);return t&&SN[t]?Math.round(SN[t][0]/SN[t][1]/.254)/100:null}),rain,temp:by(T,v=>f1(F(v))),sky:by(K,Math.round),gust:by(G,v=>Math.round(v*mi)),pop:by(PP,Math.round),sl:by(SL,v=>Math.round(v*3.28084)),vis:by(V,v=>Math.round(v/1000*mi*100)/100),T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
         W:win?Math.round(W[win][0]*.621371):5,D:win&&WD[win]?(Math.round(WD[win][0]/45)*45)%360:270,wind:hw.some(Boolean)?hw:undefined}};
-    const d0=today,d1=new Date(Date.parse(today+"T12:00Z")+864e5).toISOString().slice(0,10);
-    for(const [d,lab] of [[d0,"Today"],[d1,"Tomorrow"]]){const x=build(d),was=MTS[id].days[d];if(x&&d===d0&&was){x.S24=Math.max(x.S24,was.S24||0);x.R24=Math.max(x.R24,was.R24||0);x.dawn=Math.max(x.dawn,was.dawn||0);
+    const d0=today,d1=new Date(Date.parse(today+"T12:00Z")+864e5).toISOString().slice(0,10),dy=new Date(Date.parse(today+"T12:00Z")-864e5).toISOString().slice(0,10);
+    for(const [d,lab] of [...om?[[dy,"Yesterday"]]:[],[d0,"Today"],[d1,"Tomorrow"]]){const x=build(d),was=MTS[id].days[d];if(x&&d===d0&&was){x.S24=Math.max(x.S24,was.S24||0);x.R24=Math.max(x.R24,was.R24||0);x.dawn=Math.max(x.dawn,was.dawn||0);
       // hours already gone are missing from the live forecast: take them from this morning's file
       for(const k of ["temp","sky","gust","pop","vis","sn","sl","wind"])if(x[k]&&was[k])x[k]=x[k].map((v,i)=>v??was[k][i]);
       if(was.hts)x.hts=x.hts.map(n=>{const o=was.hts.find(m=>Math.abs(m[0]-n[0])<50);return o?[n[0],Math.max(n[1],o[1]),Math.min(n[2],o[2]),n[3].map((v,i)=>v??o[3][i]),n[4]??o[4]??null,n[5].map((v,i)=>v.map((x,j)=>x??o[5]?.[i]?.[j]??null))]:n});x.nsky=x.nsky??was.nsky??null;
-      if(was.temp)x.T=Math.round(Math.max(...x.temp.filter(v=>v!=null)));}if(x)days[d]={...x,note:`${lab} · forecast updated ${new Date().toLocaleTimeString("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"})}`}}
+      if(was.temp)x.T=Math.round(Math.max(...x.temp.filter(v=>v!=null)));}if(x)days[d]={...x,...d===dy?{type:"Model"}:{},note:`${lab} · ${om?"weather model":"forecast"} updated ${new Date().toLocaleTimeString("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"})}`}}
     // the days after tomorrow, for the Snow tab only. Stops at the first day without a full snow forecast (Loon's office gives fewer)
     const ahead={};for(let k=2;k<5;k++){const d=new Date(Date.parse(today+"T12:00Z")+k*864e5).toISOString().slice(0,10);
       if(Object.keys(SN).filter(t=>dayOf(+t)===d).length<23)break;const x=build(d);if(!x)break;ahead[d]=x}
     MTS[id].ahead=ahead;
-    try{MTS[id].alerts=(await jf(`https://api.weather.gov/alerts/active?point=${la},${lo}`)).features.map(f=>f.properties).filter(a=>a.status==="Actual"&&a.messageType!=="Cancel")
+    if(!om)try{MTS[id].alerts=(await jf(`https://api.weather.gov/alerts/active?point=${la},${lo}`)).features.map(f=>f.properties).filter(a=>a.status==="Actual"&&a.messageType!=="Cancel")
       .map(a=>({event:String(a.event),from:Date.parse(a.onset||a.effective),to:Date.parse(a.ends||a.expires)})).filter(a=>a.to>Date.now())}catch(e){}
     if(days[d0]||days[d1])ok[id]=days}catch(e){}}));
   const ids=Object.keys(ok);if(!ids.length)return false;
   const t=todayOf(MT),y=new Date(Date.parse(t+"T12:00Z")-864e5).toISOString().slice(0,10),n=new Date(Date.parse(t+"T12:00Z")+864e5).toISOString().slice(0,10);
   DAYS=[y,t,n];
-  for(const id of ids){const m=MTS[id],old=m.days,nd=ok[id],td=nd[t]||nd[n]||{};
-    const prev=old[y]||{...td,type:"Estimate",S:0,note:"Yesterday · not measured. Live station readings need the daily update. This copies today's forecast."};
-    m.days={[y]:{...prev,note:old[y]?prev.note:prev.note},[t]:nd[t]||{...td,note:"Today · live forecast not available"},[n]:nd[n]||{...td,note:"Tomorrow · live forecast not available"}};
+  for(const id of ids){const m=MTS[id],old=m.days,nd=ok[id],t=todayOf(id),y=new Date(Date.parse(t+"T12:00Z")-864e5).toISOString().slice(0,10),n=new Date(Date.parse(t+"T12:00Z")+864e5).toISOString().slice(0,10),td=nd[t]||nd[n]||{};
+    const prev=nd[y]||old[y]||{...td,type:"Estimate",S:0,note:"Yesterday · not measured. Live station readings need the daily update. This copies today's forecast."};
+    m.days={[y]:prev,[t]:nd[t]||{...td,note:"Today · live forecast not available"},[n]:nd[n]||{...td,note:"Tomorrow · live forecast not available"}};
     m.live=true;}
-  {const rel={"-1":"Yesterday","0":"Today","1":"Tomorrow"};document.querySelectorAll("button[data-d]").forEach((b,i)=>{b.dataset.d=DAYS[i];const k=Math.round((at(DAYS[i])-at(t))/864e5);b.firstChild.textContent=rel[k]||wd(DAYS[i]);b.querySelector("small").textContent=wd(DAYS[i])+" "+at(DAYS[i]).getDate()})}
+  labelDays();
   pickMountain(MT);pickDay(startDay(MT,DAYS[1]));return true}
 liveLoad().then(ok=>{if(!ok)console.log("live forecast unavailable, showing saved data")}).catch(()=>{});
 </script></body></html>

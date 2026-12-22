@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pull weather once a day and write data.js for the ski app. Standard library only, no AI."""
-import csv, datetime as dt, io, json, re, statistics, sys, time, urllib.error, urllib.request
+import csv, datetime as dt, io, json, re, statistics, sys, time, urllib.error, urllib.parse, urllib.request
 from zoneinfo import ZoneInfo
 
 # lat, lon, summit ft, SNOTEL station (None = forecast only), station ft, time zone
@@ -11,9 +11,22 @@ MOUNTAINS = {
     "pc": (40.6010, -111.5560, 10026, "814:UT:SNTL", 9260, "America/Denver"),
     # Loon has no SNOTEL station. Its past days are the forecasts saved in history.json.
     "lo": (44.0360, -71.6210, 3050, None, None, "America/New_York"),
+    "ki": (43.6047, -72.8187, 4241, None, None, "America/New_York"),
+    "sr": (44.4604, -70.9055, 3140, None, None, "America/New_York"),
+    "jp": (44.9244, -72.5259, 3968, None, None, "America/New_York"),
+    "mm": (37.6306, -119.0332, 11053, "846:CA:SNTL", 9400, "America/Los_Angeles"),
+    "pt": (39.1924, -120.2761, 9050, "784:CA:SNTL", 8010, "America/Los_Angeles"),
+    "bs": (45.2783, -111.4506, 11166, "590:MT:SNTL", 8820, "America/Denver"),
+    "va": (39.6046, -106.3566, 11570, "842:CO:SNTL", 10290, "America/Denver"),
+    "br": (39.4727, -106.1013, 12998, "415:CO:SNTL", 10500, "America/Denver"),
+    # Niseko, Japan: no Weather Service there, so its forecast and past days come from Open-Meteo's weather models
+    "ni": (42.8708, 140.6624, 3937, None, None, "Asia/Tokyo"),
 }
+OPEN_METEO = {"ni"}
 # a second forecast point, near the bottom of each mountain
-FOOT = {"jh": "43.5875,-110.8279", "sb": "40.573,-111.7", "al": "40.573,-111.7", "lo": "44.0563,-71.633", "pc": "40.6513,-111.508"}
+FOOT = {"jh": "43.5875,-110.8279", "sb": "40.573,-111.7", "al": "40.573,-111.7", "lo": "44.0563,-71.633", "pc": "40.6513,-111.508",
+        "ki": "43.6146,-72.7568", "sr": "44.4692,-70.8469", "jp": "44.9360,-72.5008", "mm": "37.6500,-118.9853", "pt": "39.1965,-120.2290",
+        "bs": "45.2798,-111.3675", "va": "39.6381,-106.4017", "br": "39.4854,-106.0476", "ni": "42.8583,140.7020"}
 # Stations at different heights, so each area's past temperature comes from readings near its own height.
 # Stations at about the same height are grouped and the middle reading is used, since any one sensor can run warm.
 HEIGHTS = {
@@ -21,11 +34,24 @@ HEIGHTS = {
     "sb": [["1321:UT:SNTL"], ["766:UT:SNTL", "1308:UT:SNTL", "366:UT:SNTL", "814:UT:SNTL", "628:UT:SNTL"]],
     "lo": [["2069:NH:SCAN"]],
     "pc": [["684:UT:SNTL"], ["856:UT:SNTL"], ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL"]],
+    # the East has no SNOTEL: the nearest soil-climate station, as for Loon
+    "ki": [["2042:VT:SCAN"]],
+    "sr": [["2069:NH:SCAN"]],
+    "jp": [["2041:VT:SCAN"]],
+    "mm": [["2191:CA:SCAN"], ["846:CA:SNTL"]],
+    "pt": [["848:CA:SNTL", "809:CA:SNTL"], ["784:CA:SNTL"]],
+    "bs": [["590:MT:SNTL"]],
+    "va": [["1041:CO:SNTL"], ["842:CO:SNTL"]],
+    "br": [["415:CO:SNTL", "937:CO:SNTL"], ["531:CO:SNTL", "485:CO:SNTL", "938:CO:SNTL"]],
+    "ni": [],
 }
 HEIGHTS["al"] = HEIGHTS["sb"]
 FEET = {"695:ID:SNTL": 6710, "689:WY:SNTL": 8170, "1082:WY:SNTL": 9260, "1321:UT:SNTL": 6960, "766:UT:SNTL": 9170,
         "1308:UT:SNTL": 8750, "366:UT:SNTL": 8790, "814:UT:SNTL": 9260, "628:UT:SNTL": 8940, "2069:NH:SCAN": 1480,
-        "684:UT:SNTL": 7590, "856:UT:SNTL": 8330}
+        "684:UT:SNTL": 7590, "856:UT:SNTL": 8330, "2042:VT:SCAN": 2440, "2041:VT:SCAN": 2310, "2191:CA:SCAN": 7340,
+        "846:CA:SNTL": 9400, "848:CA:SNTL": 6750, "809:CA:SNTL": 6760, "784:CA:SNTL": 8010, "590:MT:SNTL": 8820,
+        "1041:CO:SNTL": 8530, "842:CO:SNTL": 10290, "415:CO:SNTL": 10500, "937:CO:SNTL": 10700, "531:CO:SNTL": 11600,
+        "485:CO:SNTL": 11310, "938:CO:SNTL": 11160}
 TZ = ZoneInfo("America/Denver")  # sets which date the run is "for"
 LAPSE = 3.5 / 1000  # deg F per foot
 
@@ -152,6 +178,56 @@ def forecast(grid, day, summit, tz):
     }
 
 
+# Open-Meteo weather codes that mean rain, in the Weather Service's words
+WMO = {51: "drizzle", 53: "drizzle", 55: "drizzle", 56: "freezing_drizzle", 57: "freezing_drizzle", 61: "rain", 63: "rain",
+       65: "rain", 66: "freezing_rain", 67: "freezing_rain", 80: "rain_showers", 81: "rain_showers", 82: "rain_showers",
+       95: "thunderstorms", 96: "thunderstorms", 99: "thunderstorms"}
+
+
+def om_grid(lat, lon, feet, get=None):
+    """Open-Meteo's hourly forecast (and the last 8 days) at one point, reshaped like a Weather Service grid so
+    forecast() and by_height() read it the same way. feet=None uses the model's own ground height there."""
+    q = {"latitude": lat, "longitude": lon, "timezone": "GMT", "past_days": 10, "forecast_days": 7,
+         "hourly": "temperature_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,snowfall,precipitation,"
+                   "precipitation_probability,visibility,freezing_level_height,weather_code"}
+    if feet is not None:
+        q["elevation"] = round(feet / 3.28084)
+    d = json.loads((get or globals()["get"])("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q)))
+    h = d["hourly"]
+    times = [t + "+00:00" for t in h["time"]]
+    series = lambda k, f=lambda v: v: {"values": [{"validTime": f"{t}/PT1H", "value": None if v is None else f(v)}
+                                                  for t, v in zip(times, h[k])]}
+    return {"properties": {
+        "elevation": {"value": d["elevation"]}, "temperature": series("temperature_2m"), "skyCover": series("cloud_cover"),
+        "windSpeed": series("wind_speed_10m"), "windDirection": series("wind_direction_10m"), "windGust": series("wind_gusts_10m"),
+        "snowfallAmount": series("snowfall", lambda cm: cm * 10), "quantitativePrecipitation": series("precipitation"),
+        "probabilityOfPrecipitation": series("precipitation_probability"), "visibility": series("visibility"),
+        # snow falls about 300 m below the freezing level
+        "snowLevel": series("freezing_level_height", lambda m: max(0, m - 300)),
+        "weather": {"values": [{"validTime": f"{t}/PT1H", "value": [{"weather": WMO[c], "coverage": "likely"}] if c in WMO else []}
+                               for t, c in zip(times, h["weather_code"])]}}}
+
+
+def open_meteo(mid, today, get):
+    """A mountain outside the US: past days and forecast both from the weather model, at the summit and the base."""
+    lat, lon, summit, _, _, tzname = MOUNTAINS[mid]
+    tz = ZoneInfo(tzname)
+    grid = om_grid(lat, lon, summit, get)
+    grids = [om_grid(*FOOT[mid].split(","), None, get), grid]
+    past = []
+    for k in range(8, 0, -1):
+        d = today - dt.timedelta(days=k)
+        f = forecast(grid, d, summit, tz)
+        past.append([d.isoformat(), f["T"], f["lo"], summit, f["S24"], f["C"] / 100, f["R24"], by_height(grids, d, tz), False])
+    days = {}
+    for k in range(-1, 3):  # its own date can be a day ahead of the US
+        d = today + dt.timedelta(days=k)
+        days[d.isoformat()] = {**forecast(grid, d, summit, tz), "hts": by_height(grids, d, tz),
+                               "type": "Model" if k < 0 else "Forecast",
+                               "note": f"{d:%a %b %d} · Open-Meteo weather model, pulled {today:%b %d}"}
+    return {"history": past, "days": days}
+
+
 class NotReady(Exception):
     """A station hasn't reported yesterday yet."""
 
@@ -234,31 +310,50 @@ def snow_last(r):
     return bool(after) and after[-1] - after[0] >= max(1, (max(d.values()) - d[min(d)]) / 2)
 
 
-def build(today, get=get, cache=None):
-    cache = cache if cache is not None else {}
+def build(today, get=get, cache=None, late=False, old=None):
+    """late: past the hour stations should have reported, so a mountain whose station hasn't is shown from forecasts.
+    old: the last data.js, used for a mountain whose feeds fail."""
+    cache, old = cache if cache is not None else {}, old or {}
     dates = [today + dt.timedelta(days=d) for d in (-1, 0, 1)]
     keys = [d.isoformat() for d in dates]
     result = {"dates": keys, "mountains": {}}
-    for mid, (lat, lon, summit, sid, selev, tzname) in MOUNTAINS.items():
-        tz = ZoneInfo(tzname)
-        point = json.loads(get(f"https://api.weather.gov/points/{lat},{lon}"))
-        grid = json.loads(get(point["properties"]["forecastGridData"]))
+    for mid in MOUNTAINS:
         try:
-            foot = json.loads(get(f"https://api.weather.gov/points/{FOOT[mid]}"))
-            grids = [json.loads(get(foot["properties"]["forecastGridData"])), grid]
-        except Exception as e:
-            print(f"{mid}: no forecast for the bottom ({e})")
-            grids = [grid]
-        saved = cache.setdefault(mid, {})
-        groups = HEIGHTS[mid]
+            if mid in OPEN_METEO:
+                result["mountains"][mid] = open_meteo(mid, today, get)
+            else:
+                result["mountains"][mid] = one(mid, today, get, cache, dates, keys, late)
+        except NotReady:
+            raise
+        except Exception as e:  # one mountain's feed failing shouldn't hold up the rest
+            print(f"{mid}: failed ({e!r})")
+            if mid in old:
+                result["mountains"][mid] = old[mid]
+    return result, cache
+
+
+def one(mid, today, get, cache, dates, keys, late):
+    lat, lon, summit, sid, selev, tzname = MOUNTAINS[mid]
+    tz = ZoneInfo(tzname)
+    point = json.loads(get(f"https://api.weather.gov/points/{lat},{lon}"))
+    grid = json.loads(get(point["properties"]["forecastGridData"]))
+    try:
+        foot = json.loads(get(f"https://api.weather.gov/points/{FOOT[mid]}"))
+        grids = [json.loads(get(foot["properties"]["forecastGridData"])), grid]
+    except Exception as e:
+        print(f"{mid}: no forecast for the bottom ({e})")
+        grids = [grid]
+    saved = cache.setdefault(mid, {})
+    groups = HEIGHTS[mid]
+    try:
+        got = readings([i for g in groups for i in g], today, get)
+    except Exception as e:  # these only sharpen the numbers: without them the page uses the standard 3.5 degrees
+        print(f"{mid}: no readings by height ({e})")
+        got = {}
+    for d in dates[1:]:
+        saved[d.isoformat()] = night({**forecast(grid, d, summit, tz), "hts": by_height(grids, d, tz)}, saved.get(d.isoformat(), {}))
+    if sid:
         try:
-            got = readings([i for g in groups for i in g], today, get)
-        except Exception as e:  # these only sharpen the numbers: without them the page uses the standard 3.5 degrees
-            print(f"{mid}: no readings by height ({e})")
-            got = {}
-        for d in dates[1:]:
-            saved[d.isoformat()] = night({**forecast(grid, d, summit, tz), "hts": by_height(grids, d, tz)}, saved.get(d.isoformat(), {}))
-        if sid:
             url = ("https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/daily/"
                    f"{sid}/-8,0/SNWD::value,PREC::value,TMAX::value,TMIN::value")
             past = station(get(url), today)
@@ -269,42 +364,47 @@ def build(today, get=get, cache=None):
             yday = next((h for h in history if h[0] == keys[0]), None)
             if yday is None:
                 raise NotReady(f"{mid}: station has no reading yet for {keys[0]}")
-            old = saved.get(keys[0], {"C": 40, "W": 10, "D": 270})
-            near = yday[7][-1] if yday[7] else [selev, yday[1]]  # the station closest to the summit
-            high = round(near[1] - (summit - near[0]) * LAPSE)
-            # keep the shape of that morning's hourly forecast, moved to match the measured high
-            if any(t is not None for t in old.get("temp", [])):
-                old = {**old, "temp": [None if t is None else round(t + high - old["T"], 1) for t in old["temp"]]}
-            days = {keys[0]: {**old, "type": "Measured", "T": high,
-                              "S": sum(h[4] for h in history[-2:]), "R": yday[6], "rain": [0] * 7,
-                              "note": "Yesterday · station readings"}}
+        except NotReady as e:
+            if not late:
+                raise
+            print(e, "- using its forecasts instead")
+            sid = None
+    if sid:
+        old = saved.get(keys[0], {"C": 40, "W": 10, "D": 270})
+        near = yday[7][-1] if yday[7] else [selev, yday[1]]  # the station closest to the summit
+        high = round(near[1] - (summit - near[0]) * LAPSE)
+        # keep the shape of that morning's hourly forecast, moved to match the measured high
+        if any(t is not None for t in old.get("temp", [])):
+            old = {**old, "temp": [None if t is None else round(t + high - old["T"], 1) for t in old["temp"]]}
+        days = {keys[0]: {**old, "type": "Measured", "T": high,
+                          "S": sum(h[4] for h in history[-2:]), "R": yday[6], "rain": [0] * 7,
+                          "note": "Yesterday · station readings"}}
+    else:
+        # no snow station on the mountain: past days are the summit forecast saved on that morning, replaced by
+        # the nearest station's readings (snow from the rise in depth, rain from water that fell above 34)
+        history = {d: [d, f["T"], f.get("lo", f["T"] - 10), summit, f.get("S24", 0), f["C"] / 100, f.get("R24", 0), f.get("hts", []), False]
+                   for d, f in saved.items() if d < keys[1] and "S24" in f}
+        sid = groups[0][0] if groups else None
+        for d, r in got.get(sid, {}).items():
+            if not {"hi", "lo"} <= r.keys():
+                continue
+            depth = [r["d"][h] for h in sorted(r["d"])]
+            rise = round(max(0, depth[-1] - depth[0])) if depth else history.get(d, [0] * 5)[4]
+            rain = round(sum(p for h, p in r["p"].items() if p > 0 and r["t"].get(h, 0) >= 34), 2)
+            history[d] = [d, r["hi"], r["lo"], FEET[sid], rise, saved.get(d, {}).get("C", 40) / 100, rain,
+                          heights(groups, got, d), snow_last(r)]
+        history = [history[d] for d in sorted(history)][-8:]
+        if keys[0] in saved:
+            days = {keys[0]: {**saved[keys[0]], "type": "Past forecast",
+                              "note": "Yesterday · that morning's Weather Service forecast, not measured"}}
         else:
-            # no snow station on the mountain: past days are the summit forecast saved on that morning, replaced by
-            # the nearest station's readings (snow from the rise in depth, rain from water that fell above 34)
-            history = {d: [d, f["T"], f.get("lo", f["T"] - 10), summit, f.get("S24", 0), f["C"] / 100, f.get("R24", 0), f.get("hts", []), False]
-                       for d, f in saved.items() if d < keys[1] and "S24" in f}
-            sid = groups[0][0]
-            for d, r in got.get(sid, {}).items():
-                if not {"hi", "lo"} <= r.keys():
-                    continue
-                depth = [r["d"][h] for h in sorted(r["d"])]
-                rise = round(max(0, depth[-1] - depth[0])) if depth else history.get(d, [0] * 5)[4]
-                rain = round(sum(p for h, p in r["p"].items() if p > 0 and r["t"].get(h, 0) >= 34), 2)
-                history[d] = [d, r["hi"], r["lo"], FEET[sid], rise, saved.get(d, {}).get("C", 40) / 100, rain,
-                              heights(groups, got, d), snow_last(r)]
-            history = [history[d] for d in sorted(history)][-8:]
-            if keys[0] in saved:
-                days = {keys[0]: {**saved[keys[0]], "type": "Past forecast",
-                                  "note": "Yesterday · that morning's Weather Service forecast, not measured"}}
-            else:
-                days = {keys[0]: {**saved[keys[1]], "type": "Estimate", "S": 0,
-                                  "note": "Yesterday · not measured. This copies today's forecast"}}
-        for k, label in zip(keys[1:], ("Today", "Tomorrow")):
-            days[k] = {**saved[k], "note": f"{label} · Weather Service forecast pulled {today:%b %d}"}
-        result["mountains"][mid] = {"history": history, "days": days}
-        for k in sorted(saved)[:-10]:
-            del saved[k]
-    return result, cache
+            days = {keys[0]: {**saved[keys[1]], "type": "Estimate", "S": 0,
+                              "note": "Yesterday · not measured. This copies today's forecast"}}
+    for k, label in zip(keys[1:], ("Today", "Tomorrow")):
+        days[k] = {**saved[k], "note": f"{label} · Weather Service forecast pulled {today:%b %d}"}
+    for k in sorted(saved)[:-10]:
+        del saved[k]
+    return {"history": history, "days": days}
 
 
 if __name__ == "__main__":
@@ -314,10 +414,12 @@ if __name__ == "__main__":
         cache = {}
     now = dt.datetime.now(TZ)
     try:
-        data, cache = build(now.date(), cache=cache)  # any failure keeps yesterday's files
+        old = json.loads(open("data.js").read().split("=", 1)[1].rstrip(";\n"))["mountains"]
+    except (FileNotFoundError, ValueError, KeyError):
+        old = {}
+    try:
+        data, cache = build(now.date(), cache=cache, late=now.hour >= 8, old=old)  # any failure keeps yesterday's files
     except NotReady as e:
-        if now.hour >= 8:
-            raise  # stations are normally in by now, so let the run fail and be noticed
         print("too early,", e, "- a later run will try again")
         sys.exit(0)
     open("data.js", "w").write("window.DATA=" + json.dumps(data) + ";\n")
