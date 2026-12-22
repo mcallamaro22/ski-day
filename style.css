@@ -149,3 +149,10 @@ nav .find{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:15p
 .hrw .cards .ww{display:flex;align-items:center;justify-content:center;gap:3px;padding:0;font-size:14px;font-weight:600}
 .hrw .snowbar{align-items:center;padding:0 2px}.hrw .snowbar .seg{padding-top:12px}
 .hrw .snowin{display:grid;align-items:center;margin:0}.hrw .snowin span{font-size:13px;font-weight:700;color:#cfe6ff}
+/* saved to the home screen: no page zoom, no rubber-band, no grey tap flash; content clears the notch and home bar */
+html{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}body{overscroll-behavior:none}
+button,nav,.days,.chips,.key,.sd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select,textarea{font-size:16px}
+header{padding-top:calc(8px + env(safe-area-inset-top))}nav{top:env(safe-area-inset-top)}
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#041a37;z-index:4}
+main{padding-bottom:env(safe-area-inset-bottom)}#sheet{padding-bottom:env(safe-area-inset-bottom)}
