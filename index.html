@@ -202,6 +202,8 @@ function surface(z,day,w){
     // rain falling now, or earlier today, on this area: wet snow whatever was under it
     if(wetBy(h))n=warm>=44?"Slush":"Heavy, damp";
     // loose snow counts from the thaw on, so yesterday's snow still covers an older crust
+    // new cold snow since midnight on top of a crust skis soft until people scrape it off (about half an inch an hour on busy runs, a rough share)
+    else if(crust&&loose<4&&snowed&&snowed[0]===day&&warm<30&&loose-.5*(h-9)>=1)n="Soft, chopped";
     else if(crust&&loose<4)n=warm>=44&&thawed(h)?"Slush":warm>=34&&thawed(h)||iced===false&&warm>=32&&thaw&&(at0(day)-at0(thaw))/864e5<1.5?"Softened":loose>=1?"Dust on crust":"Frozen crust";
     else if(warm>=34)n="Heavy, damp";
     else n=loose>=6?"Powder":loose>=2.5?"Soft, chopped":age>=3&&add<1?"Firm hard pack":"Packed powder";
@@ -618,7 +620,10 @@ function openSearch(){
   for(const a of all){const t=title(a.z);if(!seen.has("a"+t)){seen.add("a"+t);items.push({name:t,kind:"Area",a})}
     for(const n of a.z[5]||[])if(!seen.has(n+a.z[0])){seen.add(n+a.z[0]);items.push({name:n,kind:t,a,run:n})}}
   // every named trail on the map too, under the side it belongs to
-  const more=m=>{if(!m)return;for(const r of m.runs){const a=r.name&&all.find(x=>x.z===Z[r.area]);if(a&&!seen.has(r.name.toLowerCase()+a.z[0])&&!items.some(x=>x.run&&x.run.toLowerCase()===r.name.toLowerCase())){seen.add(r.name.toLowerCase()+a.z[0]);items.push({name:r.name,kind:title(a.z),a,run:r.name})}}};
+  // a trail outside every side (a road, a catwalk, a far corner) goes under the side whose runs come nearest to it
+  const near=(m,r)=>{let best=null,bd=1e9;const mid=r.q[r.q.length>>1];for(const o of m.runs){if(!Z[o.area])continue;for(let i=0;i<o.q.length;i+=3){const d=Math.hypot(o.q[i][0]-mid[0],o.q[i][1]-mid[1]);if(d<bd){bd=d;best=o}}}return best&&all.find(x=>x.z===Z[best.area])};
+  const more=m=>{if(!m)return;const have=new Set(items.filter(x=>x.run).map(x=>x.run.toLowerCase()));
+    for(const r of m.runs){if(!r.name||/^no name$/i.test(r.name)||have.has(r.name.toLowerCase()))continue;const a=all.find(x=>x.z===Z[r.area])||near(m,r);if(!a)continue;have.add(r.name.toLowerCase());items.push({name:r.name,kind:title(a.z),a,run:r.name})}};
   if(window.Terrain){const id=MT;more(Terrain.get(id));Terrain.load(id).then(ok=>{if(ok&&id===MT&&d.open){more(Terrain.get(id));draw()}})}
   const norm=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
   d.innerHTML=`<div class="sh"><h2 id="sheetname">Search ${MTS[MT].name}</h2><button type="button" class="x" aria-label="Close">✕</button></div><div class="sbox"><input type="search" placeholder="Trail or area" aria-label="Trail or area" autocomplete="off" enterkeyhint="search"></div><div class="opts" role="listbox"></div>`;
