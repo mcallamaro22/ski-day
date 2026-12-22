@@ -53,6 +53,8 @@ FEET = {"695:ID:SNTL": 6710, "689:WY:SNTL": 8170, "1082:WY:SNTL": 9260, "1321:UT
         "1041:CO:SNTL": 8530, "842:CO:SNTL": 10290, "415:CO:SNTL": 10500, "937:CO:SNTL": 10700, "531:CO:SNTL": 11600,
         "485:CO:SNTL": 11310, "938:CO:SNTL": 11160}
 TZ = ZoneInfo("America/Denver")  # sets which date the run is "for"
+# where one station often misses what the mountain gets, each day's new snow is the middle of these stations' totals
+SNOW = {"pc": ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL", "856:UT:SNTL", "684:UT:SNTL"]}
 LAPSE = 3.5 / 1000  # deg F per foot
 
 
@@ -264,6 +266,24 @@ def station(text, today):
     return out
 
 
+def daily(sid, today, get):
+    return station(get("https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/daily/"
+                       f"{sid}/-8,0/SNWD::value,PREC::value,TMAX::value,TMIN::value"), today)
+
+
+def middle_snow(mid, past, today, get):
+    """One station's days, with each day's new snow replaced by the middle of all the mountain's snow stations."""
+    by_day = {}
+    for sid in SNOW.get(mid, []):
+        try:
+            for row in daily(sid, today, get):
+                by_day.setdefault(row[0], []).append(row[3])
+        except Exception as e:
+            print(f"{mid}: no snow from {sid} ({e})")
+    return [[d, hi, lo, round(statistics.median(by_day[d])) if len(by_day.get(d, [])) >= 3 else snow, rain]
+            for d, hi, lo, snow, rain in past]
+
+
 def readings(ids, today, get):
     """{station: {day: {"hi", "lo", "t": {hour: temp}, "d": {hour: depth}, "p": {hour: water}}}} for the last 8 days."""
     out = {}
@@ -354,9 +374,7 @@ def one(mid, today, get, cache, dates, keys, late):
         saved[d.isoformat()] = night({**forecast(grid, d, summit, tz), "hts": by_height(grids, d, tz)}, saved.get(d.isoformat(), {}))
     if sid:
         try:
-            url = ("https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/daily/"
-                   f"{sid}/-8,0/SNWD::value,PREC::value,TMAX::value,TMIN::value")
-            past = station(get(url), today)
+            past = middle_snow(mid, daily(sid, today, get), today, get)
             history = [[d, hi, lo, selev, snow, saved.get(d, {}).get("C", 40) / 100, rain]
                        for d, hi, lo, snow, rain in past]
             history = [h + [heights(groups, got, h[0]), snow_last(got.get(sid, {}).get(h[0], {"t": {}, "d": {}}))]
