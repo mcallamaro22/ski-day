@@ -40,6 +40,7 @@ window.Radar=(()=>{
   function show(i){
     at=Math.max(0,Math.min(shots.length-1,i));const s=shots[at],r=el.querySelector("input"),b=el.querySelector(".rt");
     views().forEach((f,k)=>f.classList.toggle("on",k===at));b.classList.toggle("soon",!!s.soon);b.innerHTML=`<small>${s.lost?"Not available":s.soon?"Forecast":"Radar"}</small>${label(s)}`;
+    const w=el.querySelector(".rw"),kind=s.when||!s.age?spot.falls(s.when||Date.now()):"";w.hidden=!kind;w.lastElementChild.textContent=kind;
     r.max=shots.length-1;r.value=at;r.setAttribute("aria-valuetext",`${s.soon?"Forecast":"Radar"}, ${label(s)}`);
   }
   // a few moments at a time, so the free service isn't flooded. Fetched only once somebody plays or slides
@@ -67,7 +68,7 @@ window.Radar=(()=>{
   }
   function set(box,where){
     if(eye)eye.disconnect();if(el)stop();run++;el=box;spot=where;z=7;drawn=0;shots=[];filling=null;
-    box.innerHTML=`<div class="rm" role="img" aria-label="Radar around ${where.name}"></div><div class="rc"><button type="button" class="play" aria-label="Play">${PLAY}</button><div><input type="range" min="0" max="5" step="1" value="5" aria-label="Radar time"><div class="ra"></div></div></div><div class="rk"><span>Light</span><i></i><span>Heavy</span></div><p class="rn">Mountains can hide snow from radar.<br>Radar: <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a> · Forecast: <a href="https://rapidrefresh.noaa.gov/hrrr/">NOAA HRRR</a> · Map: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a></p>`;
+    box.innerHTML=`<div class="rm" role="img" aria-label="Radar around ${where.name}"></div><div class="rc"><button type="button" class="play" aria-label="Play">${PLAY}</button><div><input type="range" min="0" max="5" step="1" value="5" aria-label="Radar time"><div class="ra"></div></div></div><div class="rk"><b>How hard it's falling</b><ul><li><i></i>None</li><li><i></i>Light</li><li><i></i>Steady</li><li><i></i>Heavy</li></ul><div class="rw" hidden><b>Snow or rain at ${where.name}</b><span></span></div></div><p class="rn">Mountains can hide snow from radar.<br>Radar: <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a> · Forecast: <a href="https://rapidrefresh.noaa.gov/hrrr/">NOAA HRRR</a> · Map: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a></p>`;
     box.onclick=e=>{const b=e.target.closest("[data-z]");if(b){const n=Math.max(5,Math.min(8,z+ +b.dataset.z));if(n!==z){z=n;paint()}}else if(e.target.closest(".play")&&shots.length)on?stop():play()};
     box.querySelector("input").oninput=e=>{stop();run++;const i=+e.target.value;show(i);draw(i).then(()=>{if(at===i)show(i);fill(i)})};
     // nothing is fetched until the radar scrolls into view, and it refreshes when it is looked at again after five minutes
