@@ -139,6 +139,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td,th{pa
 
 .why0{flex-basis:100%;display:flex;align-items:center;gap:8px;color:#fff;font:700 16px/1.2 var(--big)}
 .pic:not(.map) .ride{top:10px}
+#p:not(.on)~.about{display:none}
 .about{margin:28px -6px 14px;padding:16px 18px;border-radius:16px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line)}.about h2{margin:0 0 8px;font-size:18px}.about p{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--mute)}.about a{color:var(--acc)}
 nav .find{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:15px}nav .find:active{scale:.95}@media(max-width:400px){nav .find span{display:none}}
 .sbox{padding:0 16px 10px}.sbox input{width:100%;height:46px;padding:0 16px;border:0;border-radius:23px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--ink);font:500 16px system-ui}.sbox input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--acc)}#sheet .none{padding:14px 20px;color:var(--mute)}#sheet .opts em b{margin-left:6px}
