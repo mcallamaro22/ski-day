@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Snowsol</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f2f5e'/%3E%3Cg transform='translate(11 18) scale(.78)'%3E%3Cpath d='M50 5 41 25 37 21 25 47 20 43 2 78H41C32 62 61 54 51 37 46 27 48 16 50 5z' fill='%23ffcf5c'/%3E%3Cpath d='M50 5 59 22 64 18 76 42 81 38 98 78H50C41 62 70 54 59 37 53 26 51 16 50 5z' fill='%237fb2f2'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="style.css?v=713fcc06"></head><body>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="style.css?v=8eccde5e"></head><body>
 <div id="intro" aria-hidden="true"><div class="mk"><div class="sky"><i></i></div><svg class="g" viewBox="0 0 100 80"><path d="M50 5 41 25 37 21 25 47 20 43 2 78H41C32 62 61 54 51 37 46 27 48 16 50 5z" fill="#ffcf5c"/></svg><svg class="b" viewBox="0 0 100 80"><path d="M50 5 59 22 64 18 76 42 81 38 98 78H50C41 62 70 54 59 37 53 26 51 16 50 5z" fill="#7fb2f2"/></svg><div class="tr"><div><svg viewBox="0 0 100 80"><path d="M50 5C49.500 16 49.500 26.500 55 37 65.500 54 36.500 62 45.500 78"/></svg></div></div><i class="run"></i></div><div class="fl"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><svg class="wd" viewBox="128 8 410 86"><use href="#wordmark"/></svg></div>
 <script>// the opening plays once per launch, not on every reload, and not for people who ask for less motion
 try{if(sessionStorage.getItem("intro")||matchMedia("(prefers-reduced-motion:reduce)").matches)document.getElementById("intro").remove();sessionStorage.setItem("intro",1)}catch(e){}
@@ -698,11 +698,20 @@ const PLACE={jh:"Wyoming WY",sb:"Utah UT",al:"Utah UT",pc:"Utah UT",lo:"New Hamp
  mm:"California CA",pt:"California CA Lake Tahoe Squaw Alpine Meadows",bs:"Montana MT",va:"Colorado CO",br:"Colorado CO",ni:"Japan Hokkaido Hirafu Hanazono"};
 // the list's sections: each starts at this mountain
 const REGION={mm:"West Coast",sb:"Utah",jh:"Rockies",ki:"East",ni:"Japan"};
+// each mountain's skyline: the highest ground from west to east on its map (maps/*.json), a = lowest, z = highest
+const RIDGE={"mm":"pppooqttvxxxyzzywwusrqqomlhggfeecbabbbba","pt":"xzvqprttprwvrrnlhehmmnpqomjjebabefgiiggd","sb":"adddfhijmoruyywyzzyxyywutttrprttrrqnmmoq","al":"aejmkeekryzuspiccgntyxqooppqttrrqplqjnlg","pc":"tuxxuutrvxvvxzvvwvxxuuvxtrqppkigffdaeefd","jh":"wxyyzzyxwutttssssrqrrrqpommljiihhhgfeeca","bs":"qtuvyzxsqonljfedbceeeeddddcbbdggdbbaegii","va":"aabbbbeggimmllllnpqpnnnnoqqrtuttuutuvxyz","br":"stuvxyzzxwvuttttttrpponnlljiggffffedcbba","ki":"xzzzxxwvvuvvuutrqqpnmmlkkklkjihggfedbadg","jp":"ttuuuvwxyzzzyvtsrpoonooppppomljihgedcbaa","sr":"yzzzzyxwvuuttttsttsrqoqqqqrrqpponlifdabb","lo":"aabcdeeeefgijlmopprstsrrrrssuuvxxyzzyyyy","ni":"sqnoqrtvyyzzywtsrqpomlkkjihhfedcbbbbbbaa"};
+function skyline(id,snow){
+  const r=RIDGE[id];if(!r)return"";
+  const pts=[...r].map((c,i)=>`${(i*340/(r.length-1)).toFixed(1)},${(60-(c.charCodeAt(0)-97)*2).toFixed(1)}`).join(" ");
+  // white when there's new snow
+  return`<svg class="sky${snow>=1?" snowy":""}" viewBox="0 0 340 66" preserveAspectRatio="none" aria-hidden="true"><path d="M0 66L${pts}L340 66z"/></svg>`;
+}
 $("mt").onclick=()=>{const day=$("date").value,f=getFav();
   {const ids=ORDER.filter(k=>MTS[k]);openSheet(wd(day)+" "+at(day).getDate(),ids.map(k=>{
     // the same day for each mountain by its own clock: Niseko's "today" is a day ahead of the US
     const c=clock(k).date,dk=DAYS.includes(day)?new Date(Date.parse(c+"T12:00Z")+(DAYS.indexOf(day)-1)*864e5).toISOString().slice(0,10):day,p=MTS[k].days[dk];
-    return[k,`<strong>${MTS[k].name.split(",")[0]}${k===f?' <i aria-label="your mountain">★</i>':""}</strong>${p?`<span><b>${Math.round(p.T)}°</b>high</span><span><b>${Math.round(snowOn(dk,p,k)??p.S)}"</b>new snow</span>`:""}`,REGION[k]]}),MT,pickMountain,ids.map(k=>MTS[k].name+" "+PLACE[k]))}};
+    const sn=p?Math.round(snowOn(dk,p,k)??p.S):0;
+    return[k,`${skyline(k,sn)}<strong>${MTS[k].name.split(",")[0]}${k===f?' <i aria-label="your mountain">★</i>':""}</strong>${p?`<span><b>${Math.round(p.T)}°</b>high</span><span><b>${sn}"</b>new snow</span>`:""}`,REGION[k]]}),MT,pickMountain,ids.map(k=>MTS[k].name+" "+PLACE[k]))}};
 $("fav").onclick=()=>{setFav(getFav()===MT?null:MT);showFav()};
 document.querySelectorAll("#manual input,#manual select").forEach(e=>e.oninput=draw);
 {const first=MTS[getFav()]?getFav():"jh";$("date").value=startDay(first,DAYS[2]);pickMountain(first)}
