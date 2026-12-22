@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Snowsol</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f2f5e'/%3E%3Cg transform='translate(11 18) scale(.78)'%3E%3Cpath d='M50 5 41 25 37 21 25 47 20 43 2 78H41C32 62 61 54 51 37 46 27 48 16 50 5z' fill='%23ffcf5c'/%3E%3Cpath d='M50 5 59 22 64 18 76 42 81 38 98 78H50C41 62 70 54 59 37 53 26 51 16 50 5z' fill='%237fb2f2'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="style.css?v=a9e5d229"></head><body>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="style.css?v=3f793cb4"></head><body>
 <div id="intro" aria-hidden="true"><div class="mkb"><div class="mk"><div class="sky"><i></i></div><svg class="g" viewBox="0 0 100 80"><path d="M50 5 41 25 37 21 25 47 20 43 2 78H41C32 62 61 54 51 37 46 27 48 16 50 5z" fill="#ffcf5c"/></svg><svg class="b" viewBox="0 0 100 80"><path d="M50 5 59 22 64 18 76 42 81 38 98 78H50C41 62 70 54 59 37 53 26 51 16 50 5z" fill="#7fb2f2"/></svg><div class="tr"><div><svg viewBox="0 0 100 80"><path d="M50 5C49.500 16 49.500 26.500 55 37 65.500 54 36.500 62 45.500 78"/></svg></div></div><i class="run"></i></div></div><div class="fl"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><svg class="wd" viewBox="128 8 410 86"><use href="#wordmark"/></svg></div>
 <script>// the opening plays once per launch, not on every reload, and not for people who ask for less motion
 try{if(sessionStorage.getItem("intro")||matchMedia("(prefers-reduced-motion:reduce)").matches)document.getElementById("intro").remove();sessionStorage.setItem("intro",1)}catch(e){}
@@ -40,7 +40,7 @@ setTimeout(()=>{const i=document.getElementById("intro");if(i)i.classList.add("i
 <script>window.MAPV="6a8605ce"</script>
 <script src="terrain.js?v=68ce1174" onerror="void 0"></script>
 <script src="scene.js?v=ddb6f62e" onerror="void 0"></script>
-<script src="snow.js?v=428f82f0" onerror="void 0"></script>
+<script src="snow.js?v=001dec61" onerror="void 0"></script>
 <script>
 // name, facing (deg), elevation (ft), steepness (deg)
 let Z=[["Rendezvous Bowl",135,10100,35],["Cheyenne Bowl",90,9300,33],["Headwall",150,9400,38],["Casper Bowl",110,9100,32],["Hobacks",170,8200,32],["Thunder chair runs",60,8600,35],["Après Vous",120,7800,22],["Saratoga Bowl",160,7900,28]];
@@ -618,23 +618,52 @@ const AVY={jh:"https://bridgertetonavalanchecenter.org",mm:"https://www.esavalan
 if(window.ZONES)for(const id in window.ZONES)if(MTS[id])MTS[id].zones=window.ZONES[id];
 // snow that fell on one day: measured if we have it, otherwise that day's forecast
 
+const LIVE={jh:[43.5975,-110.8697,10450,"43.5875,-110.8279"],sb:[40.581,-111.656,11000,"40.573,-111.7"],al:[40.5884,-111.638,10550,"40.573,-111.7"],pc:[40.601,-111.556,10026,"40.6513,-111.508"],lo:[44.036,-71.621,3050,"44.0563,-71.633"],
+ ki:[43.6047,-72.8187,4241,"43.6146,-72.7568"],sr:[44.4604,-70.9055,3140,"44.4692,-70.8469"],jp:[44.9244,-72.5259,3968,"44.9360,-72.5008"],
+ mm:[37.6306,-119.0332,11053,"37.6500,-118.9853"],pt:[39.1924,-120.2761,9050,"39.1965,-120.2290"],bs:[45.2783,-111.4506,11166,"45.2798,-111.3675"],
+ va:[39.6046,-106.3566,11570,"39.6381,-106.4017"],br:[39.4727,-106.1013,12998,"39.4854,-106.0476"],ni:[42.8708,140.6624,3937,"42.8583,140.7020"]};
 function snowTab(){
   const m=MTS[MT],cloud='<path d="M8 19a5 5 0 0 1 .6-9.9A7 7 0 0 1 22 10a4.6 4.6 0 0 1 0 9z" fill="none"/>',icon=(x,n)=>`<svg viewBox="0 0 30 30" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.R24>=.1&&x.T>32?cloud+'<path d="M10 23l-1.5 4M16 23l-1.5 4M22 23l-1.5 4" stroke="var(--soft)"/>':n>=1?cloud+'<path d="M9 25h.01M15 27h.01M21 25h.01" stroke="var(--soft)" stroke-width="3.6"/>':x.C>70?cloud:x.C>30?'<circle cx="20" cy="9" r="5" fill="var(--sun)" stroke="none"/>'+cloud.replace('fill="none"','fill="var(--panel)"'):'<circle cx="15" cy="15" r="6.5" fill="var(--sun)" stroke="none"/><path d="M15 2v3M15 25v3M2 15h3M25 15h3M5.8 5.8l2.1 2.1M22.1 22.1l2.1 2.1M5.8 24.2l2.1-2.1M22.1 7.9l2.1-2.1" stroke="var(--sun)"/>'}</svg>`;
   // today onward: the two main days, then any further ones the live forecast covers
   const next=[...DAYS.slice(1).map(k=>[k,m.days[k]]),...Object.entries(m.ahead||{})];
-  const cards=next.map(([k,x])=>{const n=snowOn(k,x),rain=x.R24||0;return `<div data-day="${k}"><small>${wd(k)} ${at(k).getDate()}</small>${icon(x,n)}<b class="${n?"":"zero"}">${n==null?"–":n+'"'}</b><span>${x.T}°</span><span>${x.W} mph</span>${rain>=.1?`<span>${rain.toFixed(1)}" rain</span>`:x.rain&&x.rain.some(Boolean)?"<span>Rain</span>":""}</div>`}).join("");
+  const cards=next.map(([k,x])=>{const n=snowOn(k,x),rain=x.R24||0;return `<button type="button" data-a="${k}" aria-pressed="false"><small>${wd(k)}<br>${at(k).getDate()}</small>${icon(x,n)}<b class="${n?"":"zero"}">${n==null?"–":n+'"'}</b><span>${x.T}°</span><span>${x.W} mph</span>${rain>=.1?`<span>${rain.toFixed(1)}" rain</span>`:x.rain&&x.rain.some(Boolean)?"<span>Rain</span>":""}</button>`}).join("");
   const week=HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°</td><td>${n}"</td></tr>`).join("");
-  $("snow").innerHTML=`<div class="col"><h2>Snowpack</h2><div id="pack" class="panel"></div></div><div class="col"><h2 class="tot">Next ${next.length} days<b>${next.reduce((t,[k,x])=>t+(snowOn(k,x)||0),0)}"</b></h2><div class="ahead panel">${cards}</div>${m.extra}
+  $("snow").innerHTML=`<div class="col"><h2>Snowpack</h2><div id="pack" class="panel"></div></div><div class="col"><h2 class="tot">Next ${next.length} days<b>${next.reduce((t,[k,x])=>t+(snowOn(k,x)||0),0)}"</b></h2><div class="ahead">${cards}</div><div id="dayc" class="panel" aria-live="polite"></div>${m.extra}
   <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${["lo","ki","sr","jp"].includes(MT)?`<div class="m">Past days are estimates.</div>`:MT==="ni"?`<div class="m">Past days are from a weather model, not measured.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p></div>`;
   if(window.Snow)Snow.set($("pack"));
+  $("snow").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{dayOpen=b.dataset.a;showDay(dayOpen);if(window.Snow)Snow.pick(dayOpen)});
+}
+// one coming day in detail: the snow by part of the day, then the numbers every three hours, then the rest of what the forecast gives
+let dayOpen=null;
+const RAINY=n=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="rain"><path d="M6.500 14a4.600 4.600 0 0 1 .2-9.200A6.200 6.200 0 0 1 18.400 6.200a3.950 3.950 0 0 1-.4 7.800z" fill="#e6edf5"/><path d="M8 17.500l-1 3M12.500 17.500l-1 3M17 17.500l-1 3" stroke="#7fb2f2" stroke-width="2" stroke-linecap="round"/></svg>`;
+function showDay(k){
+  const m=MTS[MT],el=$("dayc"),all={...m.days,...m.ahead};if(!el)return;
+  const have=[...document.querySelectorAll("[data-a]")].map(b=>(b.setAttribute("aria-pressed",b.dataset.a===k),b.dataset.a));
+  if(!have.includes(k)){if(have.length)showDay(have[0]);return}
+  const x=all[k],n=snowOn(k,x);
+  // the live forecast covers the whole day. The saved one has 9 am to 3 pm only
+  const H=x.full||Array.from({length:24},(_,h)=>{const i=h-9;return i>=0&&i<7&&x.temp?.[i]!=null?{t:x.temp[i],w:x.wind?.[i]?.[0]??null,d:x.wind?.[i]?.[1]??null,g:x.gust?.[i]??null,p:x.pop?.[i]??null,k:x.sky?.[i]??null,sn:x.sn?.[i]??null,q:null,sl:x.sl?.[i]??null,v:x.vis?.[i]??null,rh:null,th:null,r:!!x.rain?.[i]}:null});
+  const cols=(x.full?[0,3,6,9,12,15,18,21]:HOURS).filter(h=>H[h]),on=H.filter(Boolean),sum=(a,f)=>a.reduce((t,o)=>t+(o&&f(o)||0),0),inch=v=>v<.005?"0":v<.1?"<0.1":v.toFixed(1);
+  const row=(name,f)=>{const v=cols.map(h=>f(H[h],h));return v.some(y=>y!=null)?`<tr><th scope="row">${name}</th>${v.map(y=>`<td>${y??"–"}</td>`).join("")}</tr>`:""};
+  const pic=(o,h)=>o.r&&(o.p==null||o.p>=50)?RAINY(20):o.sn>=.05&&o.p>=50?SNOWS(20,o.sn>=.5?2:1):o.k>=85?CLOUDY(20):h<7||h>17?sunIcon(0,20):o.k>50?sunIcon(.3,20):sunIcon(1,20);
+  const arrow=d=>d==null?"":`<svg class="wa" viewBox="0 0 12 12" style="transform:rotate(${d+180}deg)" aria-label="from ${tagOf(d)}"><path d="M6 10.500V2M2.800 5 6 1.800 9.200 5"/></svg>`;
+  const parts=x.full?[["Overnight",0],["Morning",6],["Afternoon",12],["Evening",18]].map(([t,a])=>[t,H.slice(a,a+6)]).map(([t,a])=>[t,a.some(o=>o&&o.sn!=null)?sum(a,o=>o.sn):null]).filter(p=>p[1]!=null):[],begin=H.findIndex(Boolean),left=!!x.full&&begin>0,top=Math.max(...parts.map(p=>p[1]||0),.01);
+  const got=f=>on.map(f).filter(v=>v!=null),water=sum(on,o=>o.q),snow=sum(on,o=>o.sn),dry=!on.some(o=>o.r),damp=on.filter(o=>o.p>=30),far1=got(o=>o.v),rh=got(o=>o.rh),th=Math.max(0,...got(o=>o.th)),lv=damp.map(o=>o.sl).filter(v=>v!=null);
+  const facts=[water>=.005&&[left?"Water from "+fmt(begin):dry?"Water in the snow":"Rain and melted snow",water.toFixed(2)+'"'],dry&&snow>=1&&water>=.03&&["Snow to water",Math.round(snow/water)+" : 1"],lv.length&&["Snow level",Math.max(...lv).toLocaleString()+" ft"],far1.length&&Math.min(...far1)<10&&["Lowest visibility",Math.min(...far1)+" mi"],rh.length&&["Humidity",Math.min(...rh)===Math.max(...rh)?rh[0]+"%":`${Math.min(...rh)}–${Math.max(...rh)}%`],th>0&&["Thunder chance",th+"%"]].filter(Boolean);
+  const t=got(o=>o.t);
+  el.innerHTML=`<div class="dh"><div><h3>${at(k).toLocaleDateString("en-US",{weekday:"long"})}</h3><small>${md(k)} · summit</small></div><p><b>${n==null?"–":n+'"'}</b>${t.length?`<span>${Math.round(Math.max(...t))}° / ${Math.round(Math.min(...t))}°</span>`:""}</p></div>
+  ${parts.some(p=>p[1]>=.05)?`${left?'<p class="dpn">From '+fmt(begin)+"</p>":""}<div class="dp">${parts.map(([t,v])=>`<div><b>${inch(v)+'"'}</b><i style="height:${v?Math.max(4,v/top*46):3}px"${v?"":' class="no"'}></i><small>${t}</small></div>`).join("")}</div>`:""}
+  ${cols.length?`<table class="dt"><tr><td></td>${cols.map(h=>`<th scope="col">${h%12||12}<small>${h<12?"am":"pm"}</small></th>`).join("")}</tr>${row("Sky",pic)}${row("Temp",o=>Math.round(o.t)+"°")}${row("Feels",o=>o.w==null?null:Math.round(feels(o.t,o.w))+"°")}${row("Wind",o=>o.w==null?null:arrow(o.d)+o.w)}${row("Gusts",o=>o.g)}${row("Chance",o=>o.p==null?null:o.p+"%")}</table>`:""}
+  ${facts.length?`<dl class="df">${facts.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`:""}
+  ${MT==="ni"?"":`<a class="dl" href="https://forecast.weather.gov/MapClick.php?lat=${LIVE[MT][0]}&lon=${LIVE[MT][1]}">Weather Service forecast</a>`}`;
 }
 function pickDay(d){
   const p=MTS[MT].days[d];$("date").value=d;for(const k of ["T","C","S","W","D"])$(k).value=p[k];$("M").value=7;
-  document.querySelectorAll("button[data-d]").forEach(e=>e.classList.toggle("on",e.dataset.d===d));document.querySelectorAll("[data-day]").forEach(e=>e.classList.toggle("on",e.dataset.day===d));draw();if(window.Snow)Snow.pick(d);
+  document.querySelectorAll("button[data-d]").forEach(e=>e.classList.toggle("on",e.dataset.d===d));draw();showDay(dayOpen||d);if(window.Snow)Snow.pick(dayOpen||d);
 }
 let wantLive=null; // set once the live forecast is loading: asks for one mountain right away
 function pickMountain(id,same){
-  const hour=pickHour;if(wantLive)wantLive(id);
+  const hour=pickHour;if(wantLive)wantLive(id);if(!same)dayOpen=null;
   MT=id;const m=MTS[id];Z=m.zones;LAT=m.lat;TOP=m.top;pickHour=same?hour:null;$("mt").textContent=m.name;showFav();$("name").textContent=m.name;
     const avy=AVY[id]||(["sb","al","pc"].includes(id)?"https://utahavalanchecenter.org/forecast/salt-lake":LIFTS[id].page);document.querySelectorAll(".avy").forEach(e=>e.href=avy);
     document.querySelector(".avyl .avy").textContent=AVY[id]||["sb","al","pc"].includes(id)?"Avalanche center":"Resort report";
@@ -661,7 +690,7 @@ function labelDays(){const c=clock().date,rel={"-1":"Yesterday","0":"Today","1":
  document.querySelectorAll("button[data-d]").forEach((b,i)=>{b.dataset.d=DAYS[i];const k=Math.round((at(DAYS[i])-at(c))/864e5);
   b.firstChild.textContent=rel[k]||wd(DAYS[i]);b.querySelector("small").textContent=wd(DAYS[i])+" "+at(DAYS[i]).getDate()});}
 labelDays();
-document.querySelectorAll("button[data-d]").forEach(b=>b.onclick=()=>{dayPicked=true;pickDay(b.dataset.d)});
+document.querySelectorAll("button[data-d]").forEach(b=>b.onclick=()=>{dayPicked=true;dayOpen=null;pickDay(b.dataset.d)});
 // favorite mountain, kept on this device only (no account)
 let favMem=null;
 const getFav=()=>{try{return localStorage.getItem("fav")||favMem}catch(e){return favMem}};
@@ -737,10 +766,6 @@ document.querySelectorAll("#manual input,#manual select").forEach(e=>e.oninput=d
 
 // ---- live forecast: the phone asks the National Weather Service directly (no server, no account) ----
 // each mountain: forecast point and height of the summit, then a second forecast point near the bottom
-const LIVE={jh:[43.5975,-110.8697,10450,"43.5875,-110.8279"],sb:[40.581,-111.656,11000,"40.573,-111.7"],al:[40.5884,-111.638,10550,"40.573,-111.7"],pc:[40.601,-111.556,10026,"40.6513,-111.508"],lo:[44.036,-71.621,3050,"44.0563,-71.633"],
- ki:[43.6047,-72.8187,4241,"43.6146,-72.7568"],sr:[44.4604,-70.9055,3140,"44.4692,-70.8469"],jp:[44.9244,-72.5259,3968,"44.9360,-72.5008"],
- mm:[37.6306,-119.0332,11053,"37.6500,-118.9853"],pt:[39.1924,-120.2761,9050,"39.1965,-120.2290"],bs:[45.2783,-111.4506,11166,"45.2798,-111.3675"],
- va:[39.6046,-106.3566,11570,"39.6381,-106.4017"],br:[39.4727,-106.1013,12998,"39.4854,-106.0476"],ni:[42.8708,140.6624,3937,"42.8583,140.7020"]};
 // outside the US there's no Weather Service: these use Open-Meteo's weather models (free, no account), reshaped to look like its grid
 const OPEN_METEO=new Set(["ni"]),WMO={51:"drizzle",53:"drizzle",55:"drizzle",56:"freezing_drizzle",57:"freezing_drizzle",61:"rain",63:"rain",65:"rain",66:"freezing_rain",67:"freezing_rain",80:"rain_showers",81:"rain_showers",82:"rain_showers",95:"thunderstorms",96:"thunderstorms",99:"thunderstorms"};
 // one mountain's numbers at a time with a breath in between, so taps and animations never wait on all 14 at once
@@ -751,17 +776,17 @@ async function liveLoad(){
   const jf=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal,headers:{Accept:"application/geo+json"}});if(!r.ok)throw 0;const x=await r.text();if(u.includes("/gridpoints/")){await calm;await myTurn()}return JSON.parse(x)}finally{clearTimeout(t)}};
   const get=async id=>{let done=null;try{
     const [la,lo,top,foot]=LIVE[id],tz=MTS[id].tz||"America/Denver",om=OPEN_METEO.has(id),warned=om?null:jf(`https://api.weather.gov/alerts/active?point=${la},${lo}`).catch(()=>null),grid=async at=>(await jf((await jf(`https://api.weather.gov/points/${at}`)).properties.forecastGridData)).properties;
-    const model=async(at,ft)=>{const [a,b]=at.split(","),d=await jf(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${b}${ft?`&elevation=${Math.round(ft/3.28084)}`:""}&timezone=GMT&past_days=2&forecast_days=6&hourly=temperature_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,snowfall,precipitation,precipitation_probability,visibility,freezing_level_height,weather_code`),h=d.hourly,tt=h.time.map(t=>t+"+00:00");
+    const model=async(at,ft)=>{const [a,b]=at.split(","),d=await jf(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${b}${ft?`&elevation=${Math.round(ft/3.28084)}`:""}&timezone=GMT&past_days=2&forecast_days=6&hourly=temperature_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,snowfall,precipitation,precipitation_probability,visibility,freezing_level_height,weather_code,relative_humidity_2m`),h=d.hourly,tt=h.time.map(t=>t+"+00:00");
       const s=(k,f=v=>v)=>({values:tt.map((t,i)=>({validTime:t+"/PT1H",value:h[k][i]==null?null:f(h[k][i])}))});
       return{elevation:{value:d.elevation},temperature:s("temperature_2m"),skyCover:s("cloud_cover"),windSpeed:s("wind_speed_10m"),windDirection:s("wind_direction_10m"),windGust:s("wind_gusts_10m"),
-        snowfallAmount:s("snowfall",v=>v*10),quantitativePrecipitation:s("precipitation"),probabilityOfPrecipitation:s("precipitation_probability"),visibility:s("visibility"),
+        snowfallAmount:s("snowfall",v=>v*10),quantitativePrecipitation:s("precipitation"),probabilityOfPrecipitation:s("precipitation_probability"),visibility:s("visibility"),relativeHumidity:s("relative_humidity_2m"),
         snowLevel:s("freezing_level_height",v=>Math.max(0,v-300)),weather:{values:tt.map((t,i)=>({validTime:t+"/PT1H",value:WMO[h.weather_code[i]]?[{weather:WMO[h.weather_code[i]],coverage:"likely"}]:[]}))}}};
     const [g,g2]=om?await Promise.all([model(`${la},${lo}`,top),model(foot).catch(()=>null)]):await Promise.all([grid(`${la},${lo}`),grid(foot).catch(()=>null)]);
     await calm;await myTurn(); // redraw with the live numbers after the opening, not during it
     const ft=g.elevation.value*3.28084,F=c=>c*9/5+32-(top-ft)*0.0035;
     const hrs=(k,from=g)=>{const o={};for(const it of from[k]?.values||[]){const [st,du]=it.validTime.split("/"),m=du.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/),n=(+m[1]||0)*24+(+m[2]||0),t0=Date.parse(st);
       if(it.value!=null)for(let i=0;i<n;i++)o[t0+i*36e5]=[it.value,n]}return o};
-    const T=hrs("temperature"),K=hrs("skyCover"),W=hrs("windSpeed"),WD=hrs("windDirection"),SN=hrs("snowfallAmount"),Q=hrs("quantitativePrecipitation"),G=hrs("windGust"),PP=hrs("probabilityOfPrecipitation"),V=hrs("visibility"),SL=hrs("snowLevel");
+    const T=hrs("temperature"),K=hrs("skyCover"),W=hrs("windSpeed"),WD=hrs("windDirection"),SN=hrs("snowfallAmount"),Q=hrs("quantitativePrecipitation"),G=hrs("windGust"),PP=hrs("probabilityOfPrecipitation"),V=hrs("visibility"),SL=hrs("snowLevel"),RH=hrs("relativeHumidity"),TH=hrs("probabilityOfThunder");
     const T2=g2?hrs("temperature",g2):{},W2=g2?hrs("windSpeed",g2):{},G2=g2?hrs("windGust",g2):{},mi=.621371,f1=v=>Math.round(v*10)/10;
     // weather type by hour, same rule as update.py: rain-type and above freezing at the summit, or freezing rain
     const RAINY=["rain","rain_showers","drizzle","freezing_rain","freezing_drizzle","thunderstorms"],WX={};
@@ -786,7 +811,8 @@ async function liveLoad(){
       // the forecast at both heights: [feet, high, low, [9 am .. 3 pm]], lowest first
       const nightOf=o=>{const v=Object.keys(o).map(Number).filter(t=>dayOf(t)===d&&hourOf(t)<9).map(t=>o[t][0]);return v.length>=4?v:null},dark=nightOf(K),hts=[g2&&[g2.elevation.value*3.28084,T2,W2,G2],[ft,T,W,G]].filter(Boolean).map(([f,o,ws,gs])=>{const v=Object.keys(o).map(Number).filter(t=>dayOf(t)===d).map(t=>[hourOf(t),f1(o[t][0]*9/5+32)]),at=Object.fromEntries(v),all=v.map(x=>x[1]);
         return all.length?[Math.round(f),Math.max(...all),Math.min(...all),[9,10,11,12,13,14,15].map(h=>at[h]??null),nightOf(o)?f1(Math.min(...nightOf(o))*9/5+32):null,(s=>s[0].map((v,i)=>[v,s[1][i]]))([ws,gs].map(q=>by(q,v=>Math.round(v*mi))))]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]);
-      return{type:"Forecast",hts,nsky:dark?Math.round(avg(dark)):null,R,S24,R24,dawn,sn:[9,10,11,12,13,14,15].map(h=>{const t=use.find(x=>hourOf(x)===h);return t&&SN[t]?Math.round(SN[t][0]/SN[t][1]/.254)/100:null}),rain,temp:by(T,v=>f1(F(v))),sky:by(K,Math.round),gust:by(G,v=>Math.round(v*mi)),pop:by(PP,Math.round),sl:by(SL,v=>Math.round(v*3.28084)),vis:by(V,v=>Math.round(v/1000*mi*100)/100),T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
+      const full=Array(24).fill(null);for(const t of ts){const q=(o,f=Math.round)=>o[t]?f(o[t][0]):null;full[hourOf(t)]={t:f1(F(T[t][0])),w:q(W,v=>Math.round(v*mi)),d:q(WD),g:q(G,v=>Math.round(v*mi)),p:q(PP),k:q(K),sn:SN[t]?SN[t][0]/SN[t][1]/25.4:null,q:Q[t]?Q[t][0]/Q[t][1]/25.4:null,sl:q(SL,v=>Math.round(v*3.28084/100)*100),v:q(V,v=>Math.round(v/1000*mi*10)/10),rh:q(RH),th:q(TH),r:rainy(t)}}
+      return{type:"Forecast",full,hts,nsky:dark?Math.round(avg(dark)):null,R,S24,R24,dawn,sn:[9,10,11,12,13,14,15].map(h=>{const t=use.find(x=>hourOf(x)===h);return t&&SN[t]?Math.round(SN[t][0]/SN[t][1]/.254)/100:null}),rain,temp:by(T,v=>f1(F(v))),sky:by(K,Math.round),gust:by(G,v=>Math.round(v*mi)),pop:by(PP,Math.round),sl:by(SL,v=>Math.round(v*3.28084)),vis:by(V,v=>Math.round(v/1000*mi*100)/100),T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
         W:win?Math.round(W[win][0]*.621371):5,D:win&&WD[win]?(Math.round(WD[win][0]/45)*45)%360:270,wind:hw.some(Boolean)?hw:undefined}};
     const d0=today,d1=new Date(Date.parse(today+"T12:00Z")+864e5).toISOString().slice(0,10),dy=new Date(Date.parse(today+"T12:00Z")-864e5).toISOString().slice(0,10);
     for(const [d,lab] of [...om?[[dy,"Yesterday"]]:[],[d0,"Today"],[d1,"Tomorrow"]]){const x=build(d),was=MTS[id].days[d];if(x&&d===d0&&was){x.S24=Math.max(x.S24,was.S24||0);x.R24=Math.max(x.R24,was.R24||0);x.dawn=Math.max(x.dawn,was.dawn||0);

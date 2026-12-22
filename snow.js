@@ -101,7 +101,7 @@ window.Snow=(()=>{
     box.innerHTML=`<canvas role="img" aria-label="Snow layers from the past week. The day buttons below give the same facts."></canvas>
       <div class="key"><span><i style="background:#fff;border:1px solid #9db6ca"></i>Light</span><span><i style="background:#adc6dc"></i>Heavier</span><span><i style="background:#f5b54d"></i>Melted, then froze</span></div>
       <p class="sum" aria-live="polite"></p>
-      <div class="wk">${days.map((x,i)=>`<button type="button" data-i="${i}" aria-label="${wd(x.d)} ${md(x.d)}, ${x.n} inches${x.soon?", forecast":""}"><span class="col"><em>${x.n?x.n+'"':""}</em><i class="${x.soon?"soon":""}" style="height:${x.n?Math.max(4,x.n/max*44):2}px"></i></span><small>${wd(x.d).slice(0,2)}<br>${at(x.d).getDate()}</small></button>`).join("")}</div>
+      <div class="wk" style="--n:${days.length}">${days.some(x=>x.soon)?`<span class="wf" style="grid-column:${days.findIndex(x=>x.soon)+1}/-1">Forecast</span>`:""}${days.map((x,i)=>`<button type="button" data-i="${i}" aria-label="${wd(x.d)} ${md(x.d)}, ${x.n} inches${x.soon?", forecast":""}"><span class="col"><em>${x.n?x.n+'"':""}</em><i class="${x.n?x.soon?"soon":"":"no"}" style="height:${x.n?Math.max(10,x.n/max*62):4}px"></i></span><small>${wd(x.d)[0]}<b>${at(x.d).getDate()}</b></small></button>`).join("")}</div>
       <div class="lay" aria-live="polite"></div>`;
     cv=box.querySelector("canvas");ctx=cv.getContext("2d");
     const size=()=>{const w=cv.clientWidth;if(!w)return;W=w;const k=Math.min(3,devicePixelRatio||1);cv.width=W*k;cv.height=H*k;ctx.setTransform(k,0,0,k,0,0);render()};
