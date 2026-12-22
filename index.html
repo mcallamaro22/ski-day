@@ -670,17 +670,24 @@ function openSearch(){
   d.showModal();q.focus();draw();
 }
 document.querySelector("nav .find").onclick=openSearch;
-function openSheet(title,rows,now,pick){
+function openSheet(title,rows,now,pick,find){
   const d=$("sheet");
-  d.innerHTML=`<div class="sh"><h2 id="sheetname">${title}</h2><button type="button" class="x" aria-label="Close">✕</button></div><div class="opts">${rows.map(([v,html],i)=>`<button type="button" data-i="${i}"${v===now?' aria-current="true"':""}>${html}</button>`).join("")}</div>`;
+  d.innerHTML=`<div class="sh"><h2 id="sheetname">${title}</h2><button type="button" class="x" aria-label="Close">✕</button></div>${find?`<div class="sbox"><input type="search" placeholder="Mountain, state or country" aria-label="Search mountains" autocomplete="off" enterkeyhint="search"></div>`:""}<div class="opts">${rows.map(([v,html],i)=>`<button type="button" data-i="${i}"${v===now?' aria-current="true"':""}>${html}</button>`).join("")}</div>`;
   d.onclick=e=>{const b=e.target.closest("[data-i]");if(b){d.close();pick(rows[b.dataset.i][0])}else if(e.target===d||e.target.closest(".x"))d.close()};
   d.showModal();(d.querySelector("[aria-current]")||d.querySelector("[data-i]")).focus();
+  // typing filters the list by name or place; Enter picks the first one left
+  const q=find&&d.querySelector(".sbox input"),norm=t=>t.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g,"");
+  if(q)q.oninput=()=>{const w=norm(q.value).trim();d.querySelectorAll("[data-i]").forEach(b=>b.hidden=!!w&&!norm(find[b.dataset.i]).includes(w))},
+    q.onkeydown=e=>{if(e.key==="Enter"){const b=d.querySelector("[data-i]:not([hidden])");if(b){d.close();pick(rows[b.dataset.i][0])}}};
 }
+// where each mountain is, so it can be found by state or country too
+const PLACE={jh:"Wyoming WY",sb:"Utah UT",al:"Utah UT",pc:"Utah UT",lo:"New Hampshire NH",ki:"Vermont VT",sr:"Maine ME",jp:"Vermont VT",
+ mm:"California CA",pt:"California CA Lake Tahoe Squaw Alpine Meadows",bs:"Montana MT",va:"Colorado CO",br:"Colorado CO",ni:"Japan Hokkaido Hirafu Hanazono"};
 $("mt").onclick=()=>{const day=$("date").value,f=getFav();
-  openSheet(wd(day)+" "+at(day).getDate(),ORDER.filter(k=>MTS[k]).map(k=>{
+  {const ids=ORDER.filter(k=>MTS[k]);openSheet(wd(day)+" "+at(day).getDate(),ids.map(k=>{
     // the same day for each mountain by its own clock: Niseko's "today" is a day ahead of the US
     const c=clock(k).date,dk=DAYS.includes(day)?new Date(Date.parse(c+"T12:00Z")+(DAYS.indexOf(day)-1)*864e5).toISOString().slice(0,10):day,p=MTS[k].days[dk];
-    return[k,`<strong>${MTS[k].name}${k===f?' <i aria-label="your mountain">★</i>':""}</strong>${p?`<span><b>${Math.round(p.T)}°</b>high</span><span><b>${Math.round(snowOn(dk,p,k)??p.S)}"</b>new snow</span>`:""}`]}),MT,pickMountain)};
+    return[k,`<strong>${MTS[k].name}${k===f?' <i aria-label="your mountain">★</i>':""}</strong>${p?`<span><b>${Math.round(p.T)}°</b>high</span><span><b>${Math.round(snowOn(dk,p,k)??p.S)}"</b>new snow</span>`:""}`]}),MT,pickMountain,ids.map(k=>MTS[k].name+" "+PLACE[k]))}};
 $("fav").onclick=()=>{setFav(getFav()===MT?null:MT);showFav()};
 document.querySelectorAll("#manual input,#manual select").forEach(e=>e.oninput=draw);
 {const first=MTS[getFav()]?getFav():"jh";$("date").value=startDay(first,DAYS[2]);pickMountain(first)}
