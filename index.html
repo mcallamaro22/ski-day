@@ -33,7 +33,7 @@ setTimeout(()=>{const i=document.getElementById("intro");if(i)i.classList.add("i
 <p>Not avalanche advice. Check the <a class="avy" href="https://bridgertetonavalanchecenter.org">avalanche center</a>, the resort report and ski patrol.</p>
 <p>Skiing has risks. Use Snowsol at your own risk.</p>
 <p>Visits are counted anonymously. Your snow log stays on this device unless you share it.</p><button type="button" id="how">How it works</button></div>
-<p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+<p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a><br>Past snow at Jackson Hole: <a href="https://bridgertetonavalanchecenter.org">Bridger-Teton Avalanche Center</a></p>
 </main>
 <dialog id="sheet" aria-labelledby="sheetname"></dialog>
 <script src="zones.js?v=dbbfb5f3" onerror="void 0"></script>
@@ -690,7 +690,7 @@ function snowTab(){
   const cards=next.map(([k,x])=>{const n=snowOn(k,x),rain=x.R24||0;return `<button type="button" data-a="${k}" aria-pressed="false"><small>${wd(k)}<br>${at(k).getDate()}</small>${icon(x,n)}<b class="${n?"":"zero"}">${n==null?"–":n+'"'}</b><span>${x.T}°</span><span>${x.W} mph</span>${rain>=.1?`<span>${rain.toFixed(1)}" rain</span>`:x.rain&&x.rain.some(Boolean)?"<span>Rain</span>":""}</button>`}).join("");
   const week=HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°</td><td>${n}"</td></tr>`).join("");
   $("snow").innerHTML=`<div class="col"><h2>Snowpack</h2><div id="pack" class="panel"></div><div id="deep" class="panel" hidden></div></div><div class="col"><h2 class="tot">Next ${next.length} days<b>${next.reduce((t,[k,x])=>t+(snowOn(k,x)||0),0)}"</b></h2><div class="ahead">${cards}</div><div id="dayc" class="panel" aria-live="polite"></div></div><div class="col rcol">${OPEN_METEO.has(MT)?"":`<h2>Radar</h2><div id="radar" class="panel"></div>`}${m.extra}
-  <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${["lo","ki","sr","jp"].includes(MT)?`<div class="m">Past days are estimates.</div>`:MT==="ni"?`<div class="m">Past days are from a weather model, not measured.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p></div>`;
+  <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${["lo","ki","sr","jp"].includes(MT)?`<div class="m">Past days are estimates.</div>`:MT==="ni"?`<div class="m">Past days are from a weather model, not measured.</div>`:MT==="jh"&&HIST.jh.some(r=>r[7]?.some(n=>n[1]==null&&n[6]))?`<div class="m">New snow is mid-mountain, from the <a href="https://archive.bridgertetonavalanchecenter.org/historicalData.php">Bridger-Teton Avalanche Center</a>. The latest day, and any it's missing, are from a station 6 miles away.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p></div>`;
   if(window.Radar){const L=LIVE[MT];if($("radar"))Radar.set($("radar"),{falls:fallsAs,la:L[0],lo:L[1],name:m.name,tz:m.tz||"America/Denver",others:ORDER.filter(i=>i!==MT&&MTS[i]&&LIVE[i]).map(i=>({la:LIVE[i][0],lo:LIVE[i][1],name:MTS[i].name}))})}
   if(window.Snow)Snow.set($("pack"));
   showDepth();

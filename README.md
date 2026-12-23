@@ -50,6 +50,10 @@ The Simple button, or a browser without WebGL, shows a simple cone that only sho
 The snow log (`openLog` in `index.html`) saves what a skier found next to what the app said for that run and hour. It stays in the browser
 (`localStorage`, key `log`) and can be shared as a CSV file.
 
+Past new snow at Jackson Hole is measured at the resort, at four heights, from the Bridger-Teton Avalanche Center's public tables (`BOARD` in
+`update.py`, credited on the page). `update.py` asks only for mornings it doesn't have. The newest day, and any missing one, use the snow station.
+Remove `jh` from `BOARD` to stop using them.
+
 `style.css` holds the look: deep blue fade, round type, gold for sun and blue for shade.
 
 After changing `style.css`, `maps/`, `terrain.js`, `scene.js`, `snow.js` or `zones.js`, run `python3 stamp.py` before publishing. It updates

@@ -78,6 +78,9 @@ WIND = {"jh": "JHS", "sb": "IFF HDP", "al": "ALT IFF", "pc": "PCM04 PKC", "mm": 
 TZ = ZoneInfo("America/Denver")  # sets which date the run is "for"
 # where one station often misses what the mountain gets, each day's new snow is the middle of these stations' totals
 SNOW = {"pc": ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL", "856:UT:SNTL", "684:UT:SNTL"]}
+# new snow measured by hand at the resort, from the Bridger-Teton Avalanche Center's public tables (credited in index.html). [feet] in the
+# table's order, and which one is the day's headline number. Take a mountain out of here to stop asking them
+BOARD = {"jh": ([9580, 9360, 8180, 6510], 8180)}
 LAPSE = 3.5 / 1000  # deg F per foot
 RIDGE = 4.5 / 1000  # from a western station up to the summit in ski hours, measured at ridge-top stations beside SNOTEL ones
 
@@ -340,6 +343,68 @@ def middle_snow(mid, past, today, get):
             for d, hi, lo, snow, rain in past]
 
 
+def board_day(mid, day):
+    """The new snow reported on one morning, in inches at each of BOARD's heights (None where there's no reading), or None if that morning is missing."""
+    ask = urllib.parse.urlencode({"format": "detail", "dataname": "New Snow", "month": f"{day:%m}", "day": f"{day:%d}",
+                                  "endmonth": f"{day:%m}", "endday": f"{day:%d}"}).encode()
+    req = urllib.request.Request("https://archive.bridgertetonavalanchecenter.org/php/getHistoricalBig.php", ask,
+                                 {"User-Agent": "ski-day-app (personal project)"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        page = r.read().decode("utf-8", "replace")
+    # one table per area, the Tetons first; a row per year
+    table = page.split("<table", 2)[1]
+    feet = [int(f.replace(",", "")) for f in re.findall(r"(\d{1,2},\d{3})\s*(?:'|&#0?39;|&rsquo;)", table)]
+    if feet != BOARD[mid][0]:
+        raise ValueError(f"the snow table's heights changed: {feet}")
+    for row in re.findall(r"<tr.*?</tr>", table, re.S):
+        cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<td.*?</td>", row, re.S)]
+        if cells and cells[0] == str(day.year):
+            inches = [float(c) if re.fullmatch(r"\d+(\.\d+)?", c) else None for c in cells[1:]]
+            if len(inches) != len(feet) or any(v is not None and v > 80 for v in inches):
+                raise ValueError(f"odd snow row {cells}")
+            return inches
+    return None
+
+
+def board_snow(mid, days, today, cache, ask=board_day):
+    """{day: [[feet, inches], ...]} for the finished days the resort's own snow is known for, lowest first.
+
+    A morning's report is the 24 hours before it, so it belongs to the day before: over 14 winters that lined up best with the snow
+    station. The table runs a day behind, so yesterday is never here. Mornings already fetched are kept in history.json, and a missing
+    one is asked for again until it's four days old."""
+    if mid not in BOARD:
+        return {}
+    kept, out = cache.setdefault("board", {}).setdefault(mid, {}), {}
+    feet, main = BOARD[mid]
+    for d in days:
+        morning = dt.date.fromisoformat(d) + dt.timedelta(days=1)
+        key = morning.isoformat()
+        if morning >= today:
+            continue
+        if key not in kept or (kept[key] is None and (today - morning).days <= 4):
+            try:
+                kept[key] = ask(mid, morning)
+            except Exception as e:  # don't keep knocking: the snow station still works, and tomorrow asks again
+                print(f"{mid}: no resort snow for {key} ({e})")
+                break
+    for d in days:
+        inches = kept.get((dt.date.fromisoformat(d) + dt.timedelta(days=1)).isoformat())
+        if inches and inches[feet.index(main)] is not None:
+            out[d] = sorted([f, v] for f, v in zip(feet, inches) if v is not None)
+    for k in sorted(kept)[:-10]:
+        del kept[k]
+    return out
+
+
+def with_board(row, snow):
+    """A finished day with the resort's snow by height added to its readings, in the same place forecast days have theirs."""
+    _, hi, lo, feet, _, _, rain = row[:7]
+    # the station's rain fell as snow where it was colder, and that's in the resort's snow already: 31 for the day, or 35 where an inch was measured
+    wet = lambda f, v: (hi + lo) / 2 + (feet - f) * LAPSE > (35 if v >= 1 else 31)
+    spots = [[f, None, None, [None] * 7, None, None, [v, rain if wet(f, v) else 0]] for f, v in snow]
+    return row[:7] + [sorted(row[7] + spots, key=lambda n: n[0])] + row[8:]
+
+
 def readings(ids, today, get):
     """{station: {day: {"hi", "lo", "t": {hour: temp}, "d": {hour: depth}, "p": {hour: water}}}} for the last 8 days."""
     out = {}
@@ -554,6 +619,9 @@ def one(mid, today, get, cache, dates, keys, late):
             # Park City's snow is the middle of several stations, so it stands for their middle height
             snow_feet = statistics.median(FEET[i] for i in SNOW[mid]) if mid in SNOW else selev
             past = middle_snow(mid, daily(sid, today, get), today, get)
+            board = board_snow(mid, [p[0] for p in past], today, cache)
+            main = BOARD[mid][1] if mid in BOARD else None
+            past = [[d, hi, lo, int(dict(board[d])[main] + 0.5) if d in board else snow, rain] for d, hi, lo, snow, rain in past]
             history = [[d, hi, lo, selev, snow, saved.get(d, {}).get("C", 40) / 100, rain]
                        for d, hi, lo, snow, rain in past]
             try:
@@ -585,6 +653,7 @@ def one(mid, today, get, cache, dates, keys, late):
         days = {keys[0]: {**old, "type": "Measured", "T": high,
                           "S": sum(h[4] for h in history[-2:]), "R": yday[6], "rain": [0] * 7,
                           "note": "Yesterday · station readings"}}
+        history = [with_board(h, board[h[0]]) if h[0] in board else h for h in history]
     else:
         # no snow station on the mountain: past days are the summit forecast saved on that morning, replaced by
         # the nearest station's readings (snow from the rise in depth, rain from water that fell above 34)
