@@ -84,6 +84,9 @@ function atm(date,h){
 }
 // fresh snow reflects most sunlight: days since the last 1"+ snowfall -> share of the warming that counts
 const albedo=age=>age<=1?.6:age<=3?.8:1;
+// how much of the sun's warmth gets through cloud (0 to 1): half cloud blocks about a quarter, full cloud three quarters. The curve sits between
+// the best fits for flat ground and a south slope, from forecast cloud against sunlight measured at 63 western stations on 45 days
+const through=c=>1-.75*c**1.5;
 const adj=(t,el)=>t+(TOP-el)*0.0035;
 const diff=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
 // no argument: use the sliders. With a saved day: use that day's numbers.
@@ -99,7 +102,7 @@ function score(z,w,day){
   const lee=w.wind>=15&&diff(z[1],w.dir+180)<=60,hit=w.wind>=25&&diff(z[1],w.dir)<=60,old=w.melted(z);
   let heat=0;
   return w.hours.map(o=>{
-    const s=sun(day,o.h,z[1],z[3])*(1-.75*o.c),temp=adj(o.t,z[2]),warm=temp+14*s*atm(day,o.h);heat=Math.max(heat,warm);
+    const s=sun(day,o.h,z[1],z[3])*(1-.75*o.c),temp=adj(o.t,z[2]),warm=temp+14*sun(day,o.h,z[1],z[3])*through(o.c)*atm(day,o.h);heat=Math.max(heat,warm);
     let v,why;
     if(w.snow>=6){v=80+Math.min(w.snow,18);why="fresh snow";if(warm>35){v-=30;why="new snow turning heavy"}}
     else if(old){if(warm>44){v=35;why="slushy"}else if(warm>33){v=75;why="softened by sun"}else if(heat>33){v=25;why="refreezing"}else{v=20;why="firm crust"}}
@@ -181,7 +184,7 @@ function surface(z,day,w){
   // how much warmer or colder than the air the snow's surface is: up to 14 degrees warmer in the sun. In the shade under a clear sky it
   // loses heat and stays colder, by the same 6 degrees as on a clear night (a rough share), so a shaded side can stay frozen above 32
   const chill=c=>6*(1-c**2.75),shade=(d,h)=>Math.max(0,1-sun(d,h,z[1],z[3])/.15);
-  const boost=(d,h,c,mph=0)=>(14*sun(d,h,z[1],z[3])*atm(d,h)*albedo(age)*(1-.75*c)-chill(c)*shade(d,h))*(mph>=20?.6:1);
+  const boost=(d,h,c,mph=0)=>(14*sun(d,h,z[1],z[3])*atm(d,h)*albedo(age)*through(c)-chill(c)*shade(d,h))*(mph>=20?.6:1);
   let loose=0,recent=0,storm=0,crust=false,age=9,thaw=null,total=0,rained=null,snowed=null;
   // finished days, then the forecast for each day from today up to the one shown
   const now=DAYS[1],all=MTS[MT].days,rows=[...HIST[MT],...Object.keys(all).sort().filter(d=>d>=now&&d<day&&all[d].S24!=null&&!HIST[MT].some(r=>r[0]===d)).map(d=>{const t=all[d];return[d,t.T,t.lo??t.T-10,TOP,t.S24,t.C/100,t.R24||0,t.hts]})];
