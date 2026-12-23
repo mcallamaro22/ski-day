@@ -1,13 +1,9 @@
 name: Morning weather update
 on:
   schedule:
-    # GitHub has been starting these about 5 hours late, so ask early and more than once.
-    # In winter: 12:37, 2:37 and 4:37 am Mountain. A try before the stations report changes nothing.
-    - cron: "37 7 * * *"
-    - cron: "37 9 * * *"
-    - cron: "37 11 * * *"
-    # 6:07 am Mountain in winter: Jackson Hole's own morning snow report is usually posted by 5:30
-    - cron: "7 13 * * *"
+    # GitHub starts these hours late and skips some, so ask every hour: 12:17 to 11:17 am Mountain in winter, an hour later in summer.
+    # Each run picks up whatever has been reported since the last one. The East's day starts first, and Jackson Hole's report is in by about 6 am Mountain
+    - cron: "17 7-18 * * *"
   workflow_dispatch:
 concurrency: morning-update   # never two at once
 permissions:
@@ -24,4 +20,5 @@ jobs:
           git config user.email "ski-bot@users.noreply.github.com"
           git add data.js history.json
           git diff --cached --quiet || git commit -m "Morning update"
+          git pull -q --rebase   # someone may have changed the app meanwhile
           git push

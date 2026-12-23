@@ -545,6 +545,12 @@ function showArea(name=area){
   all.forEach(x=>x.hidden=!every&&known&&x.dataset.area!==area);
   const b=$("every");if(b){b.hidden=all.length<2||!known;b.textContent=every?"Show one area":`Show all ${all.length} areas`}
 }
+// when the morning update last reached this mountain, on its own clock. Says which day when that isn't today
+function updatedAt(id=MT){
+  const at=Date.parse(MTS[id].at||"");if(!at)return"";
+  const tz=MTS[id].tz||"America/Denver",f=o=>new Intl.DateTimeFormat("en-US",{timeZone:tz,...o}).format(at),same=new Intl.DateTimeFormat("en-CA",{timeZone:tz}).format(at)===clock(id).date;
+  return(same?"":f({weekday:"short",month:"short",day:"numeric"})+", ")+f({hour:"numeric",minute:"2-digit",timeZoneName:"short"}).replace(/ ([AP]M)/,(_,x)=>" "+x.toLowerCase());
+}
 function draw(){
   for(const[k,u]of[["T","°F"],["C","%"],["S",'"'],["M",""],["W"," mph"]])$("v"+k).textContent=$(k).value+u;
   const day=$("date").value;let w=manual();
@@ -552,7 +558,7 @@ function draw(){
   let t=dn?dn.note.replace(/^[A-Z][a-z]+ · /,lab+" · ")
     .replace(/Weather Service forecast pulled/,"forecast from").replace(/ · station readings$/,"").replace(/ · (that morning's|not measured).*$/," · estimate"):"Your own settings · not a forecast";
   if(dn&&(k<-1||k>1&&!MTS[MT].ahead?.[day]))t+=" · Out of date, example only";
-  t=t.replace(/^(Yesterday|Today|Tomorrow|[A-Z][a-z]{2} \d+)( · |$)/,"").replace(/^forecast updated/,"Updated");t=t?t[0].toUpperCase()+t.slice(1):"";const plain=/^Updated/.test(t); // a routine update time goes at the bottom, anything unusual stays on top
+  t=t.replace(/^(Yesterday|Today|Tomorrow|[A-Z][a-z]{2} \d+)( · |$)/,"").replace(/^forecast updated/,"Updated");t=t?t[0].toUpperCase()+t.slice(1):"";if(!t&&k===-1&&dn.type==="Measured"&&updatedAt())t="Snow last updated "+updatedAt();const plain=/^Updated/.test(t); // a routine update time goes at the bottom, anything unusual stays on top
   $("src").textContent=plain?"":t;$("upd").textContent=plain?t:""}
   const all=Z.map(z=>{const s=score(z,w,day);if(MTS[MT].days[day]&&w.snow<2)s.forEach(o=>o.why=o.why.replace("packed, chalky","settled recent snow, chalky"));
     return{z,s,best:s.reduce((a,b)=>b.v>a.v?b:a)}});
@@ -690,7 +696,7 @@ function snowTab(){
   const cards=next.map(([k,x])=>{const n=snowOn(k,x),rain=x.R24||0;return `<button type="button" data-a="${k}" aria-pressed="false"><small>${wd(k)}<br>${at(k).getDate()}</small>${icon(x,n)}<b class="${n?"":"zero"}">${n==null?"–":n+'"'}</b><span>${x.T}°</span><span>${x.W} mph</span>${rain>=.1?`<span>${rain.toFixed(1)}" rain</span>`:x.rain&&x.rain.some(Boolean)?"<span>Rain</span>":""}</button>`}).join("");
   const week=HIST[MT].map(([d,hi,lo,ref,n])=>`<tr><td>${md(d)}</td><td>${Math.round(hi)}° / ${Math.round(lo)}°</td><td>${n}"</td></tr>`).join("");
   $("snow").innerHTML=`<div class="col"><h2>Snowpack</h2><div id="pack" class="panel"></div><div id="deep" class="panel" hidden></div></div><div class="col"><h2 class="tot">Next ${next.length} days<b>${next.reduce((t,[k,x])=>t+(snowOn(k,x)||0),0)}"</b></h2><div class="ahead">${cards}</div><div id="dayc" class="panel" aria-live="polite"></div></div><div class="col rcol">${OPEN_METEO.has(MT)?"":`<h2>Radar</h2><div id="radar" class="panel"></div>`}${m.extra}
-  <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${["lo","ki","sr","jp"].includes(MT)?`<div class="m">Past days are estimates.</div>`:MT==="ni"?`<div class="m">Past days are from a weather model, not measured.</div>`:MT==="jh"&&HIST.jh.some(r=>r[7]?.some(n=>n[1]==null&&n[6]))?`<div class="m">New snow is mid-mountain, from the <a href="https://archive.bridgertetonavalanchecenter.org/historicalData.php">Bridger-Teton Avalanche Center</a>. The latest day is preliminary. Any it's missing are from a station 6 miles away.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p></div>`;
+  <details><summary>Past week in numbers</summary><div><table><tr><th>Day</th><th>High / low</th><th>New snow</th></tr>${week}</table>${updatedAt()?`<div class="m">Last updated ${updatedAt()}.</div>`:""}${["lo","ki","sr","jp"].includes(MT)?`<div class="m">Past days are estimates.</div>`:MT==="ni"?`<div class="m">Past days are from a weather model, not measured.</div>`:MT==="jh"&&HIST.jh.some(r=>r[7]?.some(n=>n[1]==null&&n[6]))?`<div class="m">New snow is mid-mountain, from the <a href="https://archive.bridgertetonavalanchecenter.org/historicalData.php">Bridger-Teton Avalanche Center</a>. The latest day is preliminary. Any it's missing are from a station 6 miles away.</div>`:""}</div></details><p class="m">${m.links.join(" · ")}</p></div>`;
   if(window.Radar){const L=LIVE[MT];if($("radar"))Radar.set($("radar"),{falls:fallsAs,la:L[0],lo:L[1],name:m.name,tz:m.tz||"America/Denver",others:ORDER.filter(i=>i!==MT&&MTS[i]&&LIVE[i]).map(i=>({la:LIVE[i][0],lo:LIVE[i][1],name:MTS[i].name}))})}
   if(window.Snow)Snow.set($("pack"));
   showDepth();
@@ -810,7 +816,7 @@ let DAYS=["2026-12-16","2026-12-17","2026-12-18"];
 const at=d=>new Date(d+"T12:00"),wd=d=>at(d).toLocaleDateString("en-US",{weekday:"short"}),md=d=>at(d).toLocaleDateString("en-US",{month:"short",day:"numeric"});
 if(D){
   DAYS=D.dates;
-  for(const id in MTS){const x=D.mountains[id];if(!x){delete MTS[id];continue}MTS[id].days=x.days;MTS[id].extra="";
+  for(const id in MTS){const x=D.mountains[id];if(!x){delete MTS[id];continue}MTS[id].days=x.days;MTS[id].at=x.at;MTS[id].extra="";
     HIST[id]=x.history;
     MTS[id].links=[MTS[id].links[0]]}
 }

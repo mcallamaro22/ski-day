@@ -86,8 +86,14 @@ LAPSE = 3.5 / 1000  # deg F per foot
 RIDGE = 4.5 / 1000  # from a western station up to the summit in ski hours, measured at ridge-top stations beside SNOTEL ones
 
 
+# GitHub stops the job at 15 minutes and would save nothing. Past this many seconds the mountains still to do keep their last data
+LIMIT, STARTED = 600, time.monotonic()
+
+
 def get(url, tries=4):
     """api.weather.gov often answers 500/503 for a moment, so retry before giving up."""
+    if time.monotonic() - STARTED > LIMIT:
+        raise TimeoutError("out of time for this run")
     req = urllib.request.Request(url, headers={"User-Agent": "ski-day-app (personal project)",
                                                "Accept": "application/geo+json, text/csv, */*"})
     for i in range(tries):
@@ -135,6 +141,44 @@ def night_low(by_hour):
     """Coldest from midnight to 8 am, or None without at least four of those hours."""
     t = [v for h, v in by_hour.items() if h < 9]
     return min(t) if len(t) >= 4 else None
+
+
+HOURLY = ("temperature", "skyCover", "windSpeed", "windDirection", "windGust", "snowfallAmount", "quantitativePrecipitation",
+          "probabilityOfPrecipitation", "visibility", "snowLevel")
+
+
+def remember(grids, kept, today, tz):
+    """The Weather Service drops hours soon after they pass, so a later run would lose the morning's snow. Puts today's lost hours back into
+    the grids from what an earlier run saved. Returns today's and tomorrow's hours to save: {feet: {"from": first hour, series: [by hour]}}."""
+    utc = dt.timezone.utc
+    start = dt.datetime.combine(today, dt.time(), tz).astimezone(utc)
+    hours = [start + dt.timedelta(hours=i) for i in range(48)]
+    local = [h.astimezone(tz).replace(tzinfo=None) for h in hours]
+    out = {}
+    for g in grids:
+        p = g["properties"]
+        feet = str(round(p["elevation"]["value"] * 3.28084))
+        old = kept.get(feet) or {}
+        began = dt.datetime.fromisoformat(old["from"]) if old else start
+        had = lambda k, h: next(iter(old.get(k, [])[i:i + 1]), None) if (i := round((h - began).total_seconds() / 3600)) >= 0 else None
+        new = {"from": start.isoformat()}
+        for k in HOURLY:
+            now = hourly(p.get(k, {"values": []}), tz)
+            if now:
+                lost = [(h, v) for h, l in zip(hours, local) if l < min(now) and (v := had(k, h)) is not None]
+                p[k] = {**p[k], "values": [{"validTime": f"{h.isoformat()}/PT1H", "value": v} for h, v in lost] + p[k]["values"]}
+                now = hourly(p[k], tz)
+            amount = k in ("snowfallAmount", "quantitativePrecipitation")  # these cover a whole block, the others hold all through it
+            new[k] = [round(now[l][0] / (now[l][1] if amount else 1), 2) if l in now else None for l in local]
+        wx = kinds(p.get("weather", {"values": []}), tz)
+        if wx:
+            lost = [(h, v) for h, l in zip(hours, local) if l < min(wx) and (v := had("weather", h))]
+            p["weather"] = {**p["weather"], "values": [{"validTime": f"{h.isoformat()}/PT1H", "value": [{"weather": w, "coverage": "likely"} for w in v]}
+                                                       for h, v in lost] + p["weather"]["values"]}
+            wx = kinds(p["weather"], tz)
+        new["weather"] = [sorted(wx.get(l, ())) for l in local]
+        out[feet] = new
+    return out
 
 
 def night(new, old):
@@ -598,23 +642,26 @@ def snow_last(r):
     return bool(after) and after[-1] - after[0] >= max(1, (max(d.values()) - d[min(d)]) / 2)
 
 
-def build(today, get=get, cache=None, late=False, old=None):
-    """late: past the hour stations should have reported, so a mountain whose station hasn't is shown from forecasts.
-    old: the last data.js, used for a mountain whose feeds fail."""
+def build(now, get=get, cache=None, old=None):
+    """now: a time with its zone. Each mountain goes by its own clock: its date there, and whether its station should have reported by now.
+    old: the last data.js, kept for a mountain whose feeds fail or whose station isn't in yet."""
     cache, old = cache if cache is not None else {}, old or {}
-    dates = [today + dt.timedelta(days=d) for d in (-1, 0, 1)]
-    keys = [d.isoformat() for d in dates]
-    result = {"dates": keys, "mountains": {}}
+    days_at = lambda tz: [now.astimezone(tz).date() + dt.timedelta(days=d) for d in (-1, 0, 1)]
+    result = {"dates": [d.isoformat() for d in days_at(TZ)], "mountains": {}}
     for mid in MOUNTAINS:
+        tz = ZoneInfo(MOUNTAINS[mid][5])
+        dates = days_at(tz)
+        keys = [d.isoformat() for d in dates]
         try:
             if mid in OPEN_METEO:
-                result["mountains"][mid] = open_meteo(mid, today, get)
+                new = open_meteo(mid, dates[1], get)
             else:
-                result["mountains"][mid] = one(mid, today, get, cache, dates, keys, late)
-        except NotReady:
-            raise
-        except Exception as e:  # one mountain's feed failing shouldn't hold up the rest
-            print(f"{mid}: failed ({e!r})")
+                # from 8 am there a missing station is replaced by forecasts, unless an earlier run already had its readings
+                late = now.astimezone(tz).hour >= 8 and old.get(mid, {}).get("days", {}).get(keys[0], {}).get("type") != "Measured"
+                new = one(mid, dates[1], get, cache, dates, keys, late or mid not in old)
+            result["mountains"][mid] = {**new, "at": now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")}
+        except Exception as e:  # one mountain shouldn't hold up the rest
+            print(f"{mid}: {e} - keeping its last data" if isinstance(e, NotReady) else f"{mid}: failed ({e!r})")
             if mid in old:
                 result["mountains"][mid] = old[mid]
     return result, cache
@@ -631,6 +678,7 @@ def one(mid, today, get, cache, dates, keys, late):
     except Exception as e:
         print(f"{mid}: no forecast for the bottom ({e})")
         grids = [grid]
+    cache.setdefault("hours", {})[mid] = remember(grids, cache.get("hours", {}).get(mid, {}), today, tz)
     saved = cache.setdefault(mid, {})
     groups = HEIGHTS[mid]
     try:
@@ -718,16 +766,13 @@ if __name__ == "__main__":
         cache = json.load(open("history.json"))
     except FileNotFoundError:
         cache = {}
-    now = dt.datetime.now(TZ)
     try:
         old = json.loads(open("data.js").read().split("=", 1)[1].rstrip(";\n"))["mountains"]
     except (FileNotFoundError, ValueError, KeyError):
         old = {}
-    try:
-        data, cache = build(now.date(), cache=cache, late=now.hour >= 8, old=old)  # any failure keeps yesterday's files
-    except NotReady as e:
-        print("too early,", e, "- a later run will try again")
-        sys.exit(0)
+    data, cache = build(dt.datetime.now(TZ), cache=cache, old=old)
+    if data["mountains"] == old:  # nothing new from anywhere
+        sys.exit("no mountain could be updated")
     open("data.js", "w").write("window.DATA=" + json.dumps(data) + ";\n")
     json.dump(cache, open("history.json", "w"))
     print("updated for", data["dates"][1])

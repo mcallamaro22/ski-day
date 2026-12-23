@@ -4,14 +4,16 @@ Code only, no AI. `update.py` pulls National Weather Service forecasts and SNOTE
 readings and writes `data.js`, which `index.html` loads. Loon, Killington, Jay Peak and Sunday River have no SNOTEL
 station, so their past days come from the nearest USDA soil-climate station or the saved morning forecasts. Niseko is
 outside the Weather Service's area: its forecast and past days come from Open-Meteo's weather models (free, no key).
-If one mountain's feeds fail, the others still update and that mountain keeps its last data. Without `data.js` the page shows
+If one mountain's feeds fail or its station hasn't reported yet, the others still update and that mountain keeps its last data. Without `data.js` the page shows
 the saved Dec 16-18 snapshot.
 
 1. Put these files in a new GitHub repository (keep the `.github` folder).
 2. In the repository's Actions tab, run "Morning weather update" once and check that it passes.
 3. Connect the repository to Vercel (or turn on GitHub Pages) to host `index.html`.
 
-After that it runs every morning. To try it on your own computer: `python3 update.py`,
+After that it runs through every morning, asked for hourly because GitHub starts runs late and skips some. Each mountain goes by its own
+time zone. The Weather Service drops hours that have passed, so the day's earlier hours are kept in `history.json` (`remember` in `update.py`).
+The page shows when each mountain was last updated. To try it on your own computer: `python3 update.py`,
 then open `index.html`.
 
 New snow uses SNOTEL water gain times a temperature-based ratio (8 to 18), never less than the depth rise.
