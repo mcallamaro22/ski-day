@@ -82,6 +82,8 @@ SNOW = {"pc": ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL", "856:UT:SNTL", "684:
 # table's order, and which one is the day's headline number. Take a mountain out of here to stop asking them
 BOARD = {"jh": ([9580, 9360, 8180, 6510], 8180)}
 SHEET = {"jh": ["RBowl 9,580", "Raymer 9,360", "Mid Mtn 8,180", "Base 6,510"]}  # the same places in their 24-hour summary
+# new snow measured by hand at an official Weather Service station, 6 pm to 6 pm, from the public climate database (ACIS): [its id there, feet]
+HAND = {"al": ("420072 2", 8710), "sb": ("420072 2", 8710)}  # Alta's, about a mile from Snowbird
 LAPSE = 3.5 / 1000  # deg F per foot
 RIDGE = 4.5 / 1000  # from a western station up to the summit in ski hours, measured at ridge-top stations beside SNOTEL ones
 
@@ -466,6 +468,65 @@ def board_snow(mid, days, today, cache, ask=None, ask_sheet=None):
     return out
 
 
+def hand_table(sid, days):
+    """{day: inches} from the climate database, without days it has no plain evening reading for. A trace counts as 0.05."""
+    req = urllib.request.Request("https://data.rcc-acis.org/StnData", json.dumps(
+        {"sid": sid, "sdate": days[0], "edate": days[-1], "elems": [{"name": "snow", "add": "t"}]}).encode(),
+        headers={"User-Agent": "ski-day-app (personal project)", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        rows = json.loads(r.read())["data"]
+    out = {}
+    for day, (v, hour) in rows:
+        v = "0.05" if v == "T" else v
+        # letters mark missing days and totals over several days. A reading at another hour would cover another day
+        if re.fullmatch(r"\d+(\.\d+)?", v) and 16 <= int(hour) <= 20:
+            out[day] = float(v)
+    return out
+
+
+def hand_snow(mid, days, cache, ask=None):
+    """{day: inches} measured by hand on these finished days. Kept in history.json for when the database can't be reached."""
+    if mid not in HAND or not days:
+        return {}
+    sid = HAND[mid][0]
+    kept = cache.setdefault("hand", {}).setdefault(sid, {})
+    try:
+        kept.update((ask or hand_table)(sid, days))
+    except Exception as e:
+        print(f"{mid}: no hand-measured snow ({e!r})")
+    for d in sorted(kept)[:-10]:
+        del kept[d]
+    return {d: kept[d] for d in days if d in kept}
+
+
+def evening(r):
+    """A day's snow after 6 pm at a SNOTEL, in inches, from the water its pack gained. Of 124 evenings with an inch or more over seven winters,
+    Alta's next hand reading backed up 95%. Its hourly depth has false spikes, so that isn't used."""
+    hours = [h for h in range(17, 24) if h in r.get("w", {})]
+    if len(hours) < 4:
+        return 0
+    gain = r["w"][hours[-1]] - r["w"][hours[0]]
+    temps = [r["t"][h] for h in range(17, 24) if h in r["t"]]
+    mean = statistics.mean(temps) if temps else 28
+    return gain * ratio(mean) if gain >= 0.1 and mean < 34 else 0
+
+
+def by_hand(past, hand, got):
+    """The station's days with the hand readings put in. A reading ends at 6 pm, so that evening's snow is in the next day's. When the next
+    day has no reading yet, the station's evening is added instead, and a station day before a reading leaves its evening to it."""
+    out = []
+    for d, hi, lo, snow, rain in past:
+        after = (dt.date.fromisoformat(d) + dt.timedelta(days=1)).isoformat() in hand
+        late = evening(got.get(d, {}))
+        if d in hand:
+            snow = int(hand[d] + (0 if after else late) + 0.5)
+            rain = 0 if hand[d] >= 1 else rain  # what the station took for rain is in the measured snow
+        elif after:
+            snow = max(0, int(snow - late + 0.5))
+        out.append([d, hi, lo, snow, rain])
+    return out
+
+
 def with_board(row, snow):
     """A finished day with the resort's snow by height added to its readings, in the same place forecast days have theirs."""
     _, hi, lo, feet, _, _, rain = row[:7]
@@ -476,9 +537,9 @@ def with_board(row, snow):
 
 
 def readings(ids, today, get):
-    """{station: {day: {"hi", "lo", "t": {hour: temp}, "d": {hour: depth}, "p": {hour: water}}}} for the last 8 days."""
+    """{station: {day: {"hi", "lo", "t": {hour: temp}, "d": {hour: depth}, "p": {hour: water}, "w": {hour: water in the pack}}}} for the last 8 days."""
     out = {}
-    for elements, duration in (("TMAX,TMIN", "DAILY"), ("TOBS,SNWD,PRCP", "HOURLY")):
+    for elements, duration in (("TMAX,TMIN", "DAILY"), ("TOBS,SNWD,PRCP,WTEQ", "HOURLY")):
         url = ("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=" + ",".join(ids) +
                f"&elements={elements}&duration={duration}&beginDate={today - dt.timedelta(days=8)}"
                f"&endDate={today - dt.timedelta(days=1)}" + ("%2023:00" if duration == "HOURLY" else ""))
@@ -488,11 +549,11 @@ def readings(ids, today, get):
                 for v in e["values"]:
                     if v.get("value") is None:
                         continue
-                    day = out.setdefault(st["stationTriplet"], {}).setdefault(v["date"][:10], {"t": {}, "d": {}, "p": {}})
+                    day = out.setdefault(st["stationTriplet"], {}).setdefault(v["date"][:10], {"t": {}, "d": {}, "p": {}, "w": {}})
                     if duration == "DAILY":
                         day[{"TMAX": "hi", "TMIN": "lo"}[code]] = v["value"]
                     else:
-                        day[{"TOBS": "t", "SNWD": "d", "PRCP": "p"}[code]][int(v["date"][11:13])] = v["value"]
+                        day[{"TOBS": "t", "SNWD": "d", "PRCP": "p", "WTEQ": "w"}[code]][int(v["date"][11:13])] = v["value"]
     return out
 
 
@@ -701,6 +762,8 @@ def one(mid, today, get, cache, dates, keys, late):
                 for n, m in zip(saved[keys[1]]["hts"], by_height(grids, day, tz, 5)):
                     n[6] = m[6]
             past = [[d, hi, lo, int(dict(board[d])[main] + 0.5) if d in board else snow, rain] for d, hi, lo, snow, rain in past]
+            hand = hand_snow(mid, [p[0] for p in past], cache)
+            past = by_hand(past, hand, got.get(sid, {})) if hand else past
             history = [[d, hi, lo, selev, snow, saved.get(d, {}).get("C", 40) / 100, rain]
                        for d, hi, lo, snow, rain in past]
             try:
@@ -709,7 +772,7 @@ def one(mid, today, get, cache, dates, keys, late):
                 print(f"{mid}: nothing from its own stations ({e})")
                 own = {}
             history = [h + [own.get(h[0], {}).get("hts") or heights(groups, got, h[0]), snow_last(got.get(sid, {}).get(h[0], {"t": {}, "d": {}})),
-                            shares(saved.get(h[0], {}).get("hts") or [], snow_feet)]
+                            shares(saved.get(h[0], {}).get("hts") or [], HAND[mid][1] if h[0] in hand else snow_feet)]
                        for h in history]
             yday = next((h for h in history if h[0] == keys[0]), None)
             if yday is None:

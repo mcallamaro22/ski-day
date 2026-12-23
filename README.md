@@ -57,6 +57,10 @@ Past new snow at Jackson Hole is measured at the resort, at four heights, from t
 the tables skip, come from the center's preliminary 24-hour summary (`SHEET`), and the snow station covers the rest. That report runs to 5 am, so
 today's own snow is counted from there (`since`). Remove `jh` from `BOARD` to stop using them.
 
+Past new snow at Alta and Snowbird is measured by hand at Alta's official Weather Service station, from the public climate database ACIS (`HAND`).
+Readings run 6 pm to 6 pm, so the latest evening is added from the snow station (`evening`) until the next reading covers it. Without a reading the
+snow station is used, as before.
+
 `style.css` holds the look: deep blue fade, round type, gold for sun and blue for shade.
 
 After changing `style.css`, `maps/`, `terrain.js`, `scene.js`, `snow.js` or `zones.js`, run `python3 stamp.py` before publishing. It updates
