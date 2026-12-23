@@ -51,8 +51,9 @@ The snow log (`openLog` in `index.html`) saves what a skier found next to what t
 (`localStorage`, key `log`) and can be shared as a CSV file.
 
 Past new snow at Jackson Hole is measured at the resort, at four heights, from the Bridger-Teton Avalanche Center's public tables (`BOARD` in
-`update.py`, credited on the page). `update.py` asks only for mornings it doesn't have. The newest day, and any missing one, use the snow station.
-Remove `jh` from `BOARD` to stop using them.
+`update.py`, credited on the page). `update.py` asks only for mornings it doesn't have. This morning's report, and any
+the tables skip, come from the center's preliminary 24-hour summary (`SHEET`), and the snow station covers the rest. That report runs to 5 am, so
+today's own snow is counted from there (`since`). Remove `jh` from `BOARD` to stop using them.
 
 `style.css` holds the look: deep blue fade, round type, gold for sun and blue for shade.
 

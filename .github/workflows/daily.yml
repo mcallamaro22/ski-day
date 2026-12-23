@@ -6,6 +6,8 @@ on:
     - cron: "37 7 * * *"
     - cron: "37 9 * * *"
     - cron: "37 11 * * *"
+    # 6:07 am Mountain in winter: Jackson Hole's own morning snow report is usually posted by 5:30
+    - cron: "7 13 * * *"
   workflow_dispatch:
 concurrency: morning-update   # never two at once
 permissions:

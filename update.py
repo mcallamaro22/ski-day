@@ -81,6 +81,7 @@ SNOW = {"pc": ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL", "856:UT:SNTL", "684:
 # new snow measured by hand at the resort, from the Bridger-Teton Avalanche Center's public tables (credited in index.html). [feet] in the
 # table's order, and which one is the day's headline number. Take a mountain out of here to stop asking them
 BOARD = {"jh": ([9580, 9360, 8180, 6510], 8180)}
+SHEET = {"jh": ["RBowl 9,580", "Raymer 9,360", "Mid Mtn 8,180", "Base 6,510"]}  # the same places in their 24-hour summary
 LAPSE = 3.5 / 1000  # deg F per foot
 RIDGE = 4.5 / 1000  # from a western station up to the summit in ski hours, measured at ridge-top stations beside SNOTEL ones
 
@@ -146,9 +147,9 @@ def night(new, old):
     return new
 
 
-def snow_at(p, day, tz):
+def snow_at(p, day, tz, since=0):
     """One forecast point's own snow and rain that day, in inches: [snow, rain, snow by 9 am, [snow by hour 9 am .. 3 pm]].
-    Rain counts in rain-type hours above 32 there; freezing rain always counts."""
+    Rain counts in rain-type hours above 32 there; freezing rain always counts. since: leave earlier hours out of the snow by 9 am."""
     empty = {"values": []}
     each = lambda k: {t: v / n / 25.4 for t, (v, n) in hourly(p.get(k, empty), tz).items() if t.date() == day}
     snow, water = each("snowfallAmount"), each("quantitativePrecipitation")
@@ -160,10 +161,10 @@ def snow_at(p, day, tz):
         return bool(w & {"freezing_rain", "freezing_drizzle"}) or (bool(w & RAINY) and t in temp and temp[t][0] > 0)
     at = {t.hour: v for t, v in snow.items()}
     return [round(sum(snow.values()), 1), round(sum(v for t, v in water.items() if rainy(t)), 2),
-            round(sum(v for t, v in snow.items() if t.hour < 9), 1), [round(at[h], 2) if h in at else None for h in range(9, 16)]]
+            round(sum(v for t, v in snow.items() if since <= t.hour < 9), 1), [round(at[h], 2) if h in at else None for h in range(9, 16)]]
 
 
-def by_height(grids, day, tz):
+def by_height(grids, day, tz, since=0):
     """The forecast at each height: [[feet, high, low, [9 am .. 3 pm], night low, [[wind, gust] 9 am .. 3 pm],
     [snow, rain, snow by 9 am, [snow by hour 9 am .. 3 pm]]], ...], lowest first."""
     out = []
@@ -176,11 +177,11 @@ def by_height(grids, day, tz):
             at = {h.hour: v for h, v in t.items()}
             out.append([round(p["elevation"]["value"] * 3.28084), max(t.values()), min(t.values()),
                         [at.get(h) for h in range(9, 16)], night_low(at), [[b.get(h) for b in blow] for h in range(9, 16)],
-                        snow_at(p, day, tz)])
+                        snow_at(p, day, tz, since)])
     return sorted(out, key=lambda n: n[0])
 
 
-def forecast(grid, day, summit, tz):
+def forecast(grid, day, summit, tz, since=0):
     p = grid["properties"]
     elev_ft = p["elevation"]["value"] * 3.28084
     temp, sky, wind, wdir, snow, qpf = (hourly(p[k], tz) for k in
@@ -199,7 +200,7 @@ def forecast(grid, day, summit, tz):
     end = hours[0]
     inches = sum(v / n for t, (v, n) in snow.items() if end - dt.timedelta(hours=48) <= t < end) / 25.4
     on_day = sum(v / n for t, (v, n) in snow.items() if t.date() == day) / 25.4  # this calendar day
-    dawn = sum(v / n for t, (v, n) in snow.items() if t.date() == day and t.hour < 9) / 25.4  # midnight to 9 am
+    dawn = sum(v / n for t, (v, n) in snow.items() if t.date() == day and since <= t.hour < 9) / 25.4  # midnight to 9 am, or from the hour a report already covers
     skies = [sky[h][0] for h in hours if h in sky]
     dark = [v for t, (v, _) in sky.items() if t.date() == day and t.hour < 9]  # cloud from midnight to 8 am
     # rain: a rain-type forecast in an hour that is above freezing at the summit (freezing rain always counts)
@@ -366,33 +367,58 @@ def board_day(mid, day):
     return None
 
 
-def board_snow(mid, days, today, cache, ask=board_day):
+def sheet_day(mid, day):
+    """The same for this morning, from the avalanche center's 24-hour summary (5 am to 5 am, usually posted by 5:30). Preliminary: they check it later."""
+    req = urllib.request.Request(f"https://view.btjhwxavyproject.com/php-api/am_wx.php?action=getday&day={day}",
+                                 headers={"User-Agent": "ski-day-app (personal project)"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        rows = json.loads(r.read().decode("utf-8", "replace"))["data"]
+    out = []
+    for name in SHEET[mid]:
+        row = next((x for x in rows if x["display_name"].strip() == name and x["created_at"][:10] == day.isoformat()), None)
+        v = float(row["newsnow"]) if row and row["newsnow"] not in (None, "") else None
+        if v is not None and not 0 <= v <= 80:
+            raise ValueError(f"odd snow at {name}: {v}")
+        out.append(v)
+    return out if any(v is not None for v in out) else None
+
+
+def board_snow(mid, days, today, cache, ask=None, ask_sheet=None):
     """{day: [[feet, inches], ...]} for the finished days the resort's own snow is known for, lowest first.
 
     A morning's report is the 24 hours before it, so it belongs to the day before: over 14 winters that lined up best with the snow
-    station. The table runs a day behind, so yesterday is never here. Mornings already fetched are kept in history.json, and a missing
-    one is asked for again until it's four days old."""
+    station. The checked table runs a day behind and skips some mornings. This morning and those come from the 24-hour summary instead.
+    Everything fetched is kept in history.json, and a morning missing from the table is asked for again until it's four days old."""
     if mid not in BOARD:
         return {}
-    kept, out = cache.setdefault("board", {}).setdefault(mid, {}), {}
+    checked, early = (cache.setdefault(k, {}).setdefault(mid, {}) for k in ("board", "sheet"))
     feet, main = BOARD[mid]
+    good = lambda inches: bool(inches) and inches[feet.index(main)] is not None
+    down = set()
+
+    def fetch(ask, kept, morning):
+        if ask in down:  # don't keep knocking: the snow station still works, and the next run asks again
+            return
+        try:
+            kept[morning.isoformat()] = ask(mid, morning)
+        except Exception as e:
+            print(f"{mid}: no resort snow for {morning} from {ask.__name__} ({e!r})")
+            down.add(ask)
+
+    ask, ask_sheet, out = ask or board_day, ask_sheet or sheet_day, {}
     for d in days:
         morning = dt.date.fromisoformat(d) + dt.timedelta(days=1)
-        key = morning.isoformat()
-        if morning >= today:
-            continue
-        if key not in kept or (kept[key] is None and (today - morning).days <= 4):
-            try:
-                kept[key] = ask(mid, morning)
-            except Exception as e:  # don't keep knocking: the snow station still works, and tomorrow asks again
-                print(f"{mid}: no resort snow for {key} ({e})")
-                break
-    for d in days:
-        inches = kept.get((dt.date.fromisoformat(d) + dt.timedelta(days=1)).isoformat())
-        if inches and inches[feet.index(main)] is not None:
+        key, recent = morning.isoformat(), (today - morning).days <= 4
+        if morning < today and (key not in checked or (checked[key] is None and recent)):
+            fetch(ask, checked, morning)
+        if not good(checked.get(key)) and recent and (morning == today or not good(early.get(key))):
+            fetch(ask_sheet, early, morning)
+        inches = next((x for x in (checked.get(key), early.get(key)) if good(x)), None)
+        if inches:
             out[d] = sorted([f, v] for f, v in zip(feet, inches) if v is not None)
-    for k in sorted(kept)[:-10]:
-        del kept[k]
+    for kept in (checked, early):
+        for k in sorted(kept)[:-10]:
+            del kept[k]
     return out
 
 
@@ -621,6 +647,11 @@ def one(mid, today, get, cache, dates, keys, late):
             past = middle_snow(mid, daily(sid, today, get), today, get)
             board = board_snow(mid, [p[0] for p in past], today, cache)
             main = BOARD[mid][1] if mid in BOARD else None
+            if keys[0] in board:  # its report runs to 5 am today, so today's own snow starts there
+                day = dates[1]
+                saved[keys[1]].update(dawn=forecast(grid, day, summit, tz, 5)["dawn"], since=5)
+                for n, m in zip(saved[keys[1]]["hts"], by_height(grids, day, tz, 5)):
+                    n[6] = m[6]
             past = [[d, hi, lo, int(dict(board[d])[main] + 0.5) if d in board else snow, rain] for d, hi, lo, snow, rain in past]
             history = [[d, hi, lo, selev, snow, saved.get(d, {}).get("C", 40) / 100, rain]
                        for d, hi, lo, snow, rain in past]
