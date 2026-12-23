@@ -62,8 +62,10 @@ Readings run 6 pm to 6 pm, so the latest evening is added from the snow station 
 snow station is used, as before.
 
 At Breckenridge, Copper, Arapahoe Basin, Winter Park and Park City past snow is the middle of three to five snow stations (`SNOW`). At Loon,
-Killington, Sunday River and Jay Peak it's the middle of the hand readings within 23 miles at 1,000 to 2,800 ft, times 1.3 (`HILLS`), when
+Killington, Sunday River and Jay Peak it's the middle of the hand readings within 23 miles (30 at Sunday River) at 1,000 to 2,800 ft, times 1.3 (`HILLS`), when
 three or more reported. Without them the soil-climate station or the saved forecast is used.
+
+Days whose snow didn't come from the mountain's usual source are listed in `backup` in `data.js`, and the page marks them.
 
 `style.css` holds the look: deep blue fade, round type, gold for sun and blue for shade.
 

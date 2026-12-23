@@ -86,7 +86,7 @@ SNOW = {"pc": ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL", "856:UT:SNTL", "684:
 # the East has no SNOTEL, but many people there measure new snow by hand each morning: the middle of theirs (within MILES, between these feet),
 # times LIFT. Against two huts at 2,700 ft near Loon and Mount Mansfield's top, the usual miss was 25 to 40% smaller than with the soil station
 HILLS = {"lo", "ki", "sr", "jp"}
-MILES, HILL_FEET, LIFT, STANDS_FOR = 23, (1000, 2800), 1.3, 2700
+MILES, HILL_FEET, LIFT, STANDS_FOR = {"lo": 23, "ki": 23, "sr": 30, "jp": 23}, (1000, 2800), 1.3, 2700  # too few people measure near Sunday River
 # new snow measured by hand at the resort, from the Bridger-Teton Avalanche Center's public tables (credited in index.html). [feet] in the
 # table's order, and which one is the day's headline number. Take a mountain out of here to stop asking them
 BOARD = {"jh": ([9580, 9360, 8180, 6510], 8180)}
@@ -389,7 +389,7 @@ def daily(sid, today, get):
 
 
 def middle_snow(mid, past, today, get):
-    """One station's days, with each day's new snow replaced by the middle of all the mountain's snow stations."""
+    """One station's days, with each day's new snow replaced by the middle of all the mountain's snow stations, and the days too few reported."""
     by_day = {}
     for sid in SNOW.get(mid, []):
         try:
@@ -397,8 +397,8 @@ def middle_snow(mid, past, today, get):
                 by_day.setdefault(row[0], []).append(row[3])
         except Exception as e:
             print(f"{mid}: no snow from {sid} ({e})")
-    return [[d, hi, lo, round(statistics.median(by_day[d])) if len(by_day.get(d, [])) >= 3 else snow, rain]
-            for d, hi, lo, snow, rain in past]
+    few = {p[0] for p in past if mid in SNOW and len(by_day.get(p[0], [])) < 3}
+    return [[d, hi, lo, snow if d in few or mid not in SNOW else round(statistics.median(by_day[d])), rain] for d, hi, lo, snow, rain in past], few
 
 
 def board_day(mid, day):
@@ -540,8 +540,8 @@ def by_hand(past, hand, got):
 
 def hill_table(mid, days):
     """{day: middle inches} from the hand readings around a mountain. A reading at about 7 am is the 24 hours before it, so it belongs to the day before."""
-    lat, lon = MOUNTAINS[mid][:2]
-    up, over = MILES / 69, MILES / (69 * math.cos(math.radians(lat)))
+    (lat, lon), miles = MOUNTAINS[mid][:2], MILES[mid]
+    up, over = miles / 69, miles / (69 * math.cos(math.radians(lat)))
     first, last = (dt.date.fromisoformat(d) + dt.timedelta(days=1) for d in (days[0], days[-1]))
     req = urllib.request.Request("https://data.rcc-acis.org/MultiStnData", json.dumps(
         {"bbox": [round(v, 3) for v in (lon - over, lat - up, lon + over, lat + up)], "sdate": str(first), "edate": str(last),
@@ -552,13 +552,13 @@ def hill_table(mid, days):
     seen = {}
     for st in rows:
         (x, y), feet = st["meta"]["ll"], st["meta"].get("elev") or 0
-        if not HILL_FEET[0] <= feet <= HILL_FEET[1] or math.hypot((y - lat) * 69, (x - lon) * 69 * math.cos(math.radians(lat))) > MILES:
+        if not HILL_FEET[0] <= feet <= HILL_FEET[1] or math.hypot((y - lat) * 69, (x - lon) * 69 * math.cos(math.radians(lat))) > miles:
             continue
         for d, cell in zip(days, st["data"]):
             v, hour = cell[0] if isinstance(cell[0], list) else cell
             v = "0.05" if v == "T" else v
-            if re.fullmatch(r"\d+(\.\d+)?", v) and (int(hour) == -1 or 4 <= int(hour) <= 10):
-                seen.setdefault(d, []).append(float(v))
+            if re.fullmatch(r"\d+(\.\d+)?", v) and (int(hour) in (-1, 0) or 4 <= int(hour) <= 10):
+                seen.setdefault(d, []).append(float(v))  # -1 and 0: hour not given. After a few days the database drops it
     return {d: round(statistics.median(v), 2) for d, v in seen.items() if len(v) >= 3}
 
 
@@ -805,11 +805,12 @@ def one(mid, today, get, cache, dates, keys, late):
         for n, m in zip(saved[keys[1]]["hts"], by_height(grids, dates[1], tz, hour)):
             n[6] = m[6]
 
+    backup = {}  # {day: where its snow came from}, only for days the mountain's usual source is missing. The page says so
     if sid:
         try:
             # the middle of several stations' snow stands for their middle height
             snow_feet = statistics.median(FEET[i] for i in SNOW[mid]) if mid in SNOW else selev
-            past = middle_snow(mid, daily(sid, today, get), today, get)
+            past, few = middle_snow(mid, daily(sid, today, get), today, get)
             board = board_snow(mid, [p[0] for p in past], today, cache)
             main = BOARD[mid][1] if mid in BOARD else None
             if keys[0] in board:  # its report runs to 5 am today
@@ -827,6 +828,8 @@ def one(mid, today, get, cache, dates, keys, late):
             history = [h + [own.get(h[0], {}).get("hts") or heights(groups, got, h[0]), snow_last(got.get(sid, {}).get(h[0], {"t": {}, "d": {}})),
                             shares(saved.get(h[0], {}).get("hts") or [], HAND[mid][1] if h[0] in hand else snow_feet)]
                        for h in history]
+            backup = {h[0]: "one snow station" if h[0] in few else "a snow station" for h in history
+                      if h[0] in few or mid in BOARD and h[0] not in board or mid in HAND and h[0] not in hand}
             yday = next((h for h in history if h[0] == keys[0]), None)
             if yday is None:
                 raise NotReady(f"{mid}: station has no reading yet for {keys[0]}")
@@ -854,6 +857,7 @@ def one(mid, today, get, cache, dates, keys, late):
         # the nearest station's readings (snow from the rise in depth, rain from water that fell above 34)
         history = {d: [d, f["T"], f.get("lo", f["T"] - 10), summit, f.get("S24", 0), f["C"] / 100, f.get("R24", 0), f.get("hts", []), False]
                    for d, f in saved.items() if d < keys[1] and "S24" in f}
+        backup = dict.fromkeys(history, "that morning's forecast")
         sid = groups[0][0] if groups else None
         for d, r in got.get(sid, {}).items():
             if not {"hi", "lo"} <= r.keys():
@@ -861,11 +865,13 @@ def one(mid, today, get, cache, dates, keys, late):
             depth = [r["d"][h] for h in sorted(r["d"])]
             rise = round(max(0, depth[-1] - depth[0])) if depth else history.get(d, [0] * 5)[4]
             rain = round(sum(p for h, p in r["p"].items() if p > 0 and r["t"].get(h, 0) >= 34), 2)
+            backup[d] = "a nearby automatic station" if depth else "that morning's forecast"
             history[d] = [d, r["hi"], r["lo"], FEET[sid], rise, saved.get(d, {}).get("C", 40) / 100, rain,
                           heights(groups, got, d), snow_last(r), shares(saved.get(d, {}).get("hts") or [], FEET[sid])]
         hills = hill_snow(mid, [(today - dt.timedelta(days=k)).isoformat() for k in range(8, 0, -1)], cache)
         for d in history:
             if d in hills:
+                backup.pop(d, None)
                 history[d][4] = int(hills[d] + 0.5)
                 history[d][7] = [n[:6] for n in history[d][7]]  # not the forecast's own snow by height
                 history[d][9:] = [shares(saved.get(d, {}).get("hts") or [], STANDS_FOR)]
@@ -884,7 +890,7 @@ def one(mid, today, get, cache, dates, keys, late):
         days[k] = {**saved[k], "note": f"{label} · Weather Service forecast pulled {today:%b %d}"}
     for k in sorted(saved)[:-10]:
         del saved[k]
-    return {"history": history, "days": days}
+    return {"history": history, "days": days, "backup": {h[0]: backup[h[0]] for h in history if h[0] in backup}}
 
 
 if __name__ == "__main__":
