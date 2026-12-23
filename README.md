@@ -16,6 +16,8 @@ then open `index.html`.
 
 New snow uses SNOTEL water gain times a temperature-based ratio (8 to 18), never less than the depth rise.
 Past temperatures are read between stations at different heights (`HEIGHTS` in `update.py`), and only past the last station does a fixed rate per 1,000 ft apply (below).
+Jackson Hole, Snowbird, Alta, Park City, Mammoth and Palisades use weather stations on the mountain itself for that, and for yesterday's wind
+(`OWN` and `WIND`, from the Weather Service's public feed). When too few of them report, `HEIGHTS` and the forecast's wind take over.
 Forecast temperatures work the same way, from two forecast points per mountain (`FOOT` is the lower one).
 A station's snow counts as rain in lower areas averaging above 35 that day, and its rain as snow in higher areas averaging 31 or less.
 New snow on forecast days is read between the two forecast points, and stays the same past the last one. Measured days have one

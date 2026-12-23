@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Pull weather once a day and write data.js for the ski app. Standard library only, no AI."""
-import csv, datetime as dt, io, json, re, statistics, sys, time, urllib.error, urllib.parse, urllib.request
+import csv, datetime as dt, io, json, math, re, statistics, sys, time, urllib.error, urllib.parse, urllib.request
+from concurrent import futures
 from zoneinfo import ZoneInfo
 
 # lat, lon, summit ft, SNOTEL station (None = forecast only), station ft, time zone
@@ -60,6 +61,20 @@ FEET = {"695:ID:SNTL": 6710, "689:WY:SNTL": 8170, "1082:WY:SNTL": 9260, "1321:UT
         "1041:CO:SNTL": 8530, "842:CO:SNTL": 10290, "415:CO:SNTL": 10500, "937:CO:SNTL": 10700, "531:CO:SNTL": 11600,
         "485:CO:SNTL": 11310, "938:CO:SNTL": 11160, "505:CO:SNTL": 11110, "602:CO:SNTL": 11410, "935:CO:SNTL": 11030,
         "970:CO:SNTL": 10430, "1187:CO:SNTL": 10630, "335:CO:SNTL": 11300, "1186:CO:SNTL": 11130}
+# stations on the mountain itself, from the Weather Service's public feed: finished days' temperatures use these instead of HEIGHTS when enough
+# of them report. [feet, stations at about that height], lowest first. They don't give snow. The other mountains have none that work
+OWN = {
+    "jh": [[6490, "JHTWT JHB"], [7300, "JHDFL"], [8070, "JHTDR JHMWY"], [8425, "JHA"], [8990, "JHTTP JHBRG"], [9650, "JHRV JHR"], [10330, "JHS"]],
+    # Snowbird and Alta share a canyon and lifts, and Alta's stations often miss hours, so both use all of them
+    "sb": [[7640, "ELBUT UTWLC"], [8700, "AGD ATB ATH20"], [9660, "CLN"], [10060, "IFF"], [10440, "ALT"], [11030, "HDP AMB"]],
+    "pc": [[6780, "UT224 PACU1"], [8230, "PC018 PCM03"], [8990, "PCM05 PCM02 PCLML"], [9290, "PCM06 PCT PCM01"], [10000, "PCM04 PKC"]],
+    "mm": [[8220, "MTH17 MTH19"], [8950, "MTH18 MTH05 MTH22"], [9630, "MTH20"], [10100, "MTH02"], [10450, "MTH23"], [11030, "MTH03"]],
+    "pt": [[6240, "OVBOW"], [7010, "RHBAM SCBAM"], [8000, "RHTAM BMTSV SCTAM"], [8700, "SIBSV"]],
+}
+OWN["al"] = OWN["sb"]
+# yesterday's wind: the first of these with three ski hours or more, or else that morning's forecast. Only stations high up whose direction
+# agreed with the forecast's: lower ones sit in swirling air (Raymer at Jackson Hole says southeast every day)
+WIND = {"jh": "JHS", "sb": "IFF HDP", "al": "ALT IFF", "pc": "PCM04 PKC", "mm": "MTH03", "pt": "SIBSV"}
 TZ = ZoneInfo("America/Denver")  # sets which date the run is "for"
 # where one station often misses what the mountain gets, each day's new snow is the middle of these stations' totals
 SNOW = {"pc": ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL", "856:UT:SNTL", "684:UT:SNTL"]}
@@ -346,6 +361,111 @@ def readings(ids, today, get):
     return out
 
 
+def observed(sid, day, tz, get):
+    """One Weather Service station's day: {"t": {hour: deg F}, "w": {hour: [mph, from, gust]}}. An hour is the average from half past to half past."""
+    start = dt.datetime.combine(day, dt.time(), tz).astimezone(dt.timezone.utc)
+    end = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(), tz).astimezone(dt.timezone.utc)
+    got = json.loads(get(f"https://api.weather.gov/stations/{sid}/observations?start={start:%Y-%m-%dT%H:%M:%SZ}&end={end:%Y-%m-%dT%H:%M:%SZ}&limit=500"))
+    temps, winds, gusts = {}, {}, {}
+    for o in got.get("features", []):
+        p = o["properties"]
+        at = dt.datetime.fromisoformat(p["timestamp"]).astimezone(tz) + dt.timedelta(minutes=30)
+        if at.date() != day:
+            continue
+        def val(k):  # X: failed the Weather Service's own checks
+            v = p.get(k) or {}
+            return v.get("value") if v.get("qualityControl") != "X" else None
+        c, speed, way, gust = (val(k) for k in ("temperature", "windSpeed", "windDirection", "windGust"))
+        if c is not None:
+            temps.setdefault(at.hour, []).append(c * 9 / 5 + 32)
+        if speed is not None and (way is not None or speed == 0):
+            winds.setdefault(at.hour, []).append((speed * 0.621371, math.radians(way or 0)))
+        if gust is not None:
+            gusts.setdefault(at.hour, []).append(gust * 0.621371)
+    every = [v for vs in temps.values() for v in vs]
+    if len(every) > 9 and max(every) == min(every):  # stuck
+        temps = {}
+    wind = {}
+    for h, vs in winds.items():
+        x, y = (sum(s * f(a) for s, a in vs) for f in (math.sin, math.cos))
+        wind[h] = [round(sum(s for s, _ in vs) / len(vs)), round(math.degrees(math.atan2(x, y))) % 360, round(max(gusts[h])) if h in gusts else None]
+    return {"t": bridge({h: sum(v) / len(v) for h, v in temps.items()}), "w": wind}
+
+
+def bridge(t):
+    """Fill gaps of up to 3 hours in {hour: temp} in a straight line between the readings on either side."""
+    out, hours = dict(t), sorted(t)
+    for a, b in zip(hours, hours[1:]):
+        if b - a <= 4:
+            out.update({h: t[a] + (t[b] - t[a]) * (h - a) / (b - a) for h in range(a + 1, b)})
+    return out
+
+
+def on_mountain(mid, day, tz, get):
+    """A finished day from the mountain's own stations: {"hts": rows as heights() gives them, "wind": {hour: [mph, from, gust]}, "whole": ...}.
+    hts is [] when fewer than three heights reported most ski hours. whole: nothing was missing, so there's no need to ask again."""
+    ids = sorted({i for _, names in OWN[mid] for i in names.split()} | set(WIND[mid].split()))
+    with futures.ThreadPoolExecutor(4) as pool:
+        def ask(sid):
+            try:
+                return observed(sid, day, tz, get)
+            except Exception as e:
+                print(f"{mid}: nothing from {sid} ({e})")
+                return {"t": {}, "w": {}}
+        got = dict(zip(ids, pool.map(ask, ids)))
+    rows = []
+    for feet, names in OWN[mid]:
+        each = [got[i]["t"] for i in names.split() if got[i]["t"]]
+        t = {h: sum(v) / len(v) for h in range(24) if (v := [e[h] for e in each if h in e])}
+        if sum(h in t for h in range(9, 16)) >= 5:
+            full = len(t) >= 18  # the day's high and low need most of the day
+            rows.append([feet, round(max(t.values()), 1) if full else None, round(min(t.values()), 1) if full else None,
+                         [round(t[h], 1) if h in t else None for h in range(9, 16)],
+                         round(low, 1) if (low := night_low(t)) is not None else None, None, None])
+    # a sensor far off the line through the others is broken
+    fit = [(r[0], statistics.mean(v for v in r[3] if v is not None)) for r in rows]
+    if len(fit) >= 4:
+        slope = statistics.median((b[1] - a[1]) / (b[0] - a[0]) for i, a in enumerate(fit) for b in fit[i + 1:])
+        mid_t = statistics.median(v - slope * f for f, v in fit)
+        rows = [r for r, (f, v) in zip(rows, fit) if abs(v - slope * f - mid_t) <= 12]
+    blew = [got[i]["w"] for i in WIND[mid].split()]
+    wind = next((w for w in blew if sum(h in w for h in range(9, 16)) >= 3 and any(v[0] for v in w.values())), {})  # all zeros: iced up
+    return {"hts": rows if len(rows) >= 3 else [], "wind": wind, "whole": len(rows) == len(OWN[mid]) and bool(wind)}
+
+
+def own_days(mid, days, today, tz, cache, get):
+    """{day: on_mountain(...)} for these finished days. Kept in history.json, so a morning only asks for what it doesn't have yet:
+    new days, and the last two if something was missing."""
+    if mid not in OWN:
+        return {}
+    kept = cache.setdefault("own", {}).setdefault(mid, {})
+    for d in days:
+        day = dt.date.fromisoformat(d)
+        if d in kept and (kept[d]["whole"] or (today - day).days > 2):
+            continue
+        new = on_mountain(mid, day, tz, get)
+        if new["hts"] or d not in kept:
+            kept[d] = new
+    for d in sorted(kept)[:-10]:
+        del kept[d]
+    return kept
+
+
+def real_wind(wind):
+    """Measured wind in the shape forecast() gives it, or {} without any. Hours are text once they've been through history.json."""
+    at = {int(h): v for h, v in wind.items()}
+    hours = [at.get(h) for h in range(9, 16)]
+    seen = [v for v in hours if v]
+    if not seen:
+        return {}
+    # an hour it missed gets the average of the others
+    x, y = (sum(s * f(math.radians(a)) for s, a, _ in seen) for f in (math.sin, math.cos))
+    usual = [round(sum(v[0] for v in seen) / len(seen)), round(math.degrees(math.atan2(x, y))) % 360, None]
+    hours = [v or usual for v in hours]
+    top = max(seen, key=lambda v: v[0])
+    return {"wind": [v[:2] for v in hours], "gust": [v[2] for v in hours], "W": top[0], "D": int(round(top[1] / 45) * 45) % 360}
+
+
 def heights(groups, got, day):
     """[[feet, high, low, [temp at 9 am .. 3 pm]], ...] for one day, lowest first."""
     out = []
@@ -436,7 +556,12 @@ def one(mid, today, get, cache, dates, keys, late):
             past = middle_snow(mid, daily(sid, today, get), today, get)
             history = [[d, hi, lo, selev, snow, saved.get(d, {}).get("C", 40) / 100, rain]
                        for d, hi, lo, snow, rain in past]
-            history = [h + [heights(groups, got, h[0]), snow_last(got.get(sid, {}).get(h[0], {"t": {}, "d": {}})),
+            try:
+                own = own_days(mid, [h[0] for h in history], today, tz, cache, lambda url: get(url, 2))
+            except Exception as e:  # the stations in HEIGHTS still work
+                print(f"{mid}: nothing from its own stations ({e})")
+                own = {}
+            history = [h + [own.get(h[0], {}).get("hts") or heights(groups, got, h[0]), snow_last(got.get(sid, {}).get(h[0], {"t": {}, "d": {}})),
                             shares(saved.get(h[0], {}).get("hts") or [], snow_feet)]
                        for h in history]
             yday = next((h for h in history if h[0] == keys[0]), None)
@@ -449,13 +574,14 @@ def one(mid, today, get, cache, dates, keys, late):
             sid = None
     if sid:
         old = saved.get(keys[0], {"C": 40, "W": 10, "D": 270})
-        near = yday[7][-1] if yday[7] else [selev, yday[1]]  # the station closest to the summit
+        near = min(yday[7], key=lambda n: abs(n[0] - summit)) if yday[7] else [selev, yday[1]]  # the reading closest to the summit's height
         temps = summit_hours(near, old.get("temp") or [], summit)
         if temps:
             old = {**old, "temp": temps}
+        old = {**old, **real_wind(own.get(keys[0], {}).get("wind", {}))}
         # the high from 9 am to 3 pm, as on forecast days: the whole day's can be from midnight, before a cold front
         high = round(max((v for v in temps if v is not None), default=None) if temps else
-                     old["T"] if old.get("temp") else near[1] - (summit - near[0]) * RIDGE)
+                     old["T"] if old.get("temp") else (yday[1] if near[1] is None else near[1]) - (summit - near[0]) * RIDGE)
         days = {keys[0]: {**old, "type": "Measured", "T": high,
                           "S": sum(h[4] for h in history[-2:]), "R": yday[6], "rain": [0] * 7,
                           "note": "Yesterday · station readings"}}
