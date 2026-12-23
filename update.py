@@ -99,6 +99,7 @@ RIDGE = 4.5 / 1000  # from a western station up to the summit in ski hours, meas
 
 # GitHub stops the job at 15 minutes and would save nothing. Past this many seconds the mountains still to do keep their last data
 LIMIT, STARTED = 600, time.monotonic()
+REFUSED = set()  # sites that kept refusing through every try: ask them once from then on, without the waits
 
 
 def get(url, tries=4):
@@ -108,12 +109,17 @@ def get(url, tries=4):
         raise TimeoutError("out of time for this run")
     req = urllib.request.Request(url, headers={"User-Agent": "ski-day-app (personal project)",
                                                "Accept": "application/geo+json, text/csv, */*"})
+    site = urllib.parse.urlsplit(url).netloc
+    if site in REFUSED:
+        tries = 1
     for i in range(tries):
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 return r.read().decode()
         except (urllib.error.URLError, TimeoutError) as e:
             if i == tries - 1 or (isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code not in (403, 429)):
+                if isinstance(e, urllib.error.HTTPError) and e.code in (403, 429):
+                    REFUSED.add(site)
                 raise
             time.sleep(5 * (i + 1))
 
@@ -201,6 +207,21 @@ def night(new, old):
         if n[4] is None:
             n[4] = next((o[4] for o in old.get("hts", []) if abs(o[0] - n[0]) < 50 and len(o) > 4), None)
     return new
+
+
+def further(grid, grids, today, summit, tz, source):
+    """The days after tomorrow, so the page has all its day buttons before the live forecast loads. Stops at the first day without a full
+    snow forecast, like the page does. One more than it shows, for the hours between midnight and the first run."""
+    out = {}
+    for k in range(2, 6):
+        day = today + dt.timedelta(days=k)
+        if sum(h.date() == day for h in hourly(grid["properties"]["snowfallAmount"], tz)) < 23:
+            break
+        try:
+            out[day.isoformat()] = {**forecast(grid, day, summit, tz), "hts": by_height(grids, day, tz), "note": f"{day:%a} · {source} pulled {today:%b %d}"}
+        except (ValueError, KeyError):  # no temperature or wind that far out
+            break
+    return out
 
 
 def snow_at(p, day, tz, since=0):
@@ -330,7 +351,7 @@ def open_meteo(mid, today, get):
         days[d.isoformat()] = {**forecast(grid, d, summit, tz), "hts": by_height(grids, d, tz),
                                "type": "Model" if k < 0 else "Forecast",
                                "note": f"{d:%a %b %d} · Open-Meteo weather model, pulled {today:%b %d}"}
-    return {"history": past, "days": days}
+    return {"history": past, "days": days, "ahead": further(grid, grids, today, summit, tz, "Open-Meteo weather model,")}
 
 
 def summit_hours(near, planned, summit):
@@ -890,7 +911,7 @@ def one(mid, today, get, cache, dates, keys, late):
         days[k] = {**saved[k], "note": f"{label} · Weather Service forecast pulled {today:%b %d}"}
     for k in sorted(saved)[:-10]:
         del saved[k]
-    return {"history": history, "days": days, "backup": {h[0]: backup[h[0]] for h in history if h[0] in backup}}
+    return {"history": history, "days": days, "ahead": further(grid, grids, today, summit, tz, "Weather Service forecast"), "backup": {h[0]: backup[h[0]] for h in history if h[0] in backup}}
 
 
 if __name__ == "__main__":

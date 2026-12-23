@@ -818,7 +818,9 @@ let DAYS=["2026-12-16","2026-12-17","2026-12-18"];
 const at=d=>new Date(d+"T12:00"),wd=d=>at(d).toLocaleDateString("en-US",{weekday:"short"}),md=d=>at(d).toLocaleDateString("en-US",{month:"short",day:"numeric"});
 if(D){
   DAYS=D.dates;
-  for(const id in MTS){const x=D.mountains[id];if(!x){delete MTS[id];continue}MTS[id].days=x.days;MTS[id].at=x.at;MTS[id].backup=x.backup||{};MTS[id].extra="";
+  for(const id in MTS){const x=D.mountains[id];if(!x){delete MTS[id];continue}{const far=new Date(Date.parse(clock(id).date+"T12:00Z")+4*864e5).toISOString().slice(0,10),near=new Date(Date.parse(clock(id).date+"T12:00Z")+864e5).toISOString().slice(0,10),more=Object.entries(x.ahead||{}).filter(([d])=>d<=far);
+    // the further days are in the file too, so every day button is there before the live forecast loads
+    MTS[id].days={...x.days,...Object.fromEntries(more)};MTS[id].ahead=Object.fromEntries(more.filter(([d])=>d>near))}MTS[id].at=x.at;MTS[id].backup=x.backup||{};MTS[id].extra="";
     HIST[id]=x.history;
     MTS[id].links=[MTS[id].links[0]]}
 }
