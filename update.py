@@ -257,6 +257,19 @@ def open_meteo(mid, today, get):
     return {"history": past, "days": days}
 
 
+def summit_hours(near, planned, summit):
+    """Yesterday's summit temperature at 9 am .. 3 pm, from the highest station's own readings: near = [feet, high, low, [by hour], ...].
+    An hour it missed takes that morning's forecast, moved by how far off the forecast was in the other hours. [] without readings."""
+    read = near[3] if len(near) > 3 else []
+    real = [None if v is None else v - (summit - near[0]) * LAPSE for v in read]
+    planned = planned if len(planned) == len(real) else [None] * len(real)
+    off = [r - p for r, p in zip(real, planned) if r is not None and p is not None]
+    if all(r is None for r in real):
+        return []
+    return [round(r, 1) if r is not None else round(p + statistics.median(off), 1) if p is not None and off else None
+            for r, p in zip(real, planned)]
+
+
 class NotReady(Exception):
     """A station hasn't reported yesterday yet."""
 
@@ -417,10 +430,12 @@ def one(mid, today, get, cache, dates, keys, late):
     if sid:
         old = saved.get(keys[0], {"C": 40, "W": 10, "D": 270})
         near = yday[7][-1] if yday[7] else [selev, yday[1]]  # the station closest to the summit
-        high = round(near[1] - (summit - near[0]) * LAPSE)
-        # keep the shape of that morning's hourly forecast, moved to match the measured high
-        if any(t is not None for t in old.get("temp", [])):
-            old = {**old, "temp": [None if t is None else round(t + high - old["T"], 1) for t in old["temp"]]}
+        temps = summit_hours(near, old.get("temp") or [], summit)
+        if temps:
+            old = {**old, "temp": temps}
+        # the high from 9 am to 3 pm, as on forecast days: the whole day's can be from midnight, before a cold front
+        high = round(max((v for v in temps if v is not None), default=None) if temps else
+                     old["T"] if old.get("temp") else near[1] - (summit - near[0]) * LAPSE)
         days = {keys[0]: {**old, "type": "Measured", "T": high,
                           "S": sum(h[4] for h in history[-2:]), "R": yday[6], "rain": [0] * 7,
                           "note": "Yesterday · station readings"}}
