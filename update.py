@@ -127,8 +127,26 @@ def night(new, old):
     return new
 
 
+def snow_at(p, day, tz):
+    """One forecast point's own snow and rain that day, in inches: [snow, rain, snow by 9 am, [snow by hour 9 am .. 3 pm]].
+    Rain counts in rain-type hours above 32 there; freezing rain always counts."""
+    empty = {"values": []}
+    each = lambda k: {t: v / n / 25.4 for t, (v, n) in hourly(p.get(k, empty), tz).items() if t.date() == day}
+    snow, water = each("snowfallAmount"), each("quantitativePrecipitation")
+    if not snow:
+        return None
+    temp, wx = hourly(p["temperature"], tz), kinds(p.get("weather", empty), tz)
+    def rainy(t):
+        w = wx.get(t, set())
+        return bool(w & {"freezing_rain", "freezing_drizzle"}) or (bool(w & RAINY) and t in temp and temp[t][0] > 0)
+    at = {t.hour: v for t, v in snow.items()}
+    return [round(sum(snow.values()), 1), round(sum(v for t, v in water.items() if rainy(t)), 2),
+            round(sum(v for t, v in snow.items() if t.hour < 9), 1), [round(at[h], 2) if h in at else None for h in range(9, 16)]]
+
+
 def by_height(grids, day, tz):
-    """The forecast at each height: [[feet, high, low, [9 am .. 3 pm], night low, [[wind, gust] 9 am .. 3 pm]], ...], lowest first."""
+    """The forecast at each height: [[feet, high, low, [9 am .. 3 pm], night low, [[wind, gust] 9 am .. 3 pm],
+    [snow, rain, snow by 9 am, [snow by hour 9 am .. 3 pm]]], ...], lowest first."""
     out = []
     for g in grids:
         p = g["properties"]
@@ -138,7 +156,8 @@ def by_height(grids, day, tz):
         if t:
             at = {h.hour: v for h, v in t.items()}
             out.append([round(p["elevation"]["value"] * 3.28084), max(t.values()), min(t.values()),
-                        [at.get(h) for h in range(9, 16)], night_low(at), [[b.get(h) for b in blow] for h in range(9, 16)]])
+                        [at.get(h) for h in range(9, 16)], night_low(at), [[b.get(h) for b in blow] for h in range(9, 16)],
+                        snow_at(p, day, tz)])
     return sorted(out, key=lambda n: n[0])
 
 

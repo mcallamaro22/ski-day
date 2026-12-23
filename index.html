@@ -138,11 +138,11 @@ const extras=(day,w)=>{const p=MTS[MT].days[day];if(!p||w.wind!==p.W||w.dir!==p.
 const feels=(t,mph)=>t<=50&&mph>3?35.74+.6215*t-35.75*mph**.16+.4275*t*mph**.16:t;
 // snow is likely and really adding up in this hour
 // 0 not snowing, 1 light, 2 heavy (half an inch an hour or more)
-const snowing=(day,w,h)=>{const p=extras(day,w),i=h-9,v=p.sn?.[i];return p.pop?.[i]>=50&&v>=.05?v>=.5?2:1:0};
+const snowing=(day,w,h,z)=>{const p=extras(day,w),i=h-9,v=snAt(p,z[2])?.[i];return p.pop?.[i]>=50&&v>=.05?v>=.5?2:1:0};
 const SNOWS=(n,k)=>k>1?`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="heavy snow"><path d="M6.500 13.500a4.600 4.600 0 0 1 .2-9.200A6.200 6.200 0 0 1 18.400 5.700a3.950 3.950 0 0 1-.4 7.800z" fill="#fff"/><path d="M6 17h.01M10 17h.01M14 17h.01M18 17h.01M8 21h.01M12 21h.01M16 21h.01" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>`
   :`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-label="light snow"><path d="M8 14a3.400 3.400 0 0 1 .2-6.800 4.700 4.700 0 0 1 8.800 1 3 3 0 0 1-.4 5.800z" fill="#fff"/><path d="M10 18h.01M14.500 20h.01" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>`;
 // sun on an area at one hour, after clouds and falling snow
-const snowsOn=(a,day,h)=>a.sf&&a.sf.at(h).air>35?0:snowing(day,a.w,h);
+const snowsOn=(a,day,h)=>a.sf&&a.sf.at(h).air>35?0:snowing(day,a.w,h,a.z);
 const light=(a,day,h)=>snowsOn(a,day,h)?0:sun(day,h,a.z[1],a.z[3])*(1-.75*a.w.hours[h-9].c);
 // nearly all cloud and no snow: called cloudy on every side. The light that gets through still counts in the snow and temperature math
 const overcast=(a,day,h)=>!snowsOn(a,day,h)&&a.w.hours[h-9].c>=.85;
@@ -161,12 +161,27 @@ function between(row,el,pick){
     ft=n[0];t=v}
   return ft===null?null:t+(ft-el)*.0035; // past the last station: the usual 3.5 degrees per 1,000 ft
 }
+// snow or rain at one height, read between the forecast points above and below it. Past the last one it stays the same:
+// nothing measures how much more or less falls there
+function level(list,el,pick){
+  let ft=null,t=null;
+  for(const n of list||[]){const v=pick(n);if(v==null)continue;
+    if(n[0]>=el)return ft===null?v:t+(v-t)*(el-ft)/(n[0]-ft);
+    ft=n[0];t=v}
+  return t;
+}
+// the forecast's snow by hour from 9 am at one height, or the summit's where there is only that
+const snAt=(p,el)=>p.sn&&p.sn.map((v,i)=>level(p.hts,el,n=>n[6]?.[3]?.[i])??v);
 // works each hour out once and remembers it
 const once=f=>{const got=new Map();return h=>{if(!got.has(h))got.set(h,f(h));return got.get(h)}};
 const at0=d=>new Date(d+"T12:00");
 function surface(z,day,w){
   const hw=hourlyWind(day,w),windAt=h=>hw?hw[h-9]:[w.wind,w.dir];
-  const lapse=(t,ref)=>t+(ref-z[2])*.0035,boost=(d,h,c,mph=0)=>14*sun(d,h,z[1],z[3])*atm(d,h)*albedo(age)*(1-.75*c)*(mph>=20?.6:1);
+  const lapse=(t,ref)=>t+(ref-z[2])*.0035;
+  // how much warmer or colder than the air the snow's surface is: up to 14 degrees warmer in the sun. In the shade under a clear sky it
+  // loses heat and stays colder, by the same 6 degrees as on a clear night (a rough share), so a shaded side can stay frozen above 32
+  const chill=c=>6*(1-c**2.75),shade=(d,h)=>Math.max(0,1-sun(d,h,z[1],z[3])/.15);
+  const boost=(d,h,c,mph=0)=>(14*sun(d,h,z[1],z[3])*atm(d,h)*albedo(age)*(1-.75*c)-chill(c)*shade(d,h))*(mph>=20?.6:1);
   let loose=0,recent=0,storm=0,crust=false,age=9,thaw=null,total=0,rained=null,snowed=null;
   // finished days, then the forecast for each day from today up to the one shown
   const now=DAYS[1],all=MTS[MT].days,rows=[...HIST[MT],...Object.keys(all).sort().filter(d=>d>=now&&d<day&&all[d].S24!=null&&!HIST[MT].some(r=>r[0]===d)).map(d=>{const t=all[d];return[d,t.T,t.lo??t.T-10,TOP,t.S24,t.C/100,t.R24||0,t.hts]})];
@@ -174,15 +189,19 @@ function surface(z,day,w){
     let [d,hi,lo,ref,snow,c,rain=0,,last]=row;
     if(d>=day)break;
     // what fell as snow at the station can be rain lower down, and rain there can be snow higher up (about 10" of snow per inch of water)
+    // forecast days have their own amounts at the bottom and the top. Measured days have one: stations at other heights are miles away,
+    // and differ more by where they are than by how high they are
+    const by=(row[7]||[]).filter(n=>n[6]?.[0]!=null),from=by.length?Math.min(Math.max(z[2],by[0][0]),by[by.length-1][0]):ref;
+    if(by.length){snow=level(by,z[2],n=>n[6][0]);rain=level(by,z[2],n=>n[6][1])||0}
     const mean=((between(row,z[2],n=>n[1])??lapse(hi,ref))+(between(row,z[2],n=>n[2])??lapse(lo,ref)))/2;
-    if(!last&&snow&&z[2]<ref&&mean>35){rain+=snow/10;snow=0}
-    else if(rain>=.1&&z[2]>ref&&mean<=31){snow+=Math.round(rain*10);rain=0}
+    if(!last&&snow&&z[2]<from&&mean>35){rain+=snow/10;snow=0}
+    else if(rain>=.1&&z[2]>from&&mean<=31){snow+=Math.round(rain*10);rain=0}
     // storm: snow from days in a row, so 3" and then 3" more buries a crust like one 6" day
     const fall=()=>{recent+=snow;if(snow<1)storm=0;if(snow>=1){storm+=snow;snowed=[d,snow];loose+=snow;age=0;total+=snow;if(storm>=4){crust=false;thaw=null;rained=null}}else age++};
     recent*=.5;if(!last)fall();
-    // warmest the snow got: the day's high in the air, or an hour's air plus sun
+    // warmest the snow got: at the day's high (taken as mid-afternoon, 2 pm), or in any hour from its air and sun
     const top=between(row,z[2],n=>n[1])??lapse(hi,ref);
-    let peak=top;for(const h in CURVE)peak=Math.max(peak,(between(row,z[2],n=>n[3][h-9])??lapse(lo+(hi-lo)*CURVE[h],ref))+boost(d,+h,c));
+    let peak=top-chill(c)*shade(d,14);for(const h in CURVE)peak=Math.max(peak,(between(row,z[2],n=>n[3][h-9])??lapse(lo+(hi-lo)*CURVE[h],ref))+boost(d,+h,c));
     if(peak>=34){crust=true;recent=storm=0;thaw=d}
     // rain soaks the snow and freezes into an ice crust (only where it was above freezing, so high areas may have had snow)
     if(rain>=.1&&top>32){crust=true;recent=storm=0;thaw=d;rained=d}
@@ -191,10 +210,11 @@ function surface(z,day,w){
   const p=MTS[MT].days[day],done=HIST[MT].find(r=>r[0]===day),own=p&&w.snow===p.S;
   // air temperature here by hour: measured, or the forecasts for the top and the bottom of the mountain, unless the sliders were moved
   const src=own&&w.T===p.T?done||{7:p.hts}:null,airAt=once(h=>(src?between(src,z[2],n=>n[3][h-9]):null)??lapse(w.hours[h-9].t,TOP));
-  let fresh=own?done?done[4]:p.dawn||0:w.snow; // new since midnight, by 9 am
-  if(own&&!done&&fresh>=1&&airAt(9)>35){fresh=0;crust=true;recent=storm=0;thaw=day;rained=day} // it fell as rain down here
+  const here=done?level(done[7],z[2],n=>n[6]?.[0])??done[4]:p&&(level(p.hts,z[2],n=>n[6]?.[2])??p.dawn??0),sn=own&&!done&&snAt(p,z[2]);
+  let fresh=own?here:w.snow; // new since midnight, by 9 am
+  if(own&&!done&&p.dawn>=1&&airAt(9)>35){fresh=0;crust=true;recent=storm=0;thaw=day;rained=day} // it fell as rain down here
   // and what has come down since 9 am, by each hour
-  const since=once(h=>own&&!done&&p.sn?p.sn.slice(0,h-9).reduce((t,v,i)=>t+(airAt(i+9)>35?0:v||0),0):0);
+  const since=once(h=>sn?sn.slice(0,h-9).reduce((t,v,i)=>t+(airAt(i+9)>35?0:v||0),0):0);
   let under=crust; // a crust that was there before today's snow
   recent=recent*.5+fresh;storm+=fresh;if(fresh>=1){snowed=[day,fresh];loose+=fresh;age=0;total+=fresh;if(storm>=4){crust=false;thaw=null;rained=null}}
   // rain in the 24 hours before the lifts open
@@ -284,8 +304,8 @@ const SKY={strong:"#ffab2e",weak:"#f9dc93",none:"#4c6dc4",cloudy:"#8d9fb4",snows
 const skyFill=H=>{const at100=x=>(x/7*100).toFixed(1)+"%";return H.map((x,i)=>{const k=x.k,n=i<6?H[i+1].k:k,dusk=k!==n&&(k==="none"||n==="none")&&!isSnow(k)&&!isSnow(n)&&k!=="cloudy"&&n!=="cloudy"?`,#e0a79f ${at100(i+1)}`:"";return `${SKY[k]} ${at100(i+.15)},${SKY[k]} ${at100(i+.85)}${dusk}`}).join(",")};
 // new snow by hour from 9 am, inches (the forecast comes in 6-hour blocks, shared out over their hours); empty when none is coming
 const inch=v=>v<.1?"<0.1":v.toFixed(1);
-const snowIn=(day,w)=>{const v=extras(day,w).sn;return v&&v.some(x=>x>=.05)?v:null};
-const snowRow=(day,w)=>{const v=snowIn(day,w);return v?`<div class="r snowin" aria-hidden="true">${v.map(x=>`<span>${x>=.05?inch(x)+'"':""}</span>`).join("")}</div>`:""};
+const snowIn=(day,w,z)=>{const v=snAt(extras(day,w),z[2]);return v&&v.some(x=>x>=.05)?v:null};
+const snowRow=(day,w,z)=>{const v=snowIn(day,w,z);return v?`<div class="r snowin" aria-hidden="true">${v.map(x=>`<span>${x>=.05?inch(x)+'"':""}</span>`).join("")}</div>`:""};
 const snowBar=H=>`<div class="r snowbar">${segs(H,x=>x.n).map(g=>`<div class="seg ${pill(g.k)}" style="grid-column:span ${g.n}">${g.n>2?g.k:SHORT[g.k]}</div>`).join("")}</div>`;
 // a closed card's day at a glance: the open card's strip in small, one icon per stretch of sky
 const strip=(a,day,H)=>`<div class="strip hr7"><div class="r hrs" aria-hidden="true">${H.map(x=>`<small>${x.h%12||12}</small>`).join("")}</div><div class="r mini" role="img" aria-label="${sunLine(H)}" style="background:linear-gradient(90deg,${skyFill(H)})">${segs(H,x=>x.k).map(g=>`<span class="tile ${g.k}" style="grid-column:span ${g.n}">${skyIcon(a,day,H[g.i].h,20)}</span>`).join("")}</div>${snowBar(H)}</div>`;
@@ -330,7 +350,7 @@ function hourInfo({a,day},h){
   const blow=mph<8?"light":off<=60?"hits this side":off>=120?"sheltered":"across it";
   const next=H.slice(h-8).find(y=>y.n!==x.n||y.k!==x.k),what=next&&[next.k!==x.k&&SKYNAME[next.k].toLowerCase(),next.n!==x.n&&next.n.toLowerCase()].filter(Boolean).join(", ");
   const ex=extras(day,a.w),g=ex.gust?.[h-9],pop=ex.pop?.[h-9],vis=ex.vis?.[h-9];
-  const row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`,sv=snowIn(day,a.w),sn=sv&&sv[h-9]>=.05?row("New snow",`<b>${inch(sv[h-9])}"</b> this hour · ${inch(sv.slice(0,h-8).reduce((t,v)=>t+(v||0),0))}" since 9 am`):"";
+  const row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`,sv=snowIn(day,a.w,a.z),sn=sv&&sv[h-9]>=.05?row("New snow",`<b>${inch(sv[h-9])}"</b> this hour · ${inch(sv.slice(0,h-8).reduce((t,v)=>t+(v||0),0))}" since 9 am`):"";
   return `<strong>${fmt(h)}: ${x.n}</strong><dl>${sn}${isSnow(x.k)?"":x.k==="cloudy"?row("Sky","<b>Cloudy</b> · no direct sun"):row("Sun",`<b>${sunName(x.s)}</b>${sky}`)}${row("Temp",`<b>${Math.round(x.air)}° air</b> · feels ${Math.round(feels(x.air,mph))}°`)}${row("Wind",`<b>${mph} mph</b>${g>mph?` · gusts ${g}`:""} · ${blow}`)}${isSnow(x.k)?row("Snow",`<b>${x.k==="snowh"?"Heavy":"Light"}</b> · ${pop}% chance`):pop>=20?row(falls(x),`<b>${pop}%</b> chance`):""}${vis<=1?row("Visibility",`<b>${far(vis)}</b> or less`):""}${x.rain&&!(pop>=20)?row("Rain","<b>Forecast</b>"):""}${a.z[7]?row("Runs",runsAt(a,day,[h])):""}${next?row("Next",`<b>${fmt(next.h)}</b> · ${what}`):""}</dl>`;
 }
 document.addEventListener("click",e=>{
@@ -348,8 +368,8 @@ function detail(a,day,H,count){
   // temperature as one smooth line, with each number riding on it
   const air=H.map(x=>x.air),hi=Math.max(...air),span=Math.max(8,hi-Math.min(...air)),dip=air.map(t=>(hi-t)/span*18),pt=dip.map((y,i)=>[5+i*10,y+28]);
   let line=`M0 ${pt[0][1]} L${pt[0]}`;for(let i=1;i<7;i++){const m=(pt[i-1][0]+pt[i][0])/2;line+=` C${m} ${pt[i-1][1]} ${m} ${pt[i][1]} ${pt[i]}`}line+=` L70 ${pt[6][1]}`;
-  return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><p class="tap">Tap an hour</p><div class="hrw"><div class="lab" aria-hidden="true"><span class="l0"></span><span class="l1">Sky</span><span class="ln">Temp</span>${hw?'<span class="ln">Wind</span>':""}<span class="ln">Snow</span>${snowIn(day,a.w)?'<span class="ln">New snow</span>':""}</div><div class="hr7"><div class="r cards"><div class="sky" style="background:linear-gradient(90deg,${sky})"></div><svg viewBox="0 0 70 50" preserveAspectRatio="none" aria-hidden="true"><path d="${line}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${H.map((x,i)=>`<button type="button" data-hour="${x.h}" aria-pressed="false" aria-label="${fmt(x.h)}, ${SKYNAME[x.k].toLowerCase()}, ${x.n.toLowerCase()}, ${Math.round(x.air)} degrees${hw?`, wind ${hw[i][0]} miles an hour`:""}"><span class="hh">${x.h%12||12}</span><span class="tile ${x.k}">${skyIcon(a,day,x.h,x.k==="weak"||x.k==="none"?24:30)}${i&&H[i-1].k===x.k?"":`<small>${{strong:"Strong",weak:"Weak",none:"Shade",cloudy:"Cloudy",snows:"Light",snowh:"Heavy"}[x.k]}</small>`}</span><span class="tt" style="padding-top:${(dip[i]+4).toFixed(1)}px">${Math.round(x.air)}°<i class="dot" style="top:${(dip[i]+28).toFixed(1)}px"></i></span>${hw?`<span class="ww${hw[i][0]>=20?" big":""}"><i style="transform:rotate(${hw[i][1]+180}deg)">↑</i>${hw[i][0]}</span>`:""}</button>`).join("")}</div>
-  ${snowBar(H)}${snowRow(day,a.w)}</div></div>
+  return `<div class="det" data-z="${(day+z[0]).replace(/"/g,"&quot;")}"><p class="tap">Tap an hour</p><div class="hrw"><div class="lab" aria-hidden="true"><span class="l0"></span><span class="l1">Sky</span><span class="ln">Temp</span>${hw?'<span class="ln">Wind</span>':""}<span class="ln">Snow</span>${snowIn(day,a.w,z)?'<span class="ln">New snow</span>':""}</div><div class="hr7"><div class="r cards"><div class="sky" style="background:linear-gradient(90deg,${sky})"></div><svg viewBox="0 0 70 50" preserveAspectRatio="none" aria-hidden="true"><path d="${line}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${H.map((x,i)=>`<button type="button" data-hour="${x.h}" aria-pressed="false" aria-label="${fmt(x.h)}, ${SKYNAME[x.k].toLowerCase()}, ${x.n.toLowerCase()}, ${Math.round(x.air)} degrees${hw?`, wind ${hw[i][0]} miles an hour`:""}"><span class="hh">${x.h%12||12}</span><span class="tile ${x.k}">${skyIcon(a,day,x.h,x.k==="weak"||x.k==="none"?24:30)}${i&&H[i-1].k===x.k?"":`<small>${{strong:"Strong",weak:"Weak",none:"Shade",cloudy:"Cloudy",snows:"Light",snowh:"Heavy"}[x.k]}</small>`}</span><span class="tt" style="padding-top:${(dip[i]+4).toFixed(1)}px">${Math.round(x.air)}°<i class="dot" style="top:${(dip[i]+28).toFixed(1)}px"></i></span>${hw?`<span class="ww${hw[i][0]>=20?" big":""}"><i style="transform:rotate(${hw[i][1]+180}deg)">↑</i>${hw[i][0]}</span>`:""}</button>`).join("")}</div>
+  ${snowBar(H)}${snowRow(day,a.w,z)}</div></div>
   <div class="mean tip" aria-live="polite">${TIP}</div>
   ${MTS[MT].days[day]?.test&&hw?`<div class="m"><b>Wind by hour is made-up test numbers, not a forecast.</b></div>`:""}
   ${hw?"":`<div class="m">Wind: ${a.w.wind} mph from the ${dirName(a.w.dir)}.</div>`}
@@ -895,6 +915,12 @@ async function liveLoad(){
     const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}),hf=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",hour12:false});
     const dayOf=t=>fmt.format(t),hourOf=t=>+hf.format(t)%24;
     const days={},today=todayOf(id);
+    // one forecast point's own snow and rain that day, same rule as update.py: [snow, rain, snow by 9 am, [by hour from 9 am]], inches
+    const fellAt=(from,d)=>{const s=hrs("snowfallAmount",from),q=hrs("quantitativePrecipitation",from),t0=hrs("temperature",from),wx={};
+      const day=o=>Object.keys(o).map(Number).filter(t=>dayOf(t)===d),amt=(o,t)=>o[t][0]/o[t][1]/25.4,ss=day(s);if(!ss.length)return null;
+      for(const it of from.weather?.values||[]){const [st,du]=it.validTime.split("/"),m=du.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/),n=(+m[1]||0)*24+(+m[2]||0),a=Date.parse(st);for(let i=0;i<n;i++)wx[a+i*36e5]=it.value.filter(x=>x.weather&&x.coverage!=="slight_chance").map(x=>x.weather)}
+      const isRain=t=>(wx[t]||[]).some(x=>x.startsWith("freezing"))||((wx[t]||[]).some(x=>RAINY.includes(x))&&t0[t]&&t0[t][0]>0),add=(ts,o)=>ts.reduce((a,t)=>a+amt(o,t),0);
+      return[f1(add(ss,s)),Math.round(add(day(q).filter(isRain),q)*100)/100,f1(add(ss.filter(t=>hourOf(t)<9),s)),[9,10,11,12,13,14,15].map(h=>{const t=ss.find(x=>hourOf(x)===h);return t?Math.round(amt(s,t)*100)/100:null})]};
     const build=d=>{const ts=Object.keys(T).map(Number).filter(t=>dayOf(t)===d),use=ts.filter(t=>hourOf(t)>=9&&hourOf(t)<16);
       if(!use.length)return null;
       const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,sky=use.filter(t=>K[t]).map(t=>K[t][0]),wt=use.filter(t=>W[t]);
@@ -907,8 +933,8 @@ async function liveLoad(){
       const S24=Math.round(Object.keys(SN).map(Number).filter(t=>dayOf(t)===d).reduce((a,t)=>a+SN[t][0]/SN[t][1],0)/25.4),R24=rainIn(t=>dayOf(t)===d);
       const dawn=Math.round(Object.keys(SN).map(Number).filter(t=>dayOf(t)===d&&hourOf(t)<9).reduce((a,t)=>a+SN[t][0]/SN[t][1],0)/2.54)/10;
       // the forecast at both heights: [feet, high, low, [9 am .. 3 pm]], lowest first
-      const nightOf=o=>{const v=Object.keys(o).map(Number).filter(t=>dayOf(t)===d&&hourOf(t)<9).map(t=>o[t][0]);return v.length>=4?v:null},dark=nightOf(K),hts=[g2&&[g2.elevation.value*3.28084,T2,W2,G2],[ft,T,W,G]].filter(Boolean).map(([f,o,ws,gs])=>{const v=Object.keys(o).map(Number).filter(t=>dayOf(t)===d).map(t=>[hourOf(t),f1(o[t][0]*9/5+32)]),at=Object.fromEntries(v),all=v.map(x=>x[1]);
-        return all.length?[Math.round(f),Math.max(...all),Math.min(...all),[9,10,11,12,13,14,15].map(h=>at[h]??null),nightOf(o)?f1(Math.min(...nightOf(o))*9/5+32):null,(s=>s[0].map((v,i)=>[v,s[1][i]]))([ws,gs].map(q=>by(q,v=>Math.round(v*mi))))]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]);
+      const nightOf=o=>{const v=Object.keys(o).map(Number).filter(t=>dayOf(t)===d&&hourOf(t)<9).map(t=>o[t][0]);return v.length>=4?v:null},dark=nightOf(K),hts=[g2&&[g2.elevation.value*3.28084,T2,W2,G2],[ft,T,W,G]].filter(Boolean).map(([f,o,ws,gs],gi,both)=>{const v=Object.keys(o).map(Number).filter(t=>dayOf(t)===d).map(t=>[hourOf(t),f1(o[t][0]*9/5+32)]),at=Object.fromEntries(v),all=v.map(x=>x[1]);
+        return all.length?[Math.round(f),Math.max(...all),Math.min(...all),[9,10,11,12,13,14,15].map(h=>at[h]??null),nightOf(o)?f1(Math.min(...nightOf(o))*9/5+32):null,(s=>s[0].map((v,i)=>[v,s[1][i]]))([ws,gs].map(q=>by(q,v=>Math.round(v*mi)))),fellAt(both.length>1&&!gi?g2:g,d)]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]);
       const full=Array(24).fill(null);for(const t of ts){const q=(o,f=Math.round)=>o[t]?f(o[t][0]):null;full[hourOf(t)]={t:f1(F(T[t][0])),w:q(W,v=>Math.round(v*mi)),d:q(WD),g:q(G,v=>Math.round(v*mi)),p:q(PP),k:q(K),sn:SN[t]?SN[t][0]/SN[t][1]/25.4:null,q:Q[t]?Q[t][0]/Q[t][1]/25.4:null,sl:q(SL,v=>Math.round(v*3.28084/100)*100),v:q(V,v=>Math.round(v/1000*mi*10)/10),rh:q(RH),th:q(TH),r:rainy(t)}}
       const lt=g2?Object.keys(T2).map(Number).filter(t=>dayOf(t)===d):[],up2=g2?(g2.elevation.value*3.28084-BASE[id])*.0035:0,foot=lt.length?{t:Array.from({length:24},(_,h)=>{const t=lt.find(t=>hourOf(t)===h);return t?T2[t][0]*9/5+32+up2:null}),w:Math.max(...lt.map(t=>W2[t]?Math.round(W2[t][0]*mi):0)),sn:lt.some(t=>SN2[t])?lt.reduce((a,t)=>a+(SN2[t]?SN2[t][0]/SN2[t][1]:0),0)/25.4:null}:null;
       return{type:"Forecast",full,foot,hts,nsky:dark?Math.round(avg(dark)):null,R,S24,R24,dawn,sn:[9,10,11,12,13,14,15].map(h=>{const t=use.find(x=>hourOf(x)===h);return t&&SN[t]?Math.round(SN[t][0]/SN[t][1]/.254)/100:null}),rain,temp:by(T,v=>f1(F(v))),sky:by(K,Math.round),gust:by(G,v=>Math.round(v*mi)),pop:by(PP,Math.round),sl:by(SL,v=>Math.round(v*3.28084)),vis:by(V,v=>Math.round(v/1000*mi*100)/100),T:Math.round(Math.max(...use.map(t=>F(T[t][0])))),C:Math.round(sky.length?avg(sky):40),S:Math.round(snow),
@@ -917,7 +943,7 @@ async function liveLoad(){
     for(const [d,lab] of [...om?[[dy,"Yesterday"]]:[],[d0,"Today"],[d1,"Tomorrow"]]){const x=build(d),was=MTS[id].days[d];if(x&&d===d0&&was){x.S24=Math.max(x.S24,was.S24||0);x.R24=Math.max(x.R24,was.R24||0);x.dawn=Math.max(x.dawn,was.dawn||0);
       // hours already gone are missing from the live forecast: take them from this morning's file
       for(const k of ["temp","sky","gust","pop","vis","sn","sl","wind"])if(x[k]&&was[k])x[k]=x[k].map((v,i)=>v??was[k][i]);
-      if(was.hts)x.hts=x.hts.map(n=>{const o=was.hts.find(m=>Math.abs(m[0]-n[0])<50);return o?[n[0],Math.max(n[1],o[1]),Math.min(n[2],o[2]),n[3].map((v,i)=>v??o[3][i]),n[4]??o[4]??null,n[5].map((v,i)=>v.map((x,j)=>x??o[5]?.[i]?.[j]??null))]:n});x.nsky=x.nsky??was.nsky??null;
+      if(was.hts)x.hts=x.hts.map(n=>{const o=was.hts.find(m=>Math.abs(m[0]-n[0])<50);return o?[n[0],Math.max(n[1],o[1]),Math.min(n[2],o[2]),n[3].map((v,i)=>v??o[3][i]),n[4]??o[4]??null,n[5].map((v,i)=>v.map((x,j)=>x??o[5]?.[i]?.[j]??null)),n[6]&&o[6]?[0,1,2].map(i=>Math.max(n[6][i],o[6][i])).concat([n[6][3].map((v,i)=>v??o[6][3][i])]):n[6]??o[6]??null]:n});x.nsky=x.nsky??was.nsky??null;
       if(was.temp)x.T=Math.round(Math.max(...x.temp.filter(v=>v!=null)));}if(x)days[d]={...x,...d===dy?{type:"Model"}:{},note:`${lab} · ${om?"weather model":"forecast"} updated ${new Date().toLocaleTimeString("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"})}`}}
     // the days after tomorrow. Stops at the first day without a full snow forecast (Loon's office gives fewer)
     const ahead={};for(let k=2;k<5;k++){const d=new Date(Date.parse(today+"T12:00Z")+k*864e5).toISOString().slice(0,10);
