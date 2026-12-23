@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pull weather once a day and write data.js for the ski app. Standard library only, no AI."""
-import csv, datetime as dt, io, json, math, re, statistics, sys, time, urllib.error, urllib.parse, urllib.request
+import csv, datetime as dt, functools, io, json, math, re, statistics, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent import futures
 from zoneinfo import ZoneInfo
 
@@ -77,7 +77,16 @@ OWN["al"] = OWN["sb"]
 WIND = {"jh": "JHS", "sb": "IFF HDP", "al": "ALT IFF", "pc": "PCM04 PKC", "mm": "MTH03", "pt": "SIBSV"}
 TZ = ZoneInfo("America/Denver")  # sets which date the run is "for"
 # where one station often misses what the mountain gets, each day's new snow is the middle of these stations' totals
-SNOW = {"pc": ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL", "856:UT:SNTL", "684:UT:SNTL"]}
+# In Colorado it beat the one station against nearly every hand-measured station around, over seven winters
+SNOW = {"pc": ["814:UT:SNTL", "366:UT:SNTL", "628:UT:SNTL", "856:UT:SNTL", "684:UT:SNTL"],
+        "br": ["415:CO:SNTL", "937:CO:SNTL", "531:CO:SNTL", "485:CO:SNTL", "938:CO:SNTL"],
+        "cm": ["415:CO:SNTL", "485:CO:SNTL", "531:CO:SNTL"],
+        "ab": ["505:CO:SNTL", "602:CO:SNTL", "935:CO:SNTL"],
+        "wp": ["335:CO:SNTL", "970:CO:SNTL", "1187:CO:SNTL", "1186:CO:SNTL"]}
+# the East has no SNOTEL, but many people there measure new snow by hand each morning: the middle of theirs (within MILES, between these feet),
+# times LIFT. Against two huts at 2,700 ft near Loon and Mount Mansfield's top, the usual miss was 25 to 40% smaller than with the soil station
+HILLS = {"lo", "ki", "sr", "jp"}
+MILES, HILL_FEET, LIFT, STANDS_FOR = 23, (1000, 2800), 1.3, 2700
 # new snow measured by hand at the resort, from the Bridger-Teton Avalanche Center's public tables (credited in index.html). [feet] in the
 # table's order, and which one is the day's headline number. Take a mountain out of here to stop asking them
 BOARD = {"jh": ([9580, 9360, 8180, 6510], 8180)}
@@ -93,7 +102,8 @@ LIMIT, STARTED = 600, time.monotonic()
 
 
 def get(url, tries=4):
-    """api.weather.gov often answers 500/503 for a moment, so retry before giving up."""
+    """api.weather.gov often answers 500/503 for a moment, so retry before giving up. 403 and 429 are how the snow stations' site and
+    Open-Meteo say too many requests at once: wait and try again too."""
     if time.monotonic() - STARTED > LIMIT:
         raise TimeoutError("out of time for this run")
     req = urllib.request.Request(url, headers={"User-Agent": "ski-day-app (personal project)",
@@ -103,7 +113,7 @@ def get(url, tries=4):
             with urllib.request.urlopen(req, timeout=20) as r:
                 return r.read().decode()
         except (urllib.error.URLError, TimeoutError) as e:
-            if i == tries - 1 or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
+            if i == tries - 1 or (isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code not in (403, 429)):
                 raise
             time.sleep(5 * (i + 1))
 
@@ -372,6 +382,7 @@ def station(text, today):
     return out
 
 
+@functools.lru_cache(None)  # neighbouring mountains share stations: ask once a run
 def daily(sid, today, get):
     return station(get("https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/daily/"
                        f"{sid}/-8,0/SNWD::value,PREC::value,TMAX::value,TMIN::value"), today)
@@ -525,6 +536,44 @@ def by_hand(past, hand, got):
             snow = max(0, int(snow - late + 0.5))
         out.append([d, hi, lo, snow, rain])
     return out
+
+
+def hill_table(mid, days):
+    """{day: middle inches} from the hand readings around a mountain. A reading at about 7 am is the 24 hours before it, so it belongs to the day before."""
+    lat, lon = MOUNTAINS[mid][:2]
+    up, over = MILES / 69, MILES / (69 * math.cos(math.radians(lat)))
+    first, last = (dt.date.fromisoformat(d) + dt.timedelta(days=1) for d in (days[0], days[-1]))
+    req = urllib.request.Request("https://data.rcc-acis.org/MultiStnData", json.dumps(
+        {"bbox": [round(v, 3) for v in (lon - over, lat - up, lon + over, lat + up)], "sdate": str(first), "edate": str(last),
+         "elems": [{"name": "snow", "add": "t"}], "meta": ["ll", "elev"]}).encode(),
+        headers={"User-Agent": "ski-day-app (personal project)", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        rows = json.loads(r.read())["data"]
+    seen = {}
+    for st in rows:
+        (x, y), feet = st["meta"]["ll"], st["meta"].get("elev") or 0
+        if not HILL_FEET[0] <= feet <= HILL_FEET[1] or math.hypot((y - lat) * 69, (x - lon) * 69 * math.cos(math.radians(lat))) > MILES:
+            continue
+        for d, cell in zip(days, st["data"]):
+            v, hour = cell[0] if isinstance(cell[0], list) else cell
+            v = "0.05" if v == "T" else v
+            if re.fullmatch(r"\d+(\.\d+)?", v) and (int(hour) == -1 or 4 <= int(hour) <= 10):
+                seen.setdefault(d, []).append(float(v))
+    return {d: round(statistics.median(v), 2) for d, v in seen.items() if len(v) >= 3}
+
+
+def hill_snow(mid, days, cache, ask=None):
+    """{day: inches on the mountain} for finished days with three hand readings or more. Kept in history.json like hand_snow()."""
+    if mid not in HILLS or not days:
+        return {}
+    kept = cache.setdefault("hills", {}).setdefault(mid, {})
+    try:
+        kept.update((ask or hill_table)(mid, days))
+    except Exception as e:
+        print(f"{mid}: no hand readings around it ({e!r})")
+    for d in sorted(kept)[:-10]:
+        del kept[d]
+    return {d: kept[d] * LIFT for d in days if d in kept}
 
 
 def with_board(row, snow):
@@ -749,18 +798,22 @@ def one(mid, today, get, cache, dates, keys, late):
         got = {}
     for d in dates[1:]:
         saved[d.isoformat()] = night({**forecast(grid, d, summit, tz), "hts": by_height(grids, d, tz)}, saved.get(d.isoformat(), {}))
+
+    def start_at(hour):
+        """Yesterday's report runs to this hour today, so today's own snow starts there."""
+        saved[keys[1]].update(dawn=forecast(grid, dates[1], summit, tz, hour)["dawn"], since=hour)
+        for n, m in zip(saved[keys[1]]["hts"], by_height(grids, dates[1], tz, hour)):
+            n[6] = m[6]
+
     if sid:
         try:
-            # Park City's snow is the middle of several stations, so it stands for their middle height
+            # the middle of several stations' snow stands for their middle height
             snow_feet = statistics.median(FEET[i] for i in SNOW[mid]) if mid in SNOW else selev
             past = middle_snow(mid, daily(sid, today, get), today, get)
             board = board_snow(mid, [p[0] for p in past], today, cache)
             main = BOARD[mid][1] if mid in BOARD else None
-            if keys[0] in board:  # its report runs to 5 am today, so today's own snow starts there
-                day = dates[1]
-                saved[keys[1]].update(dawn=forecast(grid, day, summit, tz, 5)["dawn"], since=5)
-                for n, m in zip(saved[keys[1]]["hts"], by_height(grids, day, tz, 5)):
-                    n[6] = m[6]
+            if keys[0] in board:  # its report runs to 5 am today
+                start_at(5)
             past = [[d, hi, lo, int(dict(board[d])[main] + 0.5) if d in board else snow, rain] for d, hi, lo, snow, rain in past]
             hand = hand_snow(mid, [p[0] for p in past], cache)
             past = by_hand(past, hand, got.get(sid, {})) if hand else past
@@ -810,10 +863,20 @@ def one(mid, today, get, cache, dates, keys, late):
             rain = round(sum(p for h, p in r["p"].items() if p > 0 and r["t"].get(h, 0) >= 34), 2)
             history[d] = [d, r["hi"], r["lo"], FEET[sid], rise, saved.get(d, {}).get("C", 40) / 100, rain,
                           heights(groups, got, d), snow_last(r), shares(saved.get(d, {}).get("hts") or [], FEET[sid])]
+        hills = hill_snow(mid, [(today - dt.timedelta(days=k)).isoformat() for k in range(8, 0, -1)], cache)
+        for d in history:
+            if d in hills:
+                history[d][4] = int(hills[d] + 0.5)
+                history[d][7] = [n[:6] for n in history[d][7]]  # not the forecast's own snow by height
+                history[d][9:] = [shares(saved.get(d, {}).get("hts") or [], STANDS_FOR)]
+        if keys[0] in hills:
+            start_at(7)
         history = [history[d] for d in sorted(history)][-8:]
         if keys[0] in saved:
             days = {keys[0]: {**saved[keys[0]], "type": "Past forecast",
                               "note": "Yesterday · that morning's Weather Service forecast, not measured"}}
+            if keys[0] in hills:
+                days[keys[0]]["S"] = sum(h[4] for h in history[-2:])
         else:
             days = {keys[0]: {**saved[keys[1]], "type": "Estimate", "S": 0,
                               "note": "Yesterday · not measured. This copies today's forecast"}}

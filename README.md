@@ -61,6 +61,10 @@ Past new snow at Alta and Snowbird is measured by hand at Alta's official Weathe
 Readings run 6 pm to 6 pm, so the latest evening is added from the snow station (`evening`) until the next reading covers it. Without a reading the
 snow station is used, as before.
 
+At Breckenridge, Copper, Arapahoe Basin, Winter Park and Park City past snow is the middle of three to five snow stations (`SNOW`). At Loon,
+Killington, Sunday River and Jay Peak it's the middle of the hand readings within 23 miles at 1,000 to 2,800 ft, times 1.3 (`HILLS`), when
+three or more reported. Without them the soil-climate station or the saved forecast is used.
+
 `style.css` holds the look: deep blue fade, round type, gold for sun and blue for shade.
 
 After changing `style.css`, `maps/`, `terrain.js`, `scene.js`, `snow.js` or `zones.js`, run `python3 stamp.py` before publishing. It updates
