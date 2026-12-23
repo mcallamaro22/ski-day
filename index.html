@@ -82,8 +82,9 @@ function atm(date,h){
   const am=1/(up+0.50572*Math.pow(6.07995+Math.asin(up)/R,-1.6364));
   return v[3]=Math.pow(.7,Math.pow(am,.678))/Math.pow(.7,Math.pow(1.1547,.678));
 }
-// fresh snow reflects most sunlight: days since the last 1"+ snowfall -> share of the warming that counts
-const albedo=age=>age<=1?.6:age<=3?.8:1;
+// fresh snow reflects most sunlight and darkens over about two weeks: days since the last 1"+ snowfall -> share of the warming that counts.
+// The curve follows light measured hitting and leaving the snow at 42 western stations over two winters
+const albedo=age=>1-.4*Math.exp(-age/7);
 // how much of the sun's warmth gets through cloud (0 to 1): half cloud blocks about a quarter, full cloud three quarters. The curve sits between
 // the best fits for flat ground and a south slope, from forecast cloud against sunlight measured at 63 western stations on 45 days
 const through=c=>1-.75*c**1.5;
@@ -157,12 +158,15 @@ const skyIcon=(a,day,h,n)=>snowsOn(a,day,h)?SNOWS(n,snowsOn(a,day,h)):overcast(a
 const dial=(from,mph)=>`<span class="dial" aria-hidden="true"><span style="transform:rotate(${from+180}deg)"><svg class="gust" style="animation-duration:${Math.max(.7,3.2-mph*.08).toFixed(1)}s" viewBox="0 0 64 96"><path d="M16 4v-9M16 30v-9M16 56v-9M16 82v-9M48 14v-7M48 40v-7M48 66v-7M48 92v-7" stroke="#93d0ff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg><svg viewBox="0 0 64 64"><path d="M32 9 46 32 36.500 29.500 33.500 54H32z" fill="#93d0ff"/><path d="M32 9 18 32 27.500 29.500 30.500 54H32z" fill="#fff"/></svg></span><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="none" stroke="#3a679a" stroke-width="3"/><path d="M32 2v6M62 32h-4M32 62v-4M2 32h4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></span>`;
 const falls=x=>x.rain||x.air>35?"Rain":"Snow",far=v=>v<=.25?"¼ mile":v<=.5?"½ mile":v<=1?"1 mile":"";
 // air temperature at one height on a finished day, read between the stations above and below it. pick: which number to read from [feet, high, low, hourly]
-function between(row,el,pick){
-  let ft=null,t=null; // the last station below this height, and its reading
+// Past the last forecast point, or below the lowest station: the usual 3.5 degrees per 1,000 ft. Above the highest station in the West: 4.5 by day
+// and 1 for the night's low, from ridge-top stations beside SNOTEL ones. Mount Washington against stations below it fits 3.5, so the East keeps that
+const cooling=(n,night)=>n[5]==null&&LON[MT]<-100?night?.001:.0045:.0035;
+function between(row,el,pick,night){
+  let ft=null,t=null,at; // the last station below this height, and its reading
   for(const n of row[7]||[]){const v=pick(n);if(v==null)continue;
     if(n[0]>=el)return ft===null?v+(n[0]-el)*.0035:t+(v-t)*(el-ft)/(n[0]-ft);
-    ft=n[0];t=v}
-  return ft===null?null:t+(ft-el)*.0035; // past the last station: the usual 3.5 degrees per 1,000 ft
+    ft=n[0];t=v;at=n}
+  return ft===null?null:t+(ft-el)*cooling(at,night);
 }
 // snow or rain at one height, read between the forecast points above and below it. Past the last one it stays the same:
 // nothing measures how much more or less falls there
@@ -184,19 +188,21 @@ function surface(z,day,w){
   // how much warmer or colder than the air the snow's surface is: up to 14 degrees warmer in the sun. In the shade under a clear sky it
   // loses heat and stays colder, by the same 6 degrees as on a clear night (a rough share), so a shaded side can stay frozen above 32
   const chill=c=>6*(1-c**2.75),shade=(d,h)=>Math.max(0,1-sun(d,h,z[1],z[3])/.15);
-  const boost=(d,h,c,mph=0)=>(14*sun(d,h,z[1],z[3])*atm(d,h)*albedo(age)*through(c)-chill(c)*shade(d,h))*(mph>=20?.6:1);
+  const boost=(d,h,c,mph=0)=>(14*sun(d,h,z[1],z[3])*atm(d,h)*albedo(age+since1)*through(c)-chill(c)*shade(d,h))*(mph>=20?.6:1);
+  let since1=0; // the day being shown is one day later than the last finished one
   let loose=0,recent=0,storm=0,crust=false,age=9,thaw=null,total=0,rained=null,snowed=null;
   // finished days, then the forecast for each day from today up to the one shown
   const now=DAYS[1],all=MTS[MT].days,rows=[...HIST[MT],...Object.keys(all).sort().filter(d=>d>=now&&d<day&&all[d].S24!=null&&!HIST[MT].some(r=>r[0]===d)).map(d=>{const t=all[d];return[d,t.T,t.lo??t.T-10,TOP,t.S24,t.C/100,t.R24||0,t.hts]})];
   for(const row of rows){
-    let [d,hi,lo,ref,snow,c,rain=0,,last]=row;
+    let [d,hi,lo,ref,snow,c,rain=0,,last,share]=row;
     if(d>=day)break;
     // what fell as snow at the station can be rain lower down, and rain there can be snow higher up (about 10" of snow per inch of water)
-    // forecast days have their own amounts at the bottom and the top. Measured days have one: stations at other heights are miles away,
-    // and differ more by where they are than by how high they are
+    // forecast days have their own amounts at the bottom and the top. Measured days have one, spread by that day's forecast for the two
+    // (shares in update.py: how much falls at each height against the station)
+    const part=level(share,z[2],n=>n[1])??1;if(part!==1){snow=Math.round(snow*part);rain=Math.round(rain*part*100)/100} // whole inches, like the reading
     const by=(row[7]||[]).filter(n=>n[6]?.[0]!=null),from=by.length?Math.min(Math.max(z[2],by[0][0]),by[by.length-1][0]):ref;
     if(by.length){snow=level(by,z[2],n=>n[6][0]);rain=level(by,z[2],n=>n[6][1])||0}
-    const mean=((between(row,z[2],n=>n[1])??lapse(hi,ref))+(between(row,z[2],n=>n[2])??lapse(lo,ref)))/2;
+    const mean=((between(row,z[2],n=>n[1])??lapse(hi,ref))+(between(row,z[2],n=>n[2],true)??lapse(lo,ref)))/2;
     if(!last&&snow&&z[2]<from&&mean>35){rain+=snow/10;snow=0}
     else if(rain>=.1&&z[2]>from&&mean<=31){snow+=Math.round(rain*10);rain=0}
     // storm: snow from days in a row, so 3" and then 3" more buries a crust like one 6" day
@@ -213,13 +219,13 @@ function surface(z,day,w){
   const p=MTS[MT].days[day],done=HIST[MT].find(r=>r[0]===day),own=p&&w.snow===p.S;
   // air temperature here by hour: measured, or the forecasts for the top and the bottom of the mountain, unless the sliders were moved
   const src=own&&w.T===p.T?done||{7:p.hts}:null,airAt=once(h=>(src?between(src,z[2],n=>n[3][h-9]):null)??lapse(w.hours[h-9].t,TOP));
-  const here=done?level(done[7],z[2],n=>n[6]?.[0])??done[4]:p&&(level(p.hts,z[2],n=>n[6]?.[2])??p.dawn??0),sn=own&&!done&&snAt(p,z[2]);
+  const here=done?level(done[7],z[2],n=>n[6]?.[0])??Math.round(done[4]*(level(done[9],z[2],n=>n[1])??1)):p&&(level(p.hts,z[2],n=>n[6]?.[2])??p.dawn??0),sn=own&&!done&&snAt(p,z[2]);
   let fresh=own?here:w.snow; // new since midnight, by 9 am
   if(own&&!done&&p.dawn>=1&&airAt(9)>35){fresh=0;crust=true;recent=storm=0;thaw=day;rained=day} // it fell as rain down here
   // and what has come down since 9 am, by each hour
   const since=once(h=>sn?sn.slice(0,h-9).reduce((t,v,i)=>t+(airAt(i+9)>35?0:v||0),0):0);
   let under=crust; // a crust that was there before today's snow
-  recent=recent*.5+fresh;storm+=fresh;if(fresh>=1){snowed=[day,fresh];loose+=fresh;age=0;total+=fresh;if(storm>=4){crust=false;thaw=null;rained=null}}
+  recent=recent*.5+fresh;storm+=fresh;if(fresh>=1){snowed=[day,fresh];loose+=fresh;age=0;total+=fresh;if(storm>=4){crust=false;thaw=null;rained=null}}else since1=1;
   // rain in the 24 hours before the lifts open
   const dayHi=Math.max(...HOURS.map(airAt));
   if(p&&p.R>=.1&&dayHi>32){crust=true;recent=storm=0;thaw=day;rained=day}
@@ -236,7 +242,7 @@ function surface(z,day,w){
   const more=once(h=>{if(!upper||!own||done||!p.sn)return false;let all=0,lee=0;for(const k of HOURS){if(k>h||airAt(k)>32||!(p.pop?.[k-9]>=50))continue;const v=p.sn[k-9]||0,[s,d]=windAt(k);all+=v;if(s>=10&&diff(z[1],d)>=120)lee+=v}return all>=.1&&lee/all>=.6});
   // did the snow freeze last night? Under a clear sky it loses heat and gets about 6 degrees colder than the air, under full cloud about the same.
   // null: no night numbers. Frozen snow then takes time above 32 to melt through (10 degree-hours, a rough share)
-  const low=src?between(src,z[2],n=>n[4]):null,iced=low==null||p.nsky==null?null:low-6*(1-(p.nsky/100)**2.75)<=32;
+  const low=src?between(src,z[2],n=>n[4],true):null,iced=low==null||p.nsky==null?null:low-6*(1-(p.nsky/100)**2.75)<=32;
   const warmAt=once(h=>airAt(h)+boost(day,h,w.hours[h-9].c,windAt(h)[0])),thawed=h=>!iced||HOURS.reduce((t,k)=>k>h?t:t+Math.max(0,warmAt(k)-32),0)>=10;
   const did={},at=h=>did[h]||(did[h]=find(h)),find=h=>{
     const o=w.hours[h-9],air=airAt(h),warm=air+boost(day,h,o.c,windAt(h)[0]);

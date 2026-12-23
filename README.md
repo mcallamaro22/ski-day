@@ -15,11 +15,13 @@ After that it runs every morning. To try it on your own computer: `python3 updat
 then open `index.html`.
 
 New snow uses SNOTEL water gain times a temperature-based ratio (8 to 18), never less than the depth rise.
-Past temperatures are read between stations at different heights (`HEIGHTS` in `update.py`), and only past the last station does the 3.5 degrees per 1,000 ft rule apply.
+Past temperatures are read between stations at different heights (`HEIGHTS` in `update.py`), and only past the last station does a fixed rate per 1,000 ft apply (below).
 Forecast temperatures work the same way, from two forecast points per mountain (`FOOT` is the lower one).
 A station's snow counts as rain in lower areas averaging above 35 that day, and its rain as snow in higher areas averaging 31 or less.
-New snow on forecast days is read between the two forecast points, and stays the same past the last one. Measured days use one amount for the
-whole mountain: stations at other heights are miles away and differ more by place than by height. Warm lower sides still count it as rain.
+New snow on forecast days is read between the two forecast points, and stays the same past the last one. Measured days have one
+amount, spread by height the way that morning's forecast had it (`shares` in `update.py`, from the day after a forecast is saved). Warm lower sides
+still count it as rain. Above the highest station in the West it gets 4.5 degrees colder per 1,000 ft in ski hours and 1 for the night's low;
+everywhere else past the last reading, 3.5. Snow soaks up more sun as it ages, along a two-week curve from measured sunlight.
 In the shade under a clear sky the snow's surface counts as up to 6 degrees colder than the air, so shaded sides crust over less often (an estimate).
 On a clear night snow counts as about 6 degrees colder than the air, and a refrozen crust needs time above 32 to melt (both estimates).
 Rain is flagged from SNOTEL (water gain, above freezing, no depth rise) and from the NWS hourly weather type;
