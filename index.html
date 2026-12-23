@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Snowsol</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f2f5e'/%3E%3Cg transform='translate(11 18) scale(.78)'%3E%3Cpath d='M50 5 41 25 37 21 25 47 20 43 2 78H41C32 62 61 54 51 37 46 27 48 16 50 5z' fill='%23ffcf5c'/%3E%3Cpath d='M50 5 59 22 64 18 76 42 81 38 98 78H50C41 62 70 54 59 37 53 26 51 16 50 5z' fill='%237fb2f2'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="style.css?v=df2fa7b0"></head><body>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="style.css?v=8810edb6"></head><body>
 <div id="intro" aria-hidden="true"><div class="mkb"><div class="mk"><div class="sky"><i></i></div><svg class="g" viewBox="0 0 100 80"><path d="M50 5 41 25 37 21 25 47 20 43 2 78H41C32 62 61 54 51 37 46 27 48 16 50 5z" fill="#ffcf5c"/></svg><svg class="b" viewBox="0 0 100 80"><path d="M50 5 59 22 64 18 76 42 81 38 98 78H50C41 62 70 54 59 37 53 26 51 16 50 5z" fill="#7fb2f2"/></svg><div class="tr"><div><svg viewBox="0 0 100 80"><path d="M50 5C49.500 16 49.500 26.500 55 37 65.500 54 36.500 62 45.500 78"/></svg></div></div><i class="run"></i></div></div><div class="fl"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><svg class="wd" viewBox="128 8 410 86"><use href="#wordmark"/></svg></div>
 <script>// the opening plays once per launch, not on every reload, and not for people who ask for less motion
 try{if(sessionStorage.getItem("intro")||matchMedia("(prefers-reduced-motion:reduce)").matches)document.getElementById("intro").remove();sessionStorage.setItem("intro",1)}catch(e){}
@@ -15,6 +15,7 @@ setTimeout(()=>{const i=document.getElementById("intro");if(i)i.classList.add("i
 <nav><button class="on" data-t="p">Plan</button><button data-t="u">Mountain</button><button data-t="n">Snow</button><button type="button" class="find" aria-label="Search trails"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><span>Search</span></button></nav>
 <main>
 <section id="p" class="on"><div id="now"></div><div class="col"><h2>Your day</h2><div id="plan"></div><p class="m">Lifts can close early.</p>
+<div id="logc" class="panel"></div>
 <details><summary>Adjust conditions</summary><div id="manual"><label>Day <input type="date" id="date"></label>
 <label><span>High at summit <b id="vT"></b></span><input type="range" id="T" min="-5" max="45" value="20"></label>
 <label><span>Sky cover <b id="vC"></b></span><input type="range" id="C" min="0" max="100" value="70"></label>
@@ -31,7 +32,7 @@ setTimeout(()=>{const i=document.getElementById("intro");if(i)i.classList.add("i
 <p>It combines the National Weather Service forecast, the shape of each slope and the path of the sun. It's math, not a guarantee: conditions on the mountain can be different, so use it as a guide.</p>
 <p>Not avalanche advice. Check the <a class="avy" href="https://bridgertetonavalanchecenter.org">avalanche center</a>, the resort report and ski patrol.</p>
 <p>Skiing has risks. Use Snowsol at your own risk.</p>
-<p>Visits are counted anonymously.</p><button type="button" id="how">How it works</button></div>
+<p>Visits are counted anonymously. Your snow log stays on this device unless you share it.</p><button type="button" id="how">How it works</button></div>
 <p class="m credit">Trail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
 </main>
 <dialog id="sheet" aria-labelledby="sheetname"></dialog>
@@ -827,7 +828,8 @@ function showFav(){const f=getFav();
   $("favnote").textContent=f===MT?"Your mountain. It opens here.":f?"":"Tap the star to open here every time.";}
 // the pick-one panel behind both dropdowns. rows: [value, what to show]
 // search trails and areas on this mountain: picking one shows it on the map
-function openSearch(){
+// with a pick function it hands back the choice instead (the snow log), and leaves out the app's own guess so it can't sway the answer
+function openSearch(pick){
   const d=$("sheet"),day=$("date").value,h=window.Scene?Math.round(Scene.st.hTo):10,all=rated(day,manual(MTS[MT].days[day],day)),items=[],seen=new Set();
   for(const a of all){const t=title(a.z);if(!seen.has("a"+t)){seen.add("a"+t);items.push({name:t,kind:"Area",a})}
     for(const n of a.z[5]||[])if(!seen.has(n+a.z[0])){seen.add(n+a.z[0]);items.push({name:n,kind:t,a,run:n})}}
@@ -841,13 +843,88 @@ function openSearch(){
   d.innerHTML=`<div class="sh"><h2 id="sheetname">Search ${MTS[MT].name}</h2><button type="button" class="x" aria-label="Close">✕</button></div><div class="sbox"><input type="search" placeholder="Trail or area" aria-label="Trail or area" autocomplete="off" enterkeyhint="search"></div><div class="opts" role="listbox"></div>`;
   const q=d.querySelector("input"),list=d.querySelector(".opts");let shown=[];
   const draw=()=>{const k=norm(q.value);shown=k?items.filter(x=>norm(x.name).includes(k)).sort((x,y)=>norm(x.name).indexOf(k)-norm(y.name).indexOf(k)||x.name.length-y.name.length).slice(0,30):[];
-    list.innerHTML=k&&!shown.length?`<p class="none">No match</p>`:shown.map((x,i)=>{const f=(x.run&&(x.a.z[5]||[]).some(n=>n.toLowerCase()===x.run.toLowerCase())?runSurf(x.a,day,x.run):x.a.sf).at(h);return `<button type="button" data-i="${i}"><strong>${x.name.replace(/[<>&]/g,"")}</strong><em>${x.run?x.kind:"Area"}${dirTag(x.a.z)}<b class="${pill(f.n)}">${SHORT[f.n]}</b></em></button>`}).join("")};
+    list.innerHTML=k&&!shown.length?`<p class="none">No match</p>`:shown.map((x,i)=>{const f=(x.run&&(x.a.z[5]||[]).some(n=>n.toLowerCase()===x.run.toLowerCase())?runSurf(x.a,day,x.run):x.a.sf).at(h);return `<button type="button" data-i="${i}"><strong>${x.name.replace(/[<>&]/g,"")}</strong><em>${x.run?x.kind:"Area"}${dirTag(x.a.z)}${pick?"":`<b class="${pill(f.n)}">${SHORT[f.n]}</b>`}</em></button>`}).join("")};
   q.oninput=draw;q.onkeydown=e=>{if(e.key==="Enter"&&shown[0]){e.preventDefault();go(shown[0])}};
-  const go=x=>{d.close();document.querySelector('nav button[data-t="u"]').click();if(window.Scene){Scene.focus({key:x.a.z[0],hour:h});Scene.find(x.run||null)}document.getElementById("scene").scrollIntoView({block:"start"})};
-  d.onclick=e=>{const b=e.target.closest("[data-i]");if(b)go(shown[b.dataset.i]);else if(e.target===d||e.target.closest(".x"))d.close()};
+  const go=x=>{d.close();if(pick)return pick(x);document.querySelector('nav button[data-t="u"]').click();if(window.Scene){Scene.focus({key:x.a.z[0],hour:h});Scene.find(x.run||null)}document.getElementById("scene").scrollIntoView({block:"start"})};
+  d.onclick=e=>{const b=e.target.closest("[data-i]");if(b)go(shown[b.dataset.i]);else if(e.target===d||e.target.closest(".x")){d.close();if(pick)pick(null)}};
   d.showModal();q.focus();draw();
 }
-document.querySelector("nav .find").onclick=openSearch;
+document.querySelector("nav .find").onclick=()=>openSearch();
+// ---- snow log: what the snow was really like, kept on this device only, next to what the app said for the same run and hour ----
+const FELT=[["Powder","Deep, light, untracked"],["Soft, chopped","New snow, tracked up"],["Packed powder","Smooth, edges grip"],["Wind packed","Stiff, wind-blown"],["Dust on crust","Thin new snow on hard"],["Firm hard pack","Hard, edges scrape"],["Frozen crust","Icy, refrozen"],["Softened","Sun-softened, easy"],["Heavy, damp","Sticky, slow"],["Slush","Wet and sloppy"]];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let draft=null;
+const getLog=()=>{try{const l=JSON.parse(localStorage.getItem("log"));return Array.isArray(l)?l.filter(x=>x&&KIND[x.real]&&KIND[x.app]):[]}catch(e){return[]}};
+const setLog=l=>{try{localStorage.setItem("log",JSON.stringify(l));return true}catch(e){return false}};
+// exact, close (the same family: soft, packed, hard or wet) or different
+const logFit=x=>x.real===x.app?"same":pill(x.real)===pill(x.app)?"close":"off";
+const logSum=l=>{const n=k=>l.filter(x=>logFit(x)===k).length;return `App matched ${n("same")} of ${l.length}${n("close")?`, ${n("close")} more close`:""}`};
+function logCard(){const l=getLog();
+  $("logc").innerHTML=`<div><h3>How was the snow?</h3><small>${l.length?logSum(l):"Log it to see how often the app is right"}</small></div><div class="lb"><button type="button" class="lgo">Log snow</button>${l.length?'<button type="button" class="all">My log</button>':""}</div>`;
+  $("logc").querySelector(".lgo").onclick=openLog;const all=$("logc").querySelector(".all");if(all)all.onclick=()=>openLogs()}
+// days and hours that have already happened, by the mountain's own clock
+const logDays=()=>{const c=clock();return DAYS.filter(d=>MTS[MT].days[d]&&(d<c.date||d===c.date&&c.hour>=9))};
+const logHours=day=>{const c=clock();return HOURS.filter(h=>day<c.date||h<=c.hour)};
+function openLog(){
+  const d=$("sheet"),days=logDays();
+  if(!draft||draft.mt!==MT)draft={mt:MT,note:""};
+  if(!days.includes(draft.day)){draft.day=days[days.length-1];draft.h=null}
+  const hours=draft.day?logHours(draft.day):[];if(!hours.includes(draft.h))draft.h=hours[hours.length-1];
+  const chip=(k,v,on,html)=>`<button type="button" data-${k}="${esc(v)}" aria-pressed="${on}">${html}</button>`;
+  d.innerHTML=`<div class="sh"><h2 id="sheetname">Log snow at ${MTS[MT].name}</h2><button type="button" class="x" aria-label="Close">✕</button></div>${!draft.day?`<p class="none">Nothing to log yet. Come back after 9 am.</p>`:`<div class="lf">
+  <h3>Run</h3><button type="button" class="lrun">${draft.name?esc(draft.name):"Pick a run or area"}</button>
+  <h3>Day</h3><div class="lc">${days.map(x=>chip("day",x,x===draft.day,x===clock().date?"Today":`${wd(x)} ${at(x).getDate()}`)).join("")}</div>
+  <h3>Time</h3><div class="lc">${hours.map(h=>chip("h",h,h===draft.h,fmt(h))).join("")}</div>
+  <h3>Snow</h3><div class="ls">${FELT.map(([n,s])=>chip("real",n,n===draft.real,`<b class="${pill(n)}">${n}</b><small>${s}</small>`)).join("")}</div>
+  <label><h3>Note (optional)</h3><input type="text" maxlength="200" autocomplete="off" value="${esc(draft.note)}"></label>
+  <p class="lw" role="status"></p></div><button type="button" class="howgo">Save</button>`}`;
+  const again=sel=>{const y=d.scrollTop;openLog();d.scrollTop=y;d.querySelector(sel)?.focus({preventScroll:true})};
+  const note=d.querySelector(".lf input");if(note)note.oninput=()=>draft.note=note.value;
+  d.onclick=e=>{const b=e.target.closest("button");
+    if(e.target===d||b?.classList.contains("x"))d.close();
+    else if(!b)return;
+    else if(b.classList.contains("lrun")){d.close();openSearch(x=>{if(x){draft.key=x.a.z[0];draft.run=x.run||null;draft.name=x.name}openLog()})}
+    else if(b.dataset.day){draft.day=b.dataset.day;again(`[data-day="${draft.day}"]`)}
+    else if(b.dataset.h){draft.h=+b.dataset.h;again(`[data-h="${draft.h}"]`)}
+    else if(b.dataset.real){draft.real=b.dataset.real;again(`[data-real="${draft.real}"]`)}
+    else if(b.classList.contains("howgo"))saveLog()};
+  if(!d.open)d.showModal();
+}
+function saveLog(){
+  const say=t=>{const p=$("sheet").querySelector(".lw");p.textContent=t;p.scrollIntoView({block:"nearest"})};
+  if(!draft.key)return say("Pick a run or area first.");
+  if(!draft.real)return say("Pick what the snow was like.");
+  const{day,h}=draft,p=MTS[MT].days[day],a=p&&rated(day,manual(p,day)).find(x=>x.z[0]===draft.key);
+  if(!a)return say("The forecast just changed. Pick the run again.");
+  // the run's own direction, height and steepness when the app knows them, else its side's
+  const sf=draft.run?runSurf(a,day,draft.run):a.sf,own=sf!==a.sf&&runCache.get(a).find(r=>r.sf===sf),z=own?own.z:a.z,f=sf.at(h);
+  const x={id:Math.max(Date.now(),...getLog().map(x=>x.id+1||0)),mt:MT,day,h,name:draft.name,side:title(a.z),dir:Math.round(z[1]),ft:z[2],steep:z[3],real:draft.real,app:f.n,air:Math.round(f.air),from:p.type,note:draft.note.trim()};
+  if(!setLog([x,...getLog()]))return say("This browser won't let the app save. Private browsing can cause that.");
+  try{navigator.storage?.persist?.()?.catch(()=>{})}catch(e){} // ask the browser not to clear it
+  draft=null;logCard();openLogs(x.id);
+}
+const logCsv=l=>{const q=v=>{v=String(v??"");if(/^[=+\-@\t]/.test(v)&&isNaN(v))v="'"+v;return `"${v.replace(/"/g,'""')}"`};
+  return [["mountain","date","hour","run","area","faces degrees","feet","steepness","actual snow","app said","app air F","weather used","note"],...l.map(x=>[MTS[x.mt]?.name||x.mt,x.day,x.h,x.name,x.side,x.dir,x.ft,x.steep,x.real,x.app,x.air,x.from,x.note])].map(r=>r.map(q).join(",")).join("\r\n")};
+async function shareLog(say){
+  const text=logCsv(getLog()),file=new File([text],"snow-log.csv",{type:"text/csv"});
+  if(navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file]});return}catch(e){if(e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);say("Saved as snow-log.csv");
+}
+function openLogs(fresh){
+  const d=$("sheet"),l=getLog(),word={same:"Match",close:"Close",off:"Different"};
+  d.innerHTML=`<div class="sh"><h2 id="sheetname">My snow log</h2><button type="button" class="x" aria-label="Close">✕</button></div><div class="lf">${l.length?`<p class="lsum">${logSum(l)}</p>`:`<p>Nothing logged yet.</p>`}${l.map(x=>`<div class="le${x.id===fresh?" new":""}"><div><strong>${esc(x.name)}</strong><small>${esc(MTS[x.mt]?.name||x.mt)} · ${md(x.day)}, ${fmt(+x.h)}</small></div><em class="${logFit(x)}">${word[logFit(x)]}</em>
+  <p>You: <b class="${pill(x.real)}">${x.real}</b><br>App: <b class="${pill(x.app)}">${x.app}</b></p>${x.note?`<p class="ln2">${esc(x.note)}</p>`:""}<button type="button" data-del="${esc(x.id)}">Delete</button></div>`).join("")}
+  <p class="lw" role="status"></p>${l.length?`<p>Saved on this device only. Clearing your browser's data erases it, so share a copy now and then.</p>`:""}</div><div class="lb"><button type="button" class="lgo">Log snow</button>${l.length?'<button type="button" class="share">Share</button>':""}</div>`;
+  d.onclick=e=>{const b=e.target.closest("button");
+    if(e.target===d||b?.classList.contains("x"))d.close();
+    else if(!b)return;
+    else if(b.classList.contains("lgo"))openLog();
+    else if(b.classList.contains("share"))shareLog(t=>d.querySelector(".lw").textContent=t);
+    else if(b.dataset.del){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to delete";return}
+      setLog(getLog().filter(x=>String(x.id)!==b.dataset.del));logCard();openLogs()}};
+  if(!d.open)d.showModal();d.scrollTop=0;
+}
+logCard();
 function openSheet(title,rows,now,pick,find){
   const d=$("sheet");
   d.innerHTML=`<div class="sh"><h2 id="sheetname">${title}</h2><button type="button" class="x" aria-label="Close">✕</button></div>${find?`<div class="sbox"><input type="search" placeholder="Mountain, state or country" aria-label="Search mountains" autocomplete="off" enterkeyhint="search"></div>`:""}<div class="opts">${rows.map(([v,html,head],i)=>`${head?`<h3>${head}</h3>`:""}<button type="button" data-i="${i}"${v===now?' aria-current="true"':""}>${html}</button>`).join("")}</div>`;

@@ -47,6 +47,9 @@ The Simple button, or a browser without WebGL, shows a simple cone that only sho
 
 `snow.js` draws the snowpack on the Snow tab from each day's snowfall. It shows snow as it landed, not real depth.
 
+The snow log (`openLog` in `index.html`) saves what a skier found next to what the app said for that run and hour. It stays in the browser
+(`localStorage`, key `log`) and can be shared as a CSV file.
+
 `style.css` holds the look: deep blue fade, round type, gold for sun and blue for shade.
 
 After changing `style.css`, `maps/`, `terrain.js`, `scene.js`, `snow.js` or `zones.js`, run `python3 stamp.py` before publishing. It updates
